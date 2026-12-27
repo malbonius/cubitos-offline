@@ -1,0 +1,30 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import sys,re
+import threading,http.server,shutil,tempfile,os
+with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
+ path=Path(tmp)/'cubitos'
+ shutil.copytree('docs',path)
+ class Handler(http.server.SimpleHTTPRequestHandler):
+  def __init__(self,*a,**kw):super().__init__(*a,directory=tmp,**kw)
+  def log_message(self,*a):pass
+ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
+ threading.Thread(target=server.serve_forever,daemon=True).start()
+ b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
+ c=b.new_context()
+ def load():
+  p=c.new_page();p.set_default_timeout(5000);p.on('pageerror',lambda e:print(e));p.goto('http://127.0.0.1:%d/cubitos/'%server.server_port);return p
+ p=load()
+ p.locator('#pack').set_input_files(sys.argv[1])
+ p.get_by_text('Start race').click();p.get_by_text('Fill & roll everyone').click()
+ p.get_by_text('Offline ready').wait_for()
+ state=p.evaluate('JSON.stringify(g)')
+ c.set_offline(True);p.reload();p.wait_for_selector('.map img')
+ assert p.evaluate("JSON.stringify(g)")==state
+ assert p.evaluate("document.querySelector('.map img').naturalWidth")>0
+ print('offline OK')
+ c.set_offline(False)
+ v=path/'version.js';v.write_text('const VERSION="test-update";')
+ p.locator('#check').click();p.get_by_text('Update downloaded',exact=False).wait_for()
+ p.close();p=load();p.wait_for_selector('.map img');p.get_by_text('Cubitos Offline · vtest-update').wait_for();assert p.evaluate('JSON.stringify(g)')==state
+ print('save OK')

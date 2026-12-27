@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Cubitos · Race table</title>
+  <link rel="stylesheet" href="./style.css" />
+  <body>
+    <section id="art">
+      <div class="tag">Cubitos Offline</div>
+      <h2>Load your artwork</h2>
+      <p>
+        Select Cubitos-Artwork.json from your device. Your tracks and cards stay
+        in this browser. You only need to repeat this if you change browsers or
+        clear site data.
+      </p>
+      <input type="file" id="pack" accept=".json" />
+      <p id="message" role="status"></p>
+    </section>
+    <main></main>
+    <dialog></dialog>
+    <input hidden type="file" accept=".json" id="file" />
+    <footer>
+      <span id="version"></span
+      ><span id="status" role="status">Preparing offline play…</span
+      ><button id="check">Check for updates</button>
+    </footer>
+    <script src="./version.js"></script>
+    <script src="./catalogue.js"></script>
+    <script src="./offline.js"></script>
+    <script src="./artwork.js"></script>
+  </body>
+</html>

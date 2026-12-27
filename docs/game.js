@@ -1,0 +1,1403 @@
+const saveKey = "cubitos1:" + new URL("./", location.href).pathname;
+const file = document.getElementById("file"),
+  $ = (s) => document.querySelector(s),
+  main = $("main"),
+  dlg = $("dialog"),
+  keys = Object.keys,
+  vals = Object.values,
+  copy = structuredClone,
+  initial = [
+    "Bob",
+    "Rich Dog",
+    "Rock On",
+    "Dugout",
+    "Rollosaurus",
+    "Mr Soldier",
+    "Smelly Cat",
+    "Reckless Cheese",
+  ],
+  col = (n) => cards[n][0],
+  pool = (c) => keys(cards).filter((n) => col(n) == c),
+  colours = [...new Set(keys(cards).map(col))],
+  cost = (c) => cards[g.set[c]]?.[1] || 0,
+  tracksList = keys(tracks),
+  names = ["Fox", "Turtle", "Lion"],
+  paint = ["#ff916e", "#73eac3", "#ffda67"],
+  zones = ["Draw", "Roll", "Active", "Discard"],
+  palette = {
+    light: "#dadbd7",
+    dark: "#63666e",
+    start: "#101416",
+    blue: "#3770ca",
+    brown: "#875733",
+    green: "#218647",
+    orange: "#ea762f",
+    purple: "#8445a4",
+    red: "#c03c35",
+    white: "#fff",
+    yellow: "#ffd62d",
+    pink: "#ec9fcc",
+    aqua: "#7ce0ed",
+  },
+  faces = {
+    light: ["1 coin"],
+    dark: ["1 coin", "1 step"],
+    start: ["1 credit", "2 coins", "1 step"],
+    blue: ["Skill", "Power", "2 coins"],
+    brown: ["Skill", "3 coins"],
+    green: ["Skill", "Power", "1 step"],
+    orange: ["Skill", "Power"],
+    purple: ["Skill"],
+    red: ["Skill", "Power"],
+    white: ["Skill", "1 step", "1 step"],
+    yellow: ["Skill", "Power"],
+    pink: ["Skill", "Skill", "Power", "1 step"],
+    aqua: ["Skill", "1 credit"],
+  };
+let g,
+  p,
+  i,
+  historyList = [],
+  zoom = 1,
+  setup = {},
+  track = 2,
+  count = 2,
+  expanded = false,
+  storage = true;
+const rnd = (n) => Math.floor(Math.random() * n),
+  btn = (t, f, k = "", off = false) =>
+    '<button class="' +
+    k +
+    '" onclick="' +
+    f +
+    '" ' +
+    (off ? "disabled" : "") +
+    ">" +
+    t +
+    "</button>",
+  options = (a, v) =>
+    a
+      .map(
+        (n) => "<option " + (n === v ? "selected" : "") + ">" + n + "</option>",
+      )
+      .join(""),
+  row = (a) => "<div class=row>" + a + "</div>",
+  note = (t) => "<p>" + t + "</p>",
+  popup = (h) => {
+    dlg.innerHTML = btn("Close", "dlg.close()") + h;
+    dlg.showModal();
+  },
+  card = (n) => {
+    let [c, , src, k] = cards[n],
+      sheet = pool(c).length == 7;
+    return (
+      '<div role=button tabindex=0 aria-label="' +
+      n +
+      '" onclick="inspectCard(\'' +
+      n +
+      '\')" onkeydown="if(event.key===\'Enter\')this.click()" class=card style="background-image:url(' +
+      (src || cards[pool(c)[0]][2]) +
+      ");" +
+      (sheet
+        ? "background-size:400% 200%;background-position:" +
+          ((k % 4) * 100) / 3 +
+          "% " +
+          (k > 3 ? 100 : 0) +
+          "%"
+        : "") +
+      '"></div>'
+    );
+  };
+function inspectCard(n) {
+  popup(
+    "<h2>" +
+      n +
+      "</h2>" +
+      card(n) +
+      note(
+        initial.includes(n) || guided(n)
+          ? "Guided effect • check the printed conditions and handle any additional timing or terrain manually."
+          : "Apply the printed effect using dice and table controls.",
+      ),
+  );
+}
+function defaults() {
+  setup = Object.fromEntries(initial.map((n) => [col(n), n]));
+  expanded = false;
+  track = 2;
+}
+function diceRandom() {
+  let x = (g.seed = (g.seed + 0x6d2b79f5) >>> 0);
+  x = Math.imul(x ^ (x >>> 15), x | 1);
+  x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+  return Math.floor((((x ^ (x >>> 14)) >>> 0) * 6) / 4294967296);
+}
+function together() {
+  for (let j of order()) {
+    select(j);
+    fill();
+    if (p.Roll.length) toss();
+    else p.state = "Push";
+  }
+  select(order().sort((a, b) => g.ps[b].Roll.length - g.ps[a].Roll.length)[0]);
+}
+const extra = {
+  "Big Dinosaur": () => (p.step += 5),
+  "Dancing Dino": () => (p.step += 2 + 2 * active("red") + active("orange")),
+  "You Bet Jurrasican": () =>
+    (p.step += 2 + 2 * active("brown") + active("yellow")),
+  "Wikiwiki Dinosaur": () =>
+    (p.step += new Set(
+      p.Active.map((d) => (["light", "dark"].includes(d.c) ? "grey" : d.c)),
+    ).size),
+  "Shimmy Shimmy Dino": () =>
+    (p.step += p.Active.filter((d) =>
+      ["white", "light", "dark"].includes(d.c),
+    ).length),
+  "Bad Cheese": (d) => {
+    p.step += 2;
+    if (d.f == "Power") {
+      p.coin += 3;
+      lose("Active", p.Active.indexOf(d));
+    }
+  },
+  Mucheesem: (d) => {
+    p.coin++;
+    p.step++;
+    if (d.f == "Power") p.hand++;
+  },
+  "The Cheese Stands Alone": () => (p.step += 3),
+  "Dope Cat": () => (p.coin += 2 * active("brown") + 3 * active("green")),
+  "Mr Dog": (d) => {
+    p.credit += 2;
+    lose("Active", p.Active.indexOf(d));
+  },
+  "Dr Livingstone": (d) => {
+    p.step += 2;
+    lose("Active", p.Active.indexOf(d));
+  },
+  "Llama Shaman": () => {
+    p.coin += 2;
+    gain("red");
+  },
+  "Llama Rama": (d) => {
+    p.coin += 3;
+    if (d.f == "Power") {
+      let a = p.credit;
+      fan();
+      p.credit = a;
+    }
+  },
+  "Shama Llama Ding Dong": () =>
+    (p.coin += new Set(
+      p.Active.map((d) => d.c).filter(
+        (c) => !["blue", "light", "dark", "start"].includes(c),
+      ),
+    ).size),
+  "The Babe": (d) => {
+    p.coin += 5;
+    if (d.f == "Power") {
+      p.step++;
+      lose("Active", p.Active.indexOf(d));
+    }
+  },
+  "Undercover Fish": () => (p.step += 2),
+  "Pigeoty-Wigeoty": () => {
+    p.coin += 3;
+    p.step += p.Active.filter((d) => d.c == "red").length;
+  },
+};
+function active(c) {
+  return Number(p.Active.some((d) => d.c == c));
+}
+function guided(n) {
+  return (
+    ["Rich Dog", "Smelly Cat", "Rollosaurus", "Bob"].includes(n) ||
+    Object.hasOwn(extra, n)
+  );
+}
+function guide() {
+  popup(
+    "<h2>Playing solo</h2><h3>1 · Roll together</h3>" +
+      note(
+        "Use the group roll for automatic draws from the left. To choose dice, draw separately using the runner tabs. Swap freely between runners before passing. When waiting matters, decide for the largest Roll Zone first, breaking ties clockwise from Start.",
+      ) +
+      "<h3>2 · Resolve effects</h3>" +
+      note(
+        "Tap an active die for its card and manual actions. Resolve Now effects immediately and Active effects when triggered. Use guided dice applies printed money, steps and credits plus supported Run skills. Use individual buttons for optional skills. For other effects adjust the table yourself. Manual changes can override the rules.",
+      ) +
+      "<h3>3 · Compare</h3>" +
+      note(
+        "Lock swords for every runner. Mr Soldier applies automatically. Resolve other red cards manually before starting movement. Use the runner tabs to complete outstanding effects.",
+      ) +
+      "<h3>4 · Move and buy</h3>" +
+      note(
+        "Tap one space per step. On unmapped tracks use Table controls to count red lines, apply rewards or place a runner after a shortcut. Use Enter finish for the final step. On Nothing Goes Right tap the shared start area from the left to finish. Play continues to the end of the round. Equal leaders play another round.",
+      ) +
+      "<h3>Strategy tests</h3>" +
+      note(
+        "Undo restores dice randomness too. Export before a decision and reload through Setup to try another strategy. Use the same browser and file for autosave. The start die assumes one credit face, one two-money face, one step and three blanks.",
+      ),
+  );
+}
+
+defaults();
+function lobby() {
+  main.innerHTML =
+    "<header><strong>CUBITOS <small> / Race table</small></strong>" +
+    row(
+      (g ? btn("Resume", "render()") : "") +
+        btn("Help", "guide()") +
+        btn("Load save", "file.click()"),
+    ) +
+    "</header><section><div class=tag>Local play · One controller</div><h2>Choose your race</h2>" +
+    row(
+      [2, 3]
+        .map((n) =>
+          btn(
+            n + " runners",
+            "count=" + n + ";lobby()",
+            count == n ? "on" : "",
+          ),
+        )
+        .join("") +
+        btn("Race 1", "defaults();lobby()") +
+        btn(
+          "Shuffle cards",
+          "for(let c in setup)setup[c]=pool(c)[rnd(pool(c).length)];lobby()",
+        ) +
+        btn(
+          "Fowl Play " + (expanded ? "on" : "off"),
+          "toggleExp()",
+          expanded ? "on" : "",
+        ) +
+        btn("Start race", "start()", "go"),
+    ) +
+    note(
+      "Race 1 provides guided abilities. Other cards use manual effects. Nothing Goes Right has mapped movement. On other tracks, tap spaces and judge terrain, rewards and red lines yourself.",
+    ) +
+    "</section><div class=grid>" +
+    tracksList
+      .map(
+        (t, j) =>
+          '<button class="' +
+          (track == j ? "on" : "") +
+          '" onclick="track=' +
+          j +
+          ';lobby()"><img src="' +
+          tracks[t] +
+          '">' +
+          t +
+          "</button>",
+      )
+      .join("") +
+    "</div><h3>Ability market</h3><div class=grid>" +
+    keys(setup)
+      .map(
+        (c) =>
+          '<div><select aria-label="' +
+          c +
+          '" onchange="setup[\'' +
+          c +
+          "']=this.value;lobby()\">" +
+          options(pool(c), setup[c]) +
+          "</select>" +
+          card(setup[c]) +
+          "</div>",
+      )
+      .join("") +
+    "</div>";
+}
+function toggleExp() {
+  expanded = !expanded;
+  for (let c of ["pink", "aqua"])
+    if (expanded) setup[c] = pool(c)[0];
+    else delete setup[c];
+}
+const grid = {},
+  reward = {
+    "6,6": 4,
+    "8,8": 4,
+    "12,8": "free",
+    "10,10": 7,
+    "14,10": 7,
+    "18,10": "free",
+    "7,5": "lose",
+    "6,4": 3,
+    "8,2": "free",
+    "10,0": "lose",
+    "14,0": 3,
+    "18,0": 3,
+    "20,0": "lose",
+    "22,0": 2,
+    "26,0": 2,
+    "30,0": "lose",
+    "36,2": 2,
+    "35,3": "lose",
+    "23,3": "lose",
+    "38,4": "fan",
+    "37,5": "lose",
+    "38,6": 2,
+    "30,6": 1,
+    "29,7": 1,
+    "36,8": "fan",
+    "25,9": 2,
+    "30,10": "lose",
+    "34,10": 2,
+  };
+[
+  "10-34",
+  "9-21 27-35",
+  "8-24 28-36",
+  "7 13 17 21-37",
+  "6-16 22-38",
+  "5-7 35-39",
+  "6-20 26-30 34-38",
+  "7-9 15 19-21 25-29 33-37",
+  "8-12 16-20 32-36",
+  "9-21 25 31-35",
+  "10-20 26-34",
+].forEach((s, r) =>
+  s.split(" ").forEach((range) => {
+    let [u, v] = range.split("-").map(Number);
+    for (; u <= (v || +range); u += 2)
+      grid[[u, r]] = [1.6 + 2.235 * u, 5.9 + 8.87 * r];
+  }),
+);
+grid.S = [52.5, 77];
+const lines = [
+  [17, 25],
+  [12, 18, 26],
+  [15, 21, 27],
+  [8, 16, 20, 26],
+  [11, 17, 21, 27],
+  [34],
+  [11, 17, 31],
+  [10, 17, 31],
+  [9, 19, 31],
+  [20, 32],
+  [21, 33],
+];
+function band(id) {
+  if (id == "S") return 0;
+  let [u, r] = id.split(",").map(Number),
+    l = lines[r];
+  if (r >= 5 && u < 23)
+    return r == 5 ? 2 : l.filter((x) => x >= u && x < 30).length;
+  if (r >= 5) return 7 + (u <= l.at(-1) ? 1 : 0);
+  if (r == 4) return 2 + l.filter((x) => u > x).length + (u >= 38 ? 1 : 0);
+  return (r == 3 ? 2 : r == 0 ? 4 : 3) + l.filter((x) => u > x).length;
+}
+const starts = [[40, 87], [13, 80], grid.S, [11, 16], [19, 92], [8, 75]],
+  die = (c) => ({ c, f: "Blank" }),
+  roll = (d) => {
+    d.f = faces[d.c][diceRandom()] || "Blank";
+    delete d.used;
+    delete d.now;
+    return d.f != "Blank";
+  },
+  fresh = () => ({
+    Draw: Array.from({ length: 9 }, (_, j) => die(j < 7 ? "light" : "dark")),
+    Roll: [],
+    Active: [],
+    Discard: [],
+    pos: starts[track],
+    id: "S",
+    line: 0,
+    fan: 0,
+    credit: 0,
+    hand: 0,
+    lap: 0,
+    beyond: 0,
+  });
+function start() {
+  if (g && !confirm("Replace the current race? Export first if you need it."))
+    return;
+  mode = "";
+  g = {
+    v: 1,
+    seed: rnd(4294967296),
+    set: copy(setup),
+    track,
+    stock: Object.fromEntries(
+      [...keys(setup), "light", "dark"].map((c) => [
+        c,
+        c == "light"
+          ? (expanded ? 42 : 28) - 7 * count
+          : c == "dark"
+            ? (expanded ? 16 : 12) - 2 * count
+            : expanded
+              ? 12
+              : 10,
+      ]),
+    ),
+    ps: Array.from({ length: count }, fresh),
+    first: rnd(count),
+    round: 0,
+    log: [],
+  };
+  historyList = [];
+  round();
+  render();
+}
+const log = (t) =>
+    g.log.unshift("R" + g.round + " · " + names[g.turn] + " · " + t),
+  order = () => g.ps.map((_, j) => (j + g.first) % g.ps.length),
+  select = (j) => {
+    g.turn = i = j;
+    p = g.ps[j];
+  },
+  all = (q) => zones.flatMap((z) => q[z]),
+  risk = () => p.risk || p.Active.length >= 3,
+  refill = () => {
+    if (!p.Draw.length) p.Draw = p.Discard.splice(0);
+  },
+  need = () =>
+    Math.min(
+      Math.max(0, p.limit - p.Roll.filter((d) => d.c != "start").length),
+      p.Draw.length + p.Discard.length,
+    );
+function round() {
+  g.round++;
+  g.stage = "Roll";
+  delete g.compare;
+  let lead = Math.max(...g.ps.map((q) => q.line));
+  g.ps.forEach((q, j) => {
+    for (let z of zones) q[z] = q[z].filter((d) => d.c != "start");
+    if (j == g.first) q.Roll.push(die("start"));
+    q.Roll.forEach((d) => (d.f = "Blank"));
+    Object.assign(q, {
+      state: "Draw",
+      limit: 9 + q.hand + lead - q.line,
+      coin: 0,
+      step: 0,
+      risk: false,
+      free: 0,
+      instant: 0,
+      bought: [],
+      origin: q.id,
+      bust: false,
+      bonus: 0,
+      delta: 0,
+      red: 0,
+    });
+    if (!q.Draw.length && q.Roll.length - (j == g.first ? 1 : 0) < q.limit)
+      q.Draw = q.Discard.splice(0);
+  });
+  select(g.first);
+}
+function save() {
+  try {
+    localStorage[saveKey] = JSON.stringify(g);
+  } catch {
+    storage = false;
+  }
+}
+function act(fn) {
+  let before = g.turn;
+  historyList.push(copy(g));
+  if (historyList.length > 80) historyList.shift();
+  dlg.close();
+  fn();
+  render();
+  if (typeof window != "undefined" && before != g.turn) window.scrollTo(0, 0);
+}
+function undo() {
+  mode = "";
+  if (historyList.length) {
+    dlg.close();
+    g = historyList.pop();
+    render();
+  }
+}
+function draw(j = 0) {
+  refill();
+  p.Roll.push(p.Draw.splice(j, 1)[0]);
+  if (need()) refill();
+}
+function fill() {
+  while (need()) draw();
+}
+const skill = (d) => ["Skill", "Power"].includes(d.f),
+  has = (d, n) => skill(d) && g.set[d.c] == n;
+function hit(d) {
+  if (!roll(d)) {
+    p.Roll.push(d);
+    return false;
+  }
+  p.Active.push(d);
+  if (has(d, "The Cheese Stands Alone")) p.must = true;
+  if (has(d, "Dugout")) d.now = true;
+  if (p.Active.length >= 3) p.risk = true;
+  return true;
+}
+function toss() {
+  let push = p.state == "Push",
+    cheese = push
+      ? p.Active.filter((d) => has(d, "Reckless Cheese")).length
+      : 0,
+    unsafe = risk(),
+    dice = p.Roll.splice(0),
+    hits = dice.map(hit).filter(Boolean).length;
+  p.must = false;
+  log((push ? "Push" : "Roll") + " · " + hits + " hits from " + dice.length);
+  p.state = unsafe && !hits ? "Bust?" : "Push";
+  if (p.state == "Push") p.instant += cheese;
+}
+function freeRoll(j) {
+  let d = p.Draw.splice(j, 1)[0];
+  hit(d);
+  p.free--;
+  if (p.free) refill();
+  log("Free roll · " + d.c + " " + d.f);
+}
+function fan() {
+  p.fan = Math.min(13, p.fan + 1);
+  p.credit += [0, 0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 6][p.fan];
+  if ([3, 6, 8, 11].includes(p.fan)) p.hand++;
+}
+function discard() {
+  p.Discard.push(...p.Active.splice(0));
+}
+function bust() {
+  discard();
+  fan();
+  p.bust = true;
+  p.state = "Cull";
+  log("Bust · fan " + p.fan);
+}
+function ready() {
+  p.must = false;
+  p.state = "Ready";
+  log(p.bust ? "Settled bust" : "Passed");
+  let a = order().filter((j) => g.ps[j].state != "Ready");
+  if (a.length)
+    return select(
+      a.sort((a, b) => {
+        let n = (j) =>
+          g.ps[j].Roll.length +
+          (g.ps[j].state == "Draw"
+            ? g.ps[j].limit - g.ps[j].Roll.filter((d) => d.c != "start").length
+            : 0);
+        return n(b) - n(a);
+      })[0],
+    );
+  g.stage = "Run";
+  for (let q of g.ps) q.state = "Abilities";
+  select(g.first);
+}
+function lose(z, j) {
+  let d = p[z][j];
+  if (d.c == "start") return;
+  p[z].splice(j, 1);
+  g.stock[d.c]++;
+  log("Lost " + d.c);
+}
+function use(d) {
+  if (d.used) return;
+  let n = g.set[d.c],
+    f = d.f;
+  d.used = true;
+  if (f.endsWith("coin") || f.endsWith("coins")) p.coin += parseInt(f);
+  else if (f == "1 credit") p.credit++;
+  else if (f == "1 step") p.step++;
+  else if (skill(d)) {
+    if (extra[n]) extra[n](d);
+    else if (n == "Bob") p.bonus++;
+    else if (n == "Rich Dog") {
+      p.coin += 3;
+      lose("Active", p.Active.indexOf(d));
+    } else if (n == "Rollosaurus") p.step += 4;
+    else if (n == "Smelly Cat") p.step += 2;
+    else {
+      d.used = false;
+      return;
+    }
+  }
+  log("Used " + d.c + " · " + f);
+}
+function total() {
+  for (let d of [...p.Active]) if (!skill(d) || guided(g.set[d.c])) use(d);
+}
+function swords(q) {
+  return (
+    q.delta +
+    (g.set.green == "Up To11"
+      ? 2 ** q.Active.filter((d) => d.c == "green" && d.f == "Power").length
+      : 1) *
+      q.Active.filter((d) => d.c == "red" && skill(d)).reduce(
+        (s, d) =>
+          s +
+          (d.f == "Power" &&
+          ["Crabby", "El Bandito", "Jacques Couteau", "Mine Mine"].includes(
+            g.set.red,
+          )
+            ? 2
+            : 1),
+        0,
+      )
+  );
+}
+function lock() {
+  for (let d of [...p.Active]) if (!skill(d)) use(d);
+  for (let j = p.Active.length - 1; j >= 0; j--)
+    if (
+      skill(p.Active[j]) &&
+      (["Rich Dog", "Mr Dog", "Dr Livingstone"].includes(
+        g.set[p.Active[j].c],
+      ) ||
+        (p.Active[j].f == "Power" &&
+          ["Bad Cheese", "The Babe"].includes(g.set[p.Active[j].c])))
+    )
+      lose("Active", j);
+  p.state = "Locked";
+  let j = order().find((j) => g.ps[j].state == "Abilities");
+  if (j != null) return select(j);
+  let a = g.ps.map(swords),
+    top = Math.max(...a),
+    w = order().find((j) => a[j] == top);
+  if (
+    !top ||
+    (["Champion", "Supah General"].includes(g.set.red) &&
+      a.filter((x) => x == top).length > 1)
+  )
+    w = -1;
+  g.compare =
+    a.join(" / ") + " · " + (w < 0 ? "No majority" : names[w] + " has most");
+  g.stage = "Compare";
+  select(w < 0 ? g.first : w);
+  log(g.compare);
+  if (w >= 0 && g.set.red == "Mr Soldier") {
+    p.credit += 3;
+    p.step += 2;
+    let k = p.Active.findIndex((d) => d.c == "red" && skill(d));
+    if (k >= 0) lose("Active", k);
+    g.compare += " · +3 credits, +2 steps, lost red";
+  }
+}
+function beginMove() {
+  g.stage = "Move & buy";
+  g.ps.forEach((q) => (q.state = "Move"));
+  select(g.first);
+}
+function pay(n) {
+  let a = Math.min(n, p.coin);
+  p.coin -= a;
+  p.credit -= n - a;
+}
+function gain(c, buy = false, z = "Discard") {
+  if (!g.stock[c]) return;
+  if (buy) {
+    pay(cost(c));
+    p.bought.push(c);
+  }
+  g.stock[c]--;
+  p[z].push(die(c));
+  log((buy ? "Bought " : "Gained ") + c);
+}
+function done() {
+  discard();
+  p.state = "Done";
+  p.step = p.coin = 0;
+  let j = order().find((j) => g.ps[j].state != "Done");
+  if (j != null) return select(j);
+  let score = g.ps.map((q) => (q.lap ? 10000 * q.lap + q.beyond : 0)),
+    best = Math.max(...score);
+  if (best && score.filter((x) => x == best).length == 1) {
+    g.stage = "Finished";
+    select(score.indexOf(best));
+    log("Won the race");
+    return;
+  }
+  if (best) log("Tie · extra round");
+  g.first = (g.first + 1) % g.ps.length;
+  round();
+}
+const mapped = () => g.track == 2,
+  canMove = () => p.instant || (p.state == "Move" && p.step > 0),
+  dist = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * 0.49);
+function adjacent(a, b) {
+  if (a == b) return false;
+  if (a == "S" || b == "S") {
+    let [u, r] = (a == "S" ? b : a).split(",").map(Number);
+    return a == "S"
+      ? u == [26, 25, 26, 25, 26][r - 6]
+      : u == [20, 21, 20, 21, 20][r - 6];
+  }
+  let [x, y] = a.split(",").map(Number),
+    [u, r] = b.split(",").map(Number);
+  return y == r
+    ? Math.abs(x - u) == 2
+    : Math.abs(y - r) == 1 && Math.abs(x - u) == 1;
+}
+function finish() {
+  p.lap++;
+  p.beyond = 0;
+  p.pos = starts[g.track];
+  p.id = "S";
+  p.line = 0;
+  log("Crossed finish");
+}
+let mode = "";
+function tap(e) {
+  let b = e.currentTarget.getBoundingClientRect(),
+    at = [
+      (100 * (e.clientX - b.left)) / b.width,
+      (100 * (e.clientY - b.top)) / b.height,
+    ],
+    id = at.join(",");
+  if (mapped() && mode != "place") {
+    id = keys(grid).sort((a, b) => dist(grid[a], at) - dist(grid[b], at))[0];
+    if (dist(grid[id], at) > 3 && !(at[0] > 49 && at[0] < 56 && at[1] > 55))
+      return;
+    if (at[0] > 49 && at[0] < 56 && at[1] > 55) id = "S";
+    at = grid[id];
+  }
+  if (mode == "bob") {
+    if (
+      !reward[id] ||
+      id == p.id ||
+      !(
+        adjacent(p.id, id) ||
+        keys(grid).some((k) => adjacent(p.id, k) && adjacent(k, id)) ||
+        (p.id != "S" &&
+          (() => {
+            let [x, y] = p.id.split(",").map(Number),
+              [u, r] = id.split(",").map(Number);
+            return (
+              Math.abs(y - r) <= 2 && Math.abs(x - u) + Math.abs(y - r) <= 4
+            );
+          })())
+      )
+    )
+      return alert("Choose a reward one or two spaces away.");
+    act(() => {
+      p.bonus--;
+      mode = "";
+      claim(reward[id]);
+    });
+    return;
+  }
+  if (mode != "place" && (!canMove() || (mapped() && !adjacent(p.id, id))))
+    return;
+  act(() => {
+    if (mode != "place") {
+      if (p.instant) p.instant--;
+      else p.step--;
+      if (p.lap) p.beyond++;
+      if (id == "S") return finish();
+    } else {
+      mode = "";
+      if (mapped()) {
+        let k = keys(grid).sort(
+          (a, b) => dist(grid[a], at) - dist(grid[b], at),
+        )[0];
+        if (dist(grid[k], at) < 2.2) {
+          id = k;
+          at = grid[k];
+        }
+      }
+    }
+    p.id = id;
+    p.pos = at;
+    if (mapped() && grid[id]) p.line = band(id);
+    log("Moved · " + (mapped() ? id : "track"));
+  });
+}
+function claim(v) {
+  log("Reward · " + v);
+  if (typeof v == "number") p.credit += v;
+  else if (v == "fan") fan();
+  else p.pending = v;
+}
+function endMove() {
+  p.state = "Buy";
+  if (mapped() && p.id != p.origin && reward[p.id]) claim(reward[p.id]);
+}
+const action = (t, code, k = "", off = false) =>
+    btn(t, "act(()=>{" + code + "})", k, off),
+  db = (d, z, j, code) =>
+    '<button class=die style="background:' +
+    palette[d.c] +
+    ";color:" +
+    (["white", "light", "aqua", "yellow", "pink", "orange"].includes(d.c)
+      ? "#13282c"
+      : "white") +
+    '" onclick="' +
+    (code || "edit('" + z + "'," + j + ")") +
+    '">' +
+    d.c +
+    "<b>" +
+    (d.used ? "Used" : z == "Draw" || z == "Discard" ? "•" : d.f) +
+    "</b></button>",
+  tray = (z, fn) =>
+    row(
+      p[z].map((d, j) => db(d, z, j, fn?.(d, j))).join("") ||
+        "<small>Empty</small>",
+    );
+function edit(z, j) {
+  let d = p[z][j],
+    a = "p." + z + "[" + j + "]",
+    cut = "p." + z + ".splice(" + j + ",1)[0]";
+  popup(
+    "<h2>" +
+      d.c +
+      " · " +
+      d.f +
+      "</h2>" +
+      (g.set[d.c] ? card(g.set[d.c]) : "") +
+      note("Manual effect • move this die") +
+      row(
+        zones
+          .filter((t) => t != z)
+          .map((t) => action(t, "p." + t + ".push(" + cut + ")"))
+          .join("") +
+          action("Free roll", "hit(" + cut + ")") +
+          (d.c == "start"
+            ? ""
+            : action("Lose die", "lose('" + z + "'," + j + ")")),
+      ) +
+      note("Set face or mark as used") +
+      row(
+        [...new Set([...faces[d.c], "Blank"])]
+          .map((f) => action(f, a + ".f='" + f + "';" + a + ".used=false"))
+          .join("") +
+          action(d.used ? "Restore" : "Mark used", a + ".used=!" + a + ".used"),
+      ) +
+      (d.c != "start"
+        ? row(
+            order()
+              .filter((k) => k != i)
+              .map((k) =>
+                action(
+                  "Give to " + names[k],
+                  "g.ps[" + k + "].Discard.push(" + cut + ")",
+                ),
+              )
+              .join(""),
+          )
+        : ""),
+  );
+}
+function toolsPanel() {
+  popup(
+    "<h2>Table controls</h2>" +
+      note(
+        "Apply printed effects and correct the table. Changes affect " +
+          names[i] +
+          ". Tap a die in a zone to move it, set its face, lose it or roll it.",
+      ) +
+      Object.entries({
+        coin: "Money",
+        credit: "Credits",
+        step: "Steps",
+        instant: "Immediate moves",
+        delta: "Extra swords",
+        line: "Red lines crossed",
+        limit: "Draw this round",
+        hand: "Hands",
+        fan: "Fan position only",
+        lap: "Finishes",
+        beyond: "Beyond start",
+      })
+        .map(
+          ([k, t]) =>
+            '<div class=row style="margin:5px">' +
+            action("−", "p." + k + "--", "", p[k] <= 0 && k != "delta") +
+            '<span style="flex:1">' +
+            t +
+            " · " +
+            p[k] +
+            "</span>" +
+            action("+", "p." + k + "++") +
+            "</div>",
+        )
+        .join("") +
+      row(
+        action("Gain fan & rewards", "fan()") +
+          btn("Place runner", "mode='place';dlg.close();render()") +
+          action("Cross finish", "finish()") +
+          action("Refill draw", "refill()"),
+      ) +
+      "<h3>Gain a die</h3><select id=dest>" +
+      options(zones, "Discard") +
+      "</select>" +
+      row(
+        keys(g.stock)
+          .map((c) =>
+            action(
+              c + " · " + g.stock[c],
+              "gain('" + c + "',false,$('#dest').value)",
+              "",
+              !g.stock[c],
+            ),
+          )
+          .join(""),
+      ),
+  );
+}
+function controls() {
+  let s = p.state,
+    draw = s == "Draw",
+    a = "",
+    pending = p.Active.filter((d) => d.now);
+  if (g.stage == "Finished")
+    return (
+      "<h2>" + names[g.turn] + " wins</h2>" + note("The round is complete.")
+    );
+  if (g.stage == "Compare")
+    return (
+      "<h3>" +
+      g.compare +
+      "</h3>" +
+      card(g.set.red) +
+      note(
+        "Check remaining Run effects for all runners before moving. Use the runner tabs and table controls.",
+      ) +
+      btn("Start movement", "act(beginMove)", "go")
+    );
+  if (draw) {
+    let n = need();
+    return (
+      (g.ps.every((q) => q.state == "Draw")
+        ? btn("Fill & roll everyone", "act(together)")
+        : "") +
+      note(
+        "Draw " +
+          n +
+          " more · allowance " +
+          p.limit +
+          " plus the start die if held. Choose dice below or fill from the left.",
+      ) +
+      (n
+        ? tray("Draw", (d, j) => "act(()=>draw(" + j + "))") +
+          btn("Fill remaining", "act(fill)", "go")
+        : btn(
+            "Roll " + p.Roll.length + " dice",
+            "act(toss)",
+            "go",
+            !p.Roll.length,
+          ) + (!p.Roll.length ? btn("Pass", "act(ready)") : ""))
+    );
+  }
+  if (s == "Push") {
+    if (p.instant)
+      return (
+        note(
+          "Reckless Cheese or immediate effect · tap the track now. " +
+            p.instant +
+            " steps left.",
+        ) + action("Forfeit steps", "p.instant=0")
+      );
+    if (p.free && p.Draw.length)
+      return (
+        "<h3>Dugout · choose " +
+        p.free +
+        " more</h3>" +
+        tray("Draw", (d, j) => "act(()=>freeRoll(" + j + "))")
+      );
+    if (pending.length)
+      return (
+        "<h3>Dugout · " +
+        pending.length +
+        " pending</h3>" +
+        row(
+          action(
+            "Free rolls",
+            "p.Active.find(d=>d.now).now=false;refill();p.free=Math.min(3,p.Draw.length+p.Discard.length)",
+            "go",
+          ) + action("Skip", "p.Active.find(d=>d.now).now=false"),
+        )
+      );
+    let green = p.Active.findIndex(
+        (d) => has(d, "Rock On") || has(d, "Up To11"),
+      ),
+      chance = p.Roll.reduce((x, d) => (x * (6 - faces[d.c].length)) / 6, 1);
+    return (
+      note(
+        risk()
+          ? "Bust risk on next push · " + (chance * 100).toFixed(1) + "%"
+          : "Safe to push · fewer than three active so far",
+      ) +
+      row(
+        btn("Push", "act(toss)", "go", !p.Roll.length) +
+          btn("Pass", "act(ready)", "", !!p.must && !!p.Roll.length) +
+          (green < 0
+            ? ""
+            : action(
+                "Add green to push",
+                "p.Roll.push(p.Active.splice(" + green + ",1)[0]);p.must=true",
+              )),
+      )
+    );
+  }
+  if (s == "Bust?")
+    return (
+      note("All misses. Resolve any protection first.") +
+      row(
+        btn("Bust · gain fan", "act(bust)", "go") +
+          action("Prevented by ability", "p.state='Push'"),
+      )
+    );
+  if (s == "Cull")
+    return (
+      note(
+        "Tap any misses below to discard them. Keep the others for next round.",
+      ) +
+      tray("Roll", (d, j) =>
+        d.c == "start"
+          ? "void 0"
+          : "act(()=>p.Discard.push(p.Roll.splice(" + j + ",1)[0]))",
+      ) +
+      row(
+        action(
+          "Discard all misses",
+          "p.Discard.push(...p.Roll.splice(0).filter(d=>d.c!='start'))",
+        ) + btn("Ready", "act(ready)", "go"),
+      )
+    );
+  if (s == "Abilities")
+    return (
+      note(
+        "Use printed faces and Race 1 effects. Apply other abilities manually before locking swords. You may also resolve Run effects after comparison.",
+      ) +
+      row(
+        btn("Use guided dice", "act(total)", "go") +
+          btn("Lock swords · " + swords(p), "act(lock)"),
+      ) +
+      row(
+        p.Active.map((d, j) =>
+          !d.used && skill(d) && guided(g.set[d.c])
+            ? action("Use " + g.set[d.c], "use(p.Active[" + j + "])")
+            : "",
+        ).join(""),
+      )
+    );
+  if (s == "Move")
+    return (
+      note(
+        "Tap the track once per step. " +
+          (mapped()
+            ? "The end space awards its reward automatically."
+            : "Apply rewards and red lines via Table controls."),
+      ) +
+      row(
+        action(
+          "Spend 4 for 1 step",
+          "pay(4);p.step++",
+          "",
+          p.coin + p.credit < 4,
+        ) +
+          btn("End move", "act(endMove)", "go") +
+          (!mapped()
+            ? action("Enter finish", "p.step--;finish()", "", !p.step)
+            : ""),
+      )
+    );
+  if (s == "Buy") {
+    if (p.pending)
+      return (
+        "<h3>" +
+        (p.pending == "lose" ? "Lose a die" : "Gain any die") +
+        "</h3>" +
+        row(
+          (p.pending == "lose"
+            ? zones
+                .map((z) =>
+                  p[z]
+                    .map((d, j) =>
+                      d.c == "start"
+                        ? ""
+                        : action(
+                            z + " · " + d.c,
+                            "lose('" + z + "'," + j + ");p.pending=null",
+                          ),
+                    )
+                    .join(""),
+                )
+                .join("")
+            : keys(g.set)
+                .map((c) =>
+                  action(
+                    c,
+                    "gain('" + c + "');p.pending=null",
+                    "",
+                    !g.stock[c],
+                  ),
+                )
+                .join("")) + action("Decline", "p.pending=null"),
+        )
+      );
+    return (
+      note(
+        "Buy up to two different colours below. Money is spent first. Credits carry over.",
+      ) +
+      row(
+        (p.bonus && mapped()
+          ? btn("Bob · choose reward ×" + p.bonus, "mode='bob';render()")
+          : "") + btn("Discard & finish", "act(done)", "go"),
+      )
+    );
+  }
+  return (
+    note("Waiting for the other runners.") +
+    btn(
+      "Next decision",
+      'select(order().find(j=>!["Ready","Locked","Done"].includes(g.ps[j].state)));render()'.replaceAll(
+        '"',
+        "'",
+      ),
+    )
+  );
+}
+function exportSave() {
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(g)], { type: "application/json" }),
+  );
+  a.download = "Cubitos-round-" + g.round + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+file.onchange = async () => {
+  let old = g;
+  mode = "";
+  try {
+    let x = JSON.parse(await file.files[0].text());
+    if (
+      x.v != 1 ||
+      !tracksList[x.track] ||
+      !x.ps ||
+      !vals(x.set).every((n) => Object.hasOwn(cards, n)) ||
+      /[<>&"']/.test(
+        JSON.stringify(x, (k, v) =>
+          typeof v == "string" ? v.replace(/[^<>&"']/g, "") : v,
+        ).replaceAll('"', ""),
+      ) ||
+      JSON.stringify(x).includes('\\"')
+    )
+      throw Error();
+    if (
+      !x.ps.every(
+        (q) =>
+          zones.every((z) => q[z].every((d) => Object.hasOwn(faces, d.c))) &&
+          q.pos.every(Number.isFinite),
+      ) ||
+      !keys(x.set).every((c) => col(x.set[c]) == c) ||
+      !keys(x.stock).every((c) => Object.hasOwn(faces, c))
+    )
+      throw Error();
+    g = x;
+    historyList = [];
+    render();
+  } catch {
+    g = old;
+    alert("Cannot read this race save.");
+  }
+  file.value = "";
+};
+function render() {
+  select(g.turn);
+  if (p.state == "Draw" && need()) refill();
+  if (p.Active.length >= 3 && g.stage == "Roll") p.risk = true;
+  save();
+  let t = tracksList[g.track],
+    s = p.state,
+    sc = $(".scroll"),
+    x = sc?.scrollLeft || 0,
+    y = sc?.scrollTop || 0,
+    open = $("#zones")?.open;
+  main.innerHTML =
+    "<header><strong>CUBITOS <small> / " +
+    g.round +
+    "</small></strong>" +
+    row(
+      btn("Help", "guide()") +
+        btn("Undo", "undo()", "", !historyList.length) +
+        btn("Export", "exportSave()") +
+        btn("Setup", "lobby()"),
+    ) +
+    "</header>" +
+    (!storage ? note("Local saving unavailable. Export before closing.") : "") +
+    '<div class="row tabs">' +
+    g.ps
+      .map((q, j) =>
+        btn(
+          '<b style="color:' +
+            paint[j] +
+            '">' +
+            (j + 1) +
+            " " +
+            names[j] +
+            (g.first == j ? " · Start" : "") +
+            "</b><br>" +
+            q.state +
+            " · " +
+            swords(q) +
+            " swords" +
+            (q.lap ? "<br>Finish +" + q.beyond : ""),
+          "mode='';select(" + j + ");render()",
+          i == j ? "on" : "",
+          g.stage == "Finished",
+        ),
+      )
+      .join("") +
+    "</div><div class=table><div><section>" +
+    row(
+      "<b>" +
+        t +
+        "</b>" +
+        btn("−", "zoom=Math.max(1,zoom-1);render()") +
+        btn("+", "zoom=Math.min(4,zoom+1);render()") +
+        btn("Table controls", "toolsPanel()"),
+    ) +
+    (mode
+      ? row(
+          "Tap to " +
+            (mode == "place" ? "place runner" : "take Bob reward") +
+            btn("Cancel", "mode='';render()"),
+        )
+      : "") +
+    '<div class=scroll><div class=map onclick="tap(event)" style="width:' +
+    zoom * 100 +
+    '%"><img draggable=false src="' +
+    tracks[t] +
+    '">' +
+    (mapped() && canMove() && !mode
+      ? keys(grid)
+          .filter((k) => adjacent(p.id, k))
+          .map(
+            (k) =>
+              '<div class=pin style="width:2.6%;background:#fffa;left:' +
+              grid[k][0] +
+              "%;top:" +
+              grid[k][1] +
+              '%"></div>',
+          )
+          .join("")
+      : "") +
+    g.ps
+      .map(
+        (q, j) =>
+          '<div class=pin style="background:' +
+          paint[j] +
+          ";left:" +
+          (q.pos[0] +
+            (g.ps.filter((r) => r.id == q.id).length > 1
+              ? (g.ps.filter((r) => r.id == q.id).indexOf(q) -
+                  (g.ps.filter((r) => r.id == q.id).length - 1) / 2) *
+                3.2
+              : 0)) +
+          "%;top:" +
+          q.pos[1] +
+          "%;z-index:" +
+          (i == j ? 4 : 1) +
+          '">' +
+          (j + 1) +
+          "</div>",
+      )
+      .join("") +
+    "</div></div>" +
+    note(
+      mapped()
+        ? "One lap · white dots show adjacent land spaces."
+        : "Free placement · judge legal steps on the scan. Use Table controls for specials.",
+    ) +
+    "</section></div><div><section><div class=tag>" +
+    g.stage +
+    " / " +
+    names[i] +
+    " · " +
+    s +
+    "</div>" +
+    row(
+      ["Steps", "Money", "Credits", "Fans", "Lines"]
+        .map(
+          (t, j) =>
+            "<div class=stat><b>" +
+            [p.step, p.coin, p.credit, p.fan, p.line][j] +
+            "</b>" +
+            t +
+            "</div>",
+        )
+        .join(""),
+    ) +
+    controls() +
+    "</section><section>" +
+    ["Active", "Roll"]
+      .map((z) => "<h3>" + z + " · " + p[z].length + "</h3>" + tray(z))
+      .join("") +
+    "<details id=zones " +
+    (open ? "open" : "") +
+    "><summary>Draw " +
+    p.Draw.length +
+    " · Discard " +
+    p.Discard.length +
+    " · Hands " +
+    p.hand +
+    "</summary>Draw" +
+    tray("Draw") +
+    "Discard" +
+    tray("Discard") +
+    "</details>" +
+    note(
+      "Tap a die to inspect or change it. Resolve manual Now and Active effects before continuing.",
+    ) +
+    "</section></div></div><h3>Market · " +
+    p.bought.length +
+    ' / 2 bought</h3><div class="grid market">' +
+    keys(g.set)
+      .sort((a, b) => cost(a) - cost(b))
+      .map(
+        (c) =>
+          "<div>" +
+          card(g.set[c]) +
+          row(
+            (s == "Buy" && !p.pending
+              ? action(
+                  "Buy " + cost(c),
+                  "gain('" + c + "',true)",
+                  "go",
+                  p.bought.length >= 2 ||
+                    p.bought.includes(c) ||
+                    !g.stock[c] ||
+                    p.coin + p.credit < cost(c),
+                )
+              : "") +
+              "<small>" +
+              c +
+              " · " +
+              g.stock[c] +
+              " left · " +
+              (initial.includes(g.set[c]) || guided(g.set[c])
+                ? "Guided"
+                : "Manual") +
+              "</small>",
+          ) +
+          "</div>",
+      )
+      .join("") +
+    "</div><details><summary>Race log</summary>" +
+    g.log.slice(0, 200).map(note).join("") +
+    "</details>";
+  $(".scroll").scrollTo(x, y);
+}
+for (let o of [tracks, cards])
+  for (let k in o) {
+    let src = o == cards ? o[k][2] : o[k];
+    if (!src) continue;
+    let url = URL.createObjectURL(
+      new Blob(
+        [Uint8Array.from(atob(src.split(",")[1]), (c) => c.charCodeAt(0))],
+        { type: "image/webp" },
+      ),
+    );
+    if (o == cards) o[k][2] = url;
+    else o[k] = url;
+  }
+try {
+  g = JSON.parse(localStorage[saveKey] || "null");
+} catch {
+  storage = false;
+}
+g ? render() : lobby();
