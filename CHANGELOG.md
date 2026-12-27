@@ -1,5 +1,14 @@
 # Release history
 
+## 0.3.0
+
+- **Red lines** now count from Start on Nothing Goes Right. The first step is still in section 0. Crossing the first red line moves you to 1. The next draw gives each trailing runner one extra die per line behind the leader.
+- **Draw allowance** shows the base nine dice, permanent hands and catch-up bonus. The start die remains separate.
+- **Existing races** recalculate mapped positions once on opening or importing. The game preserves rolls already made. If a draw is in progress, return excess dice you just drew and keep misses carried over from last round. Previously resolved rounds stay as played.
+- **Rolled dice** use the original symbols and blank faces from all 13 sheets. Tap a die to read its result. Used dice retain a dimmed face with a Used label.
+
+**Updating from 0.2.0** — Export the race first. Replace the repository files, check for updates and reopen the game. Choose **Load die faces** and select `Cubitos-Dice.json` once per browser profile. The original card and track pack stays installed. Text results remain available until the dice pack is loaded. Keep both JSON files private and outside the repository.
+
 ## 0.2.0 — Nothing Goes Right and Race 1
 
 - Added optional shortest routes, destination reward previews and numbered Bob choices before buying. Extracted the track module and cached it offline.

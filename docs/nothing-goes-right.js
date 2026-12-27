@@ -63,8 +63,13 @@ const lines = [
   [20, 32],
   [21, 33],
 ];
+// The scan runs anticlockwise, leaving Start towards the right.
 function band(id) {
-  if (id == "S") return 0;
+  if (id === "S") return 0;
+  return 8 - linesToFinish(id);
+}
+function linesToFinish(id) {
+  if (id == "S") return 8;
   let [u, r] = id.split(",").map(Number),
     l = lines[r];
   if (r >= 5 && u < 23)

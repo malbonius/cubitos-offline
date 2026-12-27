@@ -3,6 +3,25 @@
     if (!v) throw Error(t);
   }
   const previous = copy(g);
+  for (const c of keys(faces))
+    for (const f of faces[c]) check(tiles[c][f] && sheetURLs[c], c + " " + f);
+  for (const id of routesFrom("S", 1).keys())
+    check(band(id) === 0, "first step " + id);
+  check(band("32,8") === 1 && band("20,6") === 8, "line direction");
+  const old = {
+    track: 2,
+    ps: [
+      { line: 8, id: "26,6", state: "Draw", hand: 0, Roll: [] },
+      { line: 7, id: "32,8", state: "Draw", hand: 0, Roll: [] },
+      { line: 0, id: "S", state: "Draw", hand: 1, Roll: [] },
+    ],
+  };
+  migrateLines(old);
+  check(old.ps.map((q) => q.limit).join() === "10,9,11", "catch-up bonus");
+  old.ps[0].line = 3;
+  migrateLines(old);
+  check(old.ps[0].line === 3, "manual correction overwritten");
+
   const route = routesFrom("S", 200);
   check(route.size === keys(grid).length - 1, "unreachable space");
   for (const id of keys(grid)) {

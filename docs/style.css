@@ -237,3 +237,47 @@ footer {
   font-size: clamp(10px, 1vw, 14px);
   border: 1px solid #fff;
 }
+#dicePrompt {
+  padding: 9px 12px;
+  border: 1px solid #547174;
+  border-radius: 12px;
+  margin: 6px 0;
+}
+#dicePrompt label {
+  cursor: pointer;
+  color: #ffda8b;
+  font-weight: 700;
+}
+.symbol {
+  display: block;
+  width: 48px;
+  height: 48px;
+  background-size: 300% 300%;
+  border-radius: 8px;
+  margin: auto;
+}
+.die.pictured {
+  padding: 0;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #fff6;
+  box-shadow: 0 2px 3px #0005;
+}
+.die.pictured.spent .symbol {
+  opacity: 0.42;
+}
+.die.pictured.spent:after {
+  content: "Used";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #11292c;
+  color: white;
+  font-size: 11px;
+}
+dialog .symbol {
+  width: 62px;
+  height: 62px;
+}

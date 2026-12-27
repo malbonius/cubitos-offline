@@ -1,12 +1,28 @@
 # Cubitos Offline
 
-**v0.2.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.3.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+
+## Current update · 0.3.0
+
+- **Red lines** now count from Start on Nothing Goes Right. The first step is still in section 0. Crossing the first red line moves you to 1. The next draw gives each trailing runner one extra die per line behind the leader.
+- **Draw allowance** shows the base nine dice, permanent hands and catch-up bonus. The start die remains separate.
+- **Existing races** recalculate mapped positions once on opening or importing. The game preserves rolls already made. If a draw is in progress, return excess dice you just drew and keep misses carried over from last round. Previously resolved rounds stay as played.
+- **Rolled dice** use the original symbols and blank faces from all 13 sheets. Tap a die to read its result. Used dice retain a dimmed face with a Used label.
+
+**Updating from 0.2.0** — Export the race first. Replace the repository files, check for updates and reopen the game. Choose **Load die faces** and select `Cubitos-Dice.json` once per browser profile. The original card and track pack stays installed. Text results remain available until the dice pack is loaded. Keep both JSON files private and outside the repository.
+
+## Previous updates
+
+| Version | Summary |
+| --- | --- |
+| 0.2.0 | Added shortest routes and Bob reward selection on Nothing Goes Right. Corrected land spaces, combined rewards, sword totals, Rich Dog and forced pushes. |
+| 0.1.0 | Introduced the GitHub Pages build, private artwork import, local saves, offline caching and update checks. |
 
 ## Publish with GitHub Pages
 
 1. Create a repository, for example `cubitos-offline`. Extract the repository ZIP locally. Upload its contents so that `README.md`, `SYSTEM.md` and the `docs` folder sit directly in the repository root. Keep the private artwork JSON, scans, original HTML and race saves outside the repository.
 2. In **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/docs**, then save. GitHub's [publishing source guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) covers this setup.
-3. Open the published address, normally `https://USERNAME.github.io/REPOSITORY/`. Choose **Cubitos-Artwork.json** from your device. The browser reads it locally. Keep a backup of this file.
+3. Open the published address, normally `https://USERNAME.github.io/REPOSITORY/`. Choose **Cubitos-Artwork.json** for tracks and cards. Under **Load die faces**, choose **Cubitos-Dice.json**. The browser reads it locally. Keep a backup of both files.
 4. Wait for **Offline ready** and the race setup screen. Reload once with the network disabled to check the installation. Repeat the import on each device or browser profile. On Android use a normal browser tab and optionally add a home screen shortcut. If a standalone window has separate storage, import there too.
 
 Pages serves everything in docs. Treat the published site as public. No scans are included in this repository. This unofficial project is for personal play.
@@ -41,7 +57,7 @@ Optional automated check with Python and Playwright installed, from the reposito
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
-python tests/offline.py ../Cubitos-Artwork.json
+python tests/offline.py ../Cubitos-Artwork.json ../Cubitos-Dice.json
 ```
 
 The test uses a temporary copy and a disposable browser profile. No artwork is committed.

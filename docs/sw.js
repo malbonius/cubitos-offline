@@ -8,6 +8,7 @@ const files = [
   "nothing-goes-right.js",
   "style.css",
   "game.js",
+  "dice.js",
   "offline.js",
   "artwork.js",
 ];

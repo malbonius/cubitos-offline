@@ -16,12 +16,18 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   p=c.new_page();p.set_default_timeout(5000);p.on('pageerror',lambda e:print(e));p.goto('http://127.0.0.1:%d/cubitos/'%server.server_port);return p
  p=load()
  p.locator('#pack').set_input_files(sys.argv[1])
+ p.locator('#dicePack').set_input_files(sys.argv[2])
+ p.wait_for_function('Object.keys(sheetURLs).length===13')
  p.get_by_text('Start race').click();p.get_by_text('Fill & roll everyone').click()
  p.get_by_text('Offline ready').wait_for()
  state=p.evaluate('JSON.stringify(g)')
  c.set_offline(True);p.reload();p.wait_for_selector('.map img')
  assert p.evaluate("JSON.stringify(g)")==state
  assert p.evaluate("document.querySelector('.map img').naturalWidth")>0
+ p.wait_for_selector('.die.pictured')
+ p.evaluate('''() => {let div=document.createElement("section");div.id="samples";div.className="row";div.innerHTML=Object.keys(faces).flatMap(c=>[...new Set(faces[c]),"Blank"].map(f=>dieButton({c,f},"Active",0))).join("");document.body.append(div)}''')
+ if os.getenv('PREVIEW'):p.locator('#samples').screenshot(path='/tmp/preview.png')
+ p.evaluate("document.querySelector('#samples').remove()")
  print('offline OK')
  for width in [375,820,1366]:
   p.set_viewport_size(dict(width=width,height=850))

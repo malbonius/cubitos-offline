@@ -11,12 +11,12 @@ function database() {
     r.onerror = () => reject(r.error);
   });
 }
-async function artwork(data) {
+async function artwork(data, key = "v1") {
   const db = await database();
   return new Promise((resolve, reject) => {
     const tx = db.transaction("art", data ? "readwrite" : "readonly"),
       store = tx.objectStore("art");
-    const req = data ? store.put(data, "v1") : store.get("v1");
+    const req = data ? store.put(data, key) : store.get(key);
     tx.oncomplete = () => {
       db.close();
       resolve(req.result);
@@ -54,25 +54,27 @@ function launch(a) {
     (msg.textContent = "Game unavailable. Reconnect and reload.");
   document.body.append(script);
 }
-packInput.disabled = true;
-artwork()
-  .then((a) => {
-    if (a) launch(a);
-  })
-  .catch(() => (msg.textContent = "Please reload your local artwork."))
-  .finally(() => (packInput.disabled = false));
-packInput.onchange = async () => {
-  try {
-    const a = JSON.parse(await packInput.files[0].text());
-    validate(a);
+function initArtwork() {
+  packInput.disabled = true;
+  artwork()
+    .then((a) => {
+      if (a) launch(a);
+    })
+    .catch(() => (msg.textContent = "Please reload your local artwork."))
+    .finally(() => (packInput.disabled = false));
+  packInput.onchange = async () => {
     try {
-      await artwork(a);
+      const a = JSON.parse(await packInput.files[0].text());
+      validate(a);
+      try {
+        await artwork(a);
+      } catch {
+        alert("Artwork storage unavailable. Import again next session.");
+      }
+      launch(a);
     } catch {
-      alert("Artwork storage unavailable. Import again next session.");
+      msg.textContent = "Choose the original Cubitos-Artwork.json file.";
     }
-    launch(a);
-  } catch {
-    msg.textContent = "Choose the original Cubitos-Artwork.json file.";
-  }
-  packInput.value = "";
-};
+    packInput.value = "";
+  };
+}

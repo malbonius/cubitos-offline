@@ -342,6 +342,7 @@ function start() {
   mode = "";
   g = {
     v: 1,
+    lineVersion: 2,
     seed: rnd(4294967296),
     set: copy(setup),
     track,
@@ -395,6 +396,7 @@ function round() {
     q.Roll.forEach((d) => (d.f = "Blank"));
     Object.assign(q, {
       state: "Draw",
+      correctDraw: false,
       limit: 9 + q.hand + lead - q.line,
       coin: 0,
       step: 0,
@@ -752,20 +754,7 @@ function endMove() {
 }
 const action = (t, code, k = "", off = false) =>
     btn(t, "act(()=>{" + code + "})", k, off),
-  db = (d, z, j, code) =>
-    '<button class=die style="background:' +
-    palette[d.c] +
-    ";color:" +
-    (["white", "light", "aqua", "yellow", "pink", "orange"].includes(d.c)
-      ? "#13282c"
-      : "white") +
-    '" onclick="' +
-    (code || "edit('" + z + "'," + j + ")") +
-    '">' +
-    d.c +
-    "<b>" +
-    (d.used ? "Used" : z == "Draw" || z == "Discard" ? "•" : d.f) +
-    "</b></button>",
+  db = dieButton,
   tray = (z, fn) =>
     row(
       p[z].map((d, j) => db(d, z, j, fn?.(d, j))).join("") ||
@@ -781,6 +770,7 @@ function edit(z, j) {
       " · " +
       d.f +
       "</h2>" +
+      icon(d.c, d.f) +
       (g.set[d.c] ? card(g.set[d.c]) : "") +
       note("Manual effect • move this die") +
       row(
@@ -896,9 +886,31 @@ function controls() {
       btn("Start movement", "act(beginMove)", "go")
     );
   if (draw) {
+    const surplus = p.Roll.filter((d) => d.c !== "start").length - p.limit;
+    if (surplus > 0 && mapped() && p.correctDraw)
+      return (
+        note(
+          "Red lines corrected. Tap up to " +
+            surplus +
+            " extra dice drawn this round to return them. Keep any misses carried over.",
+        ) +
+        action("Keep carried dice", "p.correctDraw=false") +
+        tray("Roll", (d, j) =>
+          d.c === "start"
+            ? "void 0"
+            : "act(()=>p.Draw.push(p.Roll.splice(" + j + ",1)[0]))",
+        )
+      );
     let n = need();
     return (
-      (g.ps.every((q) => q.state == "Draw")
+      (g.ps.every(
+        (q) =>
+          q.state == "Draw" &&
+          !(
+            q.correctDraw &&
+            q.Roll.filter((d) => d.c !== "start").length > q.limit
+          ),
+      )
         ? btn("Fill & roll everyone", "act(together)")
         : "") +
       note(
@@ -906,6 +918,11 @@ function controls() {
           n +
           " more · allowance " +
           p.limit +
+          " (9 base + " +
+          p.hand +
+          " hands + " +
+          (p.limit - 9 - p.hand) +
+          " red-line bonus)" +
           " plus the start die if held. Choose dice below or fill from the left.",
       ) +
       (n
@@ -1124,6 +1141,18 @@ function exportSave() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+function migrateLines(race) {
+  if (!race || race.track !== 2 || race.lineVersion === 2) return race;
+  for (const q of race.ps) if (Object.hasOwn(grid, q.id)) q.line = band(q.id);
+  const lead = Math.max(...race.ps.map((q) => q.line));
+  for (const q of race.ps)
+    if (q.state === "Draw") {
+      q.limit = 9 + q.hand + lead - q.line;
+      q.correctDraw = q.Roll.filter((d) => d.c !== "start").length > q.limit;
+    }
+  race.lineVersion = 2;
+  return race;
+}
 file.onchange = async () => {
   let old = g;
   mode = "";
@@ -1152,7 +1181,7 @@ file.onchange = async () => {
       !keys(x.stock).every((c) => Object.hasOwn(faces, c))
     )
       throw Error();
-    g = x;
+    g = migrateLines(x);
     historyList = [];
     render();
   } catch {
@@ -1316,7 +1345,7 @@ function render() {
     s +
     "</div>" +
     row(
-      ["Steps", "Money", "Credits", "Fans", "Lines"]
+      ["Steps", "Money", "Credits", "Fans", "Red lines"]
         .map(
           (t, j) =>
             "<div class=stat><b>" +
@@ -1401,7 +1430,7 @@ for (let o of [tracks, cards])
     else o[k] = url;
   }
 try {
-  g = JSON.parse(localStorage[saveKey] || "null");
+  g = migrateLines(JSON.parse(localStorage[saveKey] || "null"));
 } catch {
   storage = false;
 }
