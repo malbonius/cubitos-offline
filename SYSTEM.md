@@ -1,6 +1,6 @@
 # Cubitos Offline development handover
 
-**Current release 0.3.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
+**Current release 0.4.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
 
 Read this document, README.md, CHANGELOG.md and the current source before starting work. Update this document in the same commit as each release. Keep it as a concise description of current behaviour, decisions, limitations and the next work. Move obsolete details to CHANGELOG.md. If the source and notes differ, investigate before changing behaviour.
 
@@ -23,7 +23,11 @@ Use the owner's Cubitos base and Fowl Play rulebooks, the selected card text and
 | docs/catalogue.js | Ordered card metadata, prices and track names. Artwork slots start empty |
 | docs/dice.js | Face atlas coordinates and orientation, private die pack import and accessible result buttons. Initialises artwork loading. |
 | docs/artwork.js | Validate the private pack, persist it in IndexedDB and launch the game |
-| docs/nothing-goes-right.js | Mapped land and water, line bands, rewards, breadth-first routes and Bob range. Load before game.js. |
+| docs/nothing-goes-right.js | Mapped land and water, line bands, rewards, staggered coordinates and adjacency. Load before game.js. |
+| docs/testing-the-waters.js | Second board, terrain, rewards, red lines and movement effects |
+| docs/movement.js | Shared legal routes, water budget, tap handling and special spaces |
+| docs/race-two.js | Race 2 setup, optional effects and draw exemptions |
+| tests/waters.js | Board, water movement and Race 2 regressions |
 | docs/game.js | State, RNG, dice, abilities, map, phase transitions, rendering and saves |
 | docs/version.js | Release number shared by the footer and worker |
 | docs/sw.js and offline.js | Scoped cache, install, update detection and status |
@@ -44,11 +48,15 @@ Static classic scripts run without a build step. Keep paths relative and add eve
 
 ## Current coverage and open work
 
-Race 1 has guided effects. Other sets mix guided and manual resolution. Check extra, guided, use, hit, toss and lock in game.js for the actual coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. The five other boards use free placement. One lap only. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
+Race 1 and Race 2 have guided effects. Other sets mix guided and manual resolution. Check extra, guided, use, hit, toss and lock in game.js for the actual coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Four other boards use free placement. One lap only. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
 
 The route planner uses the existing staggered coordinates. Keep the 132 mapped positions and 17 water cells distinct. Start and finish share S with directional entry and exit. Paired loss icons are interpreted as two optional losses. The flag plus loss grants a fan then offers a loss. Check those interpretations against physical play. Pending rewards and frozen sword totals are optional schema 1 fields. Bob counts water and stays on the current space.
  
-Suggested next work is to map Testing the Waters in a separate module, including shortcuts, then extend the Race 2 effects. Reinforce the separation between map-specific logic and shared movement before adding a second automated track. Physical Android Brave, tablet and desktop Firefox checks remain outstanding. Keep an explicit list of any owner-approved changes to these priorities.
+Testing the Waters uses track index 5. Only games created with watersMapped use its coordinates. Keep older manual races playable. Use separate S and F positions, 131 land positions including both endpoints, 54 water spaces and ten red lines. A shortest dry route costs 42 steps without specials. Route searches keep alternatives with more water steps remaining. Stop at shortcuts or the jet pack, then resolve explicitly. The swim counter is part of total movement. The effects list resets every round. Pink and yellow take 8 and 5 purchasing power respectively. Blue takes 7 movement. Combined symbols mean both rewards. Verify against physical play.
+
+Race 2 uses Ahead of the Curve (track 0) as printed. The second preset uses those cards on Testing the Waters for testing. Punch Guy removes an active red die and sets punchNext, promoted to punch at the next draw, for one round. The winner can use Captain Bark before comparison. Check new ability interactions involving active die removal, timing and future draw bonuses.
+
+Next suggested work is mapping Ahead of the Curve so the recommended Race 2 layout has automatic movement. Continue to separate map definitions and ability logic. Physical Android Brave, tablet and desktop Firefox checks remain outstanding. Keep an explicit list of any owner-approved changes to these priorities.
 
 ## Release procedure
 
@@ -61,4 +69,4 @@ Suggested next work is to map Testing the Waters in a separate module, including
 
 ## Latest verification
 
-0.3.0 passed the offline test, including two and three runners, map connectivity, group roll replay, individual rolls, bust and fan, Mr Soldier tie handling, guided effects, Bob, paired rewards, buying, a full lap, overrun and tied finishes. Chromium widths of 375, 820 and 1366 pixels passed the horizontal overflow check. A separate local update from 0.2.0 reproduced the first-step bug, corrected the race and preserved the seed and artwork. All 13 die sheets loaded offline. The previous release tested route and Bob taps. Live Pages, physical devices, every edge on the printed track and full card interactions remain unverified. The owner reported deploying 0.1.0.
+0.4.0 passed tests/offline.py with both private packs. This runs tests/race.js and tests/waters.js on Chromium. Checks cover both player counts, the original board, the new board and its land and water connectivity, red-line continuity, all eight Race 2 cards, movement costs, effect reuse, earning rewards, undo, finish and offline reload. A separate local upgrade from 0.3.0 preserved an active race. Phone-width taps used the pink shortcut, resumed offline mid-move and resolved Captain Bark. Horizontal overflow checks passed at 375, 820 and 1366 pixels. Live Pages, physical devices, every possible card combination and a physical board comparison remain unverified.

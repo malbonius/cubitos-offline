@@ -1,20 +1,21 @@
 # Cubitos Offline
 
-**v0.3.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.4.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.3.0
+## Current update · 0.4.0
 
-- **Red lines** now count from Start on Nothing Goes Right. The first step is still in section 0. Crossing the first red line moves you to 1. The next draw gives each trailing runner one extra die per line behind the leader.
-- **Draw allowance** shows the base nine dice, permanent hands and catch-up bonus. The start die remains separate.
-- **Existing races** recalculate mapped positions once on opening or importing. The game preserves rolls already made. If a draw is in progress, return excess dice you just drew and keep misses carried over from last round. Previously resolved rounds stay as played.
-- **Rolled dice** use the original symbols and blank faces from all 13 sheets. Tap a die to read its result. Used dice retain a dimmed face with a Used label.
+- **Testing the Waters** now handles land, water, ten red lines, rewards, all three shortcuts, the jet pack and the finish. Choose **Race 2 cards · Testing the Waters** to play this combination immediately.
+- **Race 2** sets up all eight cards on the recommended Ahead of the Curve board. Movement on that board is still manual. You can change boards before starting.
+- **Water movement** on both mapped boards tracks the steps granted by Undercover Fish and Bahama Llama. Land uses ordinary steps first. The route planner respects your remaining water allowance.
+- **Existing saves** keep their original board mode. Start a new race to use mapped movement on Testing the Waters. The original artwork and die packs still work.
 
-**Updating from 0.2.0** — Export the race first. Replace the repository files, check for updates and reopen the game. Choose **Load die faces** and select `Cubitos-Dice.json` once per browser profile. The original card and track pack stays installed. Text results remain available until the dice pack is loaded. Keep both JSON files private and outside the repository.
+**Updating from 0.3.0** — Export your race, merge the repository files including all three new scripts in docs, then check for updates. Close all game tabs when prompted and reopen. No files need deleting.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.3.0 | Corrected red lines and catch-up draws, migrated old saves and added original die faces via a private pack. |
 | 0.2.0 | Added shortest routes and Bob reward selection on Nothing Goes Right. Corrected land spaces, combined rewards, sword totals, Rich Dog and forced pushes. |
 | 0.1.0 | Introduced the GitHub Pages build, private artwork import, local saves, offline caching and update checks. |
 
@@ -31,11 +32,23 @@ Pages serves everything in docs. Treat the published site as public. No scans ar
 
 Start with **Race 1** and **Nothing Goes Right**. Use **Fill & roll everyone** for automatic draws, or select each runner's dice separately. Switch tabs during rolling, then pass or resolve a bust for each runner. Use guided dice, lock swords for everyone and check the comparison before moving. Tap adjacent spaces and buy up to two different colours. **Help** explains the phase sequence.
 
-The catalogue contains 86 cards and six tracks. Some effects require manual resolution, including most Fowl Play abilities. Tap a die to change it and use **Table controls** for exceptions. Only Nothing Goes Right has mapped movement and automatic rewards. Count red lines and resolve terrain, rewards and finish entry yourself elsewhere. The game supports a single lap. Manual controls can override the rules.
+The catalogue contains 86 cards and six tracks. Some effects require manual resolution, including most Fowl Play abilities. Tap a die to change it and use **Table controls** for exceptions. Nothing Goes Right and Testing the Waters have mapped movement and automatic rewards. Count red lines and resolve terrain, rewards and finish entry yourself elsewhere. The game supports a single lap. Manual controls can override the rules.
 
 **Undo** restores the dice sequence. Export a save before branching to compare alternative decisions. A fresh game replaces your current race.
 
-## Nothing Goes Right
+## Race 2 decisions
+
+- **Piña Cubelada** offers a protected push. An ordinary push leaves it available for later.
+- **Punch Guy** resolves at sword comparison. The winner loses an active red die. White and green dice are exempt from the next draw limit. Automatic fill prioritises them in the current Draw Zone.
+- **Captain Bark** offers a fan when white and red are active. Taking that fan grants the hand reward, if any, without fan-track credits. Resolve it before comparison if you need your last red die. The brown die must be lost.
+- **The Big Cheese**, **Reliever Beaver** and **Cat Tastrophy** have individual buttons. Choose how many steps to take, which miss to lose or which affordable die to gain. Your current fan count affects your options.
+- **Dancing Dino** and **Undercover Fish** work with **Use guided dice**. Resolve Dancing Dino before losing a red die if you want its red bonus.
+
+## Mapped movement
+
+On Testing the Waters, move right from the lower start and finish at the upper left. Stop on a shortcut and use its button. Pink costs 8 money or credits, yellow costs 5 and blue costs 7 movement. The jet pack doubles remaining steps, including unused water steps. Each movement effect is optional and available once per Move step. The planner leaves these spending decisions to you. Stop planning at an effect if you want to use it.
+
+
 
 With at least two steps, choose **Plan route**. Numbers indicate the shortest distance to each reachable space. Tap a number to move there immediately. Undo reverses the entire route. Use individual steps if you want to take a particular path. The planner stops at the finish so you can spend any remaining steps from Start.
 

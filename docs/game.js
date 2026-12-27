@@ -115,7 +115,7 @@ function inspectCard(n) {
       "</h2>" +
       card(n) +
       note(
-        initial.includes(n) || guided(n)
+        initial.includes(n) || secondSet.includes(n) || guided(n)
           ? "Guided effect • check the printed conditions and handle any additional timing or terrain manually."
           : "Apply the printed effect using dice and table controls.",
       ),
@@ -201,7 +201,11 @@ const extra = {
       lose("Active", p.Active.indexOf(d));
     }
   },
-  "Undercover Fish": () => (p.step += 2),
+  "Undercover Fish": () => grantSteps(2, true),
+  "Bahama Llama": () => {
+    p.coin += 3;
+    grantSteps(1, true);
+  },
   "Pigeoty-Wigeoty": () => {
     p.coin += 3;
     p.step += p.Active.filter((d) => d.c == "red").length;
@@ -228,11 +232,11 @@ function guide() {
       ) +
       "<h3>3 · Compare</h3>" +
       note(
-        "Lock swords for every runner. Mr Soldier applies automatically. Resolve other red cards manually before starting movement. Use the runner tabs to complete outstanding effects.",
+        "Lock swords for every runner. Mr Soldier and Punch Guy apply automatically. Resolve other red cards manually before starting movement. Use the runner tabs to complete outstanding effects.",
       ) +
       "<h3>4 · Move and buy</h3>" +
       note(
-        "Tap one space per step. On unmapped tracks use Table controls to count red lines, apply rewards or place a runner after a shortcut. Use Enter finish for the final step. On Nothing Goes Right tap the shared start area from the left to finish. Play continues to the end of the round. Equal leaders play another round.",
+        "Tap one space per step. On unmapped tracks use Table controls to count red lines, apply rewards or place a runner after a shortcut. Use Enter finish for the final step. On Nothing Goes Right tap the shared start area from the left to finish. On Testing the Waters, finish in the top left. Stop at a jet pack or shortcut and choose its button before continuing. Play continues to the end of the round. Equal leaders play another round.",
       ) +
       "<h3>Strategy tests</h3>" +
       note(
@@ -262,6 +266,8 @@ function lobby() {
         )
         .join("") +
         btn("Race 1", "defaults();lobby()") +
+        btn("Race 2", "raceTwo();lobby()") +
+        btn("Race 2 cards · Testing the Waters", "raceTwo(5);lobby()") +
         btn(
           "Shuffle cards",
           "for(let c in setup)setup[c]=pool(c)[rnd(pool(c).length)];lobby()",
@@ -274,7 +280,7 @@ function lobby() {
         btn("Start race", "start()", "go"),
     ) +
     note(
-      "Race 1 provides guided abilities. Other cards use manual effects. Nothing Goes Right has mapped movement. On other tracks, tap spaces and judge terrain, rewards and red lines yourself.",
+      "Race 2 uses Ahead of the Curve with manual movement. Choose Testing the Waters for automatic movement with the same cards. Nothing Goes Right and Testing the Waters have mapped movement. On other tracks, tap spaces and judge terrain, rewards and red lines yourself.",
     ) +
     "</section><div class=grid>" +
     tracksList
@@ -314,7 +320,14 @@ function toggleExp() {
     if (expanded) setup[c] = pool(c)[0];
     else delete setup[c];
 }
-const starts = [[40, 87], [13, 80], grid.S, [11, 16], [19, 92], [8, 75]],
+const starts = [
+    [40, 87],
+    [13, 80],
+    grid.S,
+    [11, 16],
+    [19, 92],
+    testingWaters.grid.S,
+  ],
   die = (c) => ({ c, f: "Blank" }),
   roll = (d) => {
     d.f = faces[d.c][diceRandom()] || "Blank";
@@ -343,6 +356,7 @@ function start() {
   g = {
     v: 1,
     lineVersion: 2,
+    watersMapped: track === 5,
     seed: rnd(4294967296),
     set: copy(setup),
     track,
@@ -381,7 +395,7 @@ const log = (t) =>
   },
   need = () =>
     Math.min(
-      Math.max(0, p.limit - p.Roll.filter((d) => d.c != "start").length),
+      Math.max(0, p.limit - drawCount(p)),
       p.Draw.length + p.Discard.length,
     );
 function round() {
@@ -397,12 +411,18 @@ function round() {
     Object.assign(q, {
       state: "Draw",
       correctDraw: false,
+      punch: !!q.punchNext,
+      punchNext: false,
       limit: 9 + q.hand + lead - q.line,
       coin: 0,
       step: 0,
       risk: false,
       free: 0,
       instant: 0,
+      swim: 0,
+      effects: [],
+      jetStart: false,
+      hasMoved: false,
       bought: [],
       origin: q.id,
       bust: false,
@@ -410,8 +430,7 @@ function round() {
       delta: 0,
       red: 0,
     });
-    if (!q.Draw.length && q.Roll.length - (j == g.first ? 1 : 0) < q.limit)
-      q.Draw = q.Discard.splice(0);
+    if (!q.Draw.length && drawCount(q) < q.limit) q.Draw = q.Discard.splice(0);
   });
   select(g.first);
 }
@@ -445,7 +464,11 @@ function draw(j = 0) {
   if (need()) refill();
 }
 function fill() {
-  while (need()) draw();
+  while (need()) {
+    refill();
+    const j = p.Draw.findIndex((d) => freeColour(p, d));
+    draw(j < 0 ? 0 : j);
+  }
 }
 const skill = (d) => ["Skill", "Power"].includes(d.f),
   has = (d, n) => skill(d) && g.set[d.c] == n;
@@ -460,13 +483,13 @@ function hit(d) {
   if (p.Active.length >= 3) p.risk = true;
   return true;
 }
-function toss() {
+function toss(protectedPush = false) {
   p.must = false;
   let push = p.state == "Push",
     cheese = push
       ? p.Active.filter((d) => has(d, "Reckless Cheese")).length
       : 0,
-    unsafe = risk(),
+    unsafe = risk() && !protectedPush,
     dice = p.Roll.splice(0),
     hits = dice.map(hit).filter(Boolean).length;
   log((push ? "Push" : "Roll") + " · " + hits + " hits from " + dice.length);
@@ -505,9 +528,7 @@ function ready() {
       a.sort((a, b) => {
         let n = (j) =>
           g.ps[j].Roll.length +
-          (g.ps[j].state == "Draw"
-            ? g.ps[j].limit - g.ps[j].Roll.filter((d) => d.c != "start").length
-            : 0);
+          (g.ps[j].state == "Draw" ? g.ps[j].limit - drawCount(g.ps[j]) : 0);
         return n(b) - n(a);
       })[0],
     );
@@ -597,6 +618,7 @@ function lock() {
   g.stage = "Compare";
   select(w < 0 ? g.first : w);
   log(g.compare);
+  if (w >= 0 && g.set.red === "Punch Guy") punchReward();
   if (w >= 0 && g.set.red == "Mr Soldier") {
     p.credit += 3;
     p.step += 2;
@@ -643,7 +665,7 @@ function done() {
   g.first = (g.first + 1) % g.ps.length;
   round();
 }
-const mapped = () => g.track == 2,
+const mapped = () => g.track == 2 || (g.track === 5 && g.watersMapped),
   canMove = () => p.instant || (p.state == "Move" && p.step > 0),
   dist = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * 0.49);
 function finish() {
@@ -660,24 +682,27 @@ function applyBob(id) {
     !p.bonus ||
     p.pending ||
     p.state !== "Buy" ||
-    !bobTargets(p.id).includes(id)
+    !nearbyRewards(p.id).includes(id)
   )
     return;
   p.bonus--;
   mode = "";
-  claim(reward[id]);
+  claim(board().reward[id]);
 }
 function walk(path) {
   mode = "";
   for (const id of path) {
-    if (!canMove() || !adjacent(p.id, id)) return;
+    const wet = board().water.has(id);
+    if (!canMove() || !board().adjacent(p.id, id) || (wet && !stepsInWater()))
+      return;
+    p.hasMoved = true;
     if (p.instant) p.instant--;
-    else p.step--;
+    else spendSteps(1, wet);
     if (p.lap) p.beyond++;
-    if (id === "S") return finish();
+    if (id === board().finish) return finish();
     p.id = id;
-    p.pos = grid[id];
-    p.line = band(id);
+    p.pos = board().grid[id];
+    p.line = board().band(id);
     log("Moved · " + id);
   }
 }
@@ -688,45 +713,39 @@ function tap(e) {
       (100 * (e.clientY - b.top)) / b.height,
     ],
     id = at.join(",");
-  if (mapped() && mode != "place") {
-    id = keys(grid).sort((a, b) => dist(grid[a], at) - dist(grid[b], at))[0];
-    if (dist(grid[id], at) > 3 && !(at[0] > 49 && at[0] < 56 && at[1] > 55))
-      return;
-    if (at[0] > 49 && at[0] < 56 && at[1] > 55) id = "S";
-    at = grid[id];
+  if (mapped()) {
+    id = nearestCell(at);
+    if (!id) return;
+    at = board().grid[id];
   }
   if (mode === "bob") {
-    if (bobTargets(p.id).includes(id)) act(() => applyBob(id));
+    if (nearbyRewards(p.id).includes(id)) act(() => applyBob(id));
     return;
   }
   if (mapped() && mode !== "place") {
-    const path = routesFrom(p.id, mode === "route" ? p.step : 1).get(id);
+    const path = legalRoutes(
+      p.id,
+      mode === "route" ? p.step : 1,
+      stepsInWater(),
+    ).get(id);
     if (canMove() && path) act(() => walk(path));
     return;
   }
-  if (mode != "place" && (!canMove() || (mapped() && !adjacent(p.id, id))))
-    return;
+  if (mode !== "place" && !canMove()) return;
   act(() => {
-    if (mode != "place") {
+    if (mode !== "place") {
       if (p.instant) p.instant--;
-      else p.step--;
+      else spendSteps(1);
       if (p.lap) p.beyond++;
-      if (id == "S") return finish();
     } else {
       mode = "";
       if (mapped()) {
-        let k = keys(grid).sort(
-          (a, b) => dist(grid[a], at) - dist(grid[b], at),
-        )[0];
-        if (dist(grid[k], at) < 2.2) {
-          id = k;
-          at = grid[k];
-        }
+        if (id === board().finish && id !== "S") return finish();
+        p.line = board().band(id);
       }
     }
     p.id = id;
     p.pos = at;
-    if (mapped() && grid[id]) p.line = band(id);
     log("Moved · " + (mapped() ? id : "track"));
   });
 }
@@ -741,8 +760,10 @@ function claim(v) {
     return;
   }
   log("Reward · " + v);
-  if (typeof v == "number") p.credit += v;
-  else if (v == "fan") {
+  if (typeof v == "number") {
+    p.credit += v;
+    if (p.rewards?.length) resolveChoice();
+  } else if (v == "fan") {
     fan();
     if (p.rewards?.length) resolveChoice();
   } else p.pending = v;
@@ -750,7 +771,8 @@ function claim(v) {
 function endMove() {
   mode = "";
   p.state = "Buy";
-  if (mapped() && p.id != p.origin && reward[p.id]) claim(reward[p.id]);
+  if (mapped() && p.id != p.origin && board().reward[p.id])
+    claim(board().reward[p.id]);
 }
 const action = (t, code, k = "", off = false) =>
     btn(t, "act(()=>{" + code + "})", k, off),
@@ -883,10 +905,11 @@ function controls() {
       (p.Active.some((d) => !d.used && skill(d) && guided(g.set[d.c]))
         ? btn("Use remaining guided dice", "act(total)")
         : "") +
-      btn("Start movement", "act(beginMove)", "go")
+      runChoices() +
+      btn("Start movement", "checkMovement()", "go")
     );
   if (draw) {
-    const surplus = p.Roll.filter((d) => d.c !== "start").length - p.limit;
+    const surplus = drawCount(p) - p.limit;
     if (surplus > 0 && mapped() && p.correctDraw)
       return (
         note(
@@ -903,13 +926,13 @@ function controls() {
       );
     let n = need();
     return (
+      (p.punch
+        ? note(
+            "Punch Guy · white and green dice do not count towards this draw.",
+          )
+        : "") +
       (g.ps.every(
-        (q) =>
-          q.state == "Draw" &&
-          !(
-            q.correctDraw &&
-            q.Roll.filter((d) => d.c !== "start").length > q.limit
-          ),
+        (q) => q.state == "Draw" && !(q.correctDraw && drawCount(q) > q.limit),
       )
         ? btn("Fill & roll everyone", "act(together)")
         : "") +
@@ -923,7 +946,7 @@ function controls() {
           " hands + " +
           (p.limit - 9 - p.hand) +
           " red-line bonus)" +
-          " plus the start die if held. Choose dice below or fill from the left.",
+          " plus the start die if held. Choose dice below or fill automatically.",
       ) +
       (n
         ? tray("Draw", (d, j) => "act(()=>draw(" + j + "))") +
@@ -977,6 +1000,10 @@ function controls() {
       ) +
       row(
         btn("Push", "act(toss)", "go", !p.Roll.length) +
+          (p.Roll.length &&
+          p.Active.some((d) => has(d, "Pina Cubelada") && !d.used)
+            ? btn("Protected push", "act(pushProtection)")
+            : "") +
           btn("Pass", "act(ready)", "", !!p.must && !!p.Roll.length) +
           (green < 0
             ? ""
@@ -1015,8 +1042,9 @@ function controls() {
   if (s == "Abilities")
     return (
       note(
-        "Use printed faces and Race 1 effects. Apply other abilities manually before locking swords. You may also resolve Run effects after comparison.",
+        "Use guided dice for printed results and automatic abilities. Resolve choices here or after comparison.",
       ) +
+      runChoices() +
       row(
         btn("Use guided dice", "act(total)", "go") +
           btn("Lock swords · " + swords(p), "confirmLock()"),
@@ -1031,23 +1059,24 @@ function controls() {
     );
   if (s == "Move")
     return (
+      movementOptions() +
       note(
         "Tap the track once per step. " +
           (mapped()
-            ? "The end space awards its reward automatically."
+            ? "End move resolves the destination reward."
             : "Apply rewards and red lines via Table controls."),
       ) +
       row(
         action(
           "Spend 4 for 1 step",
-          "pay(4);p.step++",
+          "pay(4);grantSteps(1)",
           "",
           p.coin + p.credit < 4,
         ) +
           btn(
             "End move" +
-              (mapped() && p.id !== p.origin && reward[p.id]
-                ? " · " + rewardLabel(reward[p.id])
+              (mapped() && p.id !== p.origin && board().reward[p.id]
+                ? " · " + rewardLabel(board().reward[p.id])
                 : ""),
             "act(endMove)",
             "go",
@@ -1061,7 +1090,11 @@ function controls() {
     if (p.pending)
       return (
         "<h3>" +
-        (p.pending == "lose" ? "Lose a die" : "Gain any die") +
+        (p.pending == "lose"
+          ? "Lose a die"
+          : p.pending === "four"
+            ? "Gain a die costing up to 4"
+            : "Gain any die") +
         "</h3>" +
         row(
           (p.pending == "lose"
@@ -1080,6 +1113,7 @@ function controls() {
                 )
                 .join("")
             : keys(g.stock)
+                .filter((c) => p.pending !== "four" || cost(c) <= 4)
                 .map((c) =>
                   action(
                     c,
@@ -1092,7 +1126,7 @@ function controls() {
         )
       );
     if (p.bonus && mapped()) {
-      const options = bobTargets(p.id);
+      const options = nearbyRewards(p.id);
       return (
         "<h3>Bob · " +
         p.bonus +
@@ -1106,7 +1140,7 @@ function controls() {
           options
             .map((k, j) =>
               action(
-                j + 1 + " · " + rewardLabel(reward[k]),
+                j + 1 + " · " + rewardLabel(board().reward[k]),
                 "applyBob('" + k + "')",
                 "go",
               ),
@@ -1148,7 +1182,7 @@ function migrateLines(race) {
   for (const q of race.ps)
     if (q.state === "Draw") {
       q.limit = 9 + q.hand + lead - q.line;
-      q.correctDraw = q.Roll.filter((d) => d.c !== "start").length > q.limit;
+      q.correctDraw = drawCount(q) > q.limit;
     }
   race.lineVersion = 2;
   return race;
@@ -1201,10 +1235,11 @@ function render() {
   )
     mode = "bob";
   else if (mode === "bob") mode = "";
-  const planned = mode === "route" ? routesFrom(p.id, p.step) : new Map();
+  const planned =
+    mode === "route" ? legalRoutes(p.id, p.step, stepsInWater()) : new Map();
   const targets =
     mode === "bob"
-      ? bobTargets(p.id)
+      ? nearbyRewards(p.id)
       : mode === "route"
         ? [...planned.keys()]
         : [];
@@ -1289,23 +1324,22 @@ function render() {
       .map(
         (k, j) =>
           '<div class="pin marker" style="left:' +
-          grid[k][0] +
+          board().grid[k][0] +
           "%;top:" +
-          grid[k][1] +
+          board().grid[k][1] +
           '%">' +
           (mode === "bob" ? j + 1 : planned.get(k).length) +
           "</div>",
       )
       .join("") +
     (mapped() && canMove() && !mode
-      ? keys(grid)
-          .filter((k) => adjacent(p.id, k))
+      ? [...legalRoutes(p.id, 1, stepsInWater()).keys()]
           .map(
             (k) =>
               '<div class=pin style="width:2.6%;background:#fffa;left:' +
-              grid[k][0] +
+              board().grid[k][0] +
               "%;top:" +
-              grid[k][1] +
+              board().grid[k][1] +
               '%"></div>',
           )
           .join("")
@@ -1334,7 +1368,8 @@ function render() {
     "</div></div>" +
     note(
       mapped()
-        ? "One lap · white dots show legal steps. Zoom in for precise taps."
+        ? "White dots show legal steps." +
+            (g.track === 5 ? " Stop on a shortcut or jet pack to use it." : "")
         : "Free placement · judge legal steps on the scan. Use Table controls for specials.",
     ) +
     "</section></div><div><section><div class=tag>" +
@@ -1403,7 +1438,9 @@ function render() {
               " · " +
               g.stock[c] +
               " left · " +
-              (initial.includes(g.set[c]) || guided(g.set[c])
+              (initial.includes(g.set[c]) ||
+              secondSet.includes(g.set[c]) ||
+              guided(g.set[c])
                 ? "Guided"
                 : "Manual") +
               "</small>",
@@ -1437,6 +1474,21 @@ try {
 g ? render() : lobby();
 
 function confirmLock() {
+  if (g.set.red === "Punch Guy" && active("red") && active("white")) {
+    const bark = p.Active.findIndex((d) => !d.used && has(d, "Captain Bark"));
+    if (bark !== -1)
+      return popup(
+        "<h2>Captain Bark</h2>" +
+          note(
+            "Winning the sword comparison can remove your last red die. Resolve Captain Bark now to keep the fan option.",
+          ) +
+          row(
+            btn("Choose effect", "chooseRun(" + bark + ")") +
+              btn("Lock anyway", "act(lock)"),
+          ),
+      );
+  }
+
   const dogs = p.Active.filter((d) => has(d, "Rich Dog") && !d.used).length;
   if (!dogs) return act(lock);
   popup(

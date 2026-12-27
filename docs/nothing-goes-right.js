@@ -93,7 +93,7 @@ function adjacent(a, b) {
     : Math.abs(y - r) == 1 && Math.abs(x - u) == 1;
 }
 
-// Water counts for Bob but cannot be crossed on a standard move.
+// Water counts for Bob and for steps with permission to enter water.
 const water = [
   "23,1",
   "25,1",
@@ -113,26 +113,10 @@ const water = [
   "27,9",
   "29,9",
 ];
-function routesFrom(origin, limit, includeWater = false) {
-  const spaces = Object.keys(grid);
-  if (includeWater) spaces.push(...water);
-  const paths = new Map([[origin, []]]);
-  for (const [a, path] of paths) {
-    if (path.length >= limit || (!includeWater && a === "S" && path.length))
-      continue;
-    for (const b of spaces)
-      if (!paths.has(b) && adjacent(a, b)) paths.set(b, [...path, b]);
-  }
-  paths.delete(origin);
-  return paths;
-}
-function bobTargets(id) {
-  return [...routesFrom(id, 2, true).keys()].filter((k) => reward[k]);
-}
 function rewardLabel(v) {
   return Array.isArray(v)
     ? v.map(rewardLabel).join(" + ")
     : typeof v === "number"
       ? v + " credits"
-      : { lose: "Lose a die", fan: "Gain a fan", free: "Gain a die" }[v] || "";
+      : { lose: "Lose a die", fan: "Gain a fan", four:"Gain a die up to 4",free: "Gain a die" }[v] || "";
 }

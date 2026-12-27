@@ -1,5 +1,14 @@
 # Release history
 
+## 0.4.0 — Testing the Waters and Race 2
+
+- **Testing the Waters** now handles land, water, ten red lines, rewards, all three shortcuts, the jet pack and the finish. Choose **Race 2 cards · Testing the Waters** to play this combination immediately.
+- **Race 2** sets up all eight cards on the recommended Ahead of the Curve board. Movement on that board is still manual. You can change boards before starting.
+- **Water movement** on both mapped boards tracks the steps granted by Undercover Fish and Bahama Llama. Land uses ordinary steps first. The route planner respects your remaining water allowance.
+- **Existing saves** keep their original board mode. Start a new race to use mapped movement on Testing the Waters. The original artwork and die packs still work.
+
+**Updating from 0.3.0** — Export your race, merge the repository files including all three new scripts in docs, then check for updates. Close all game tabs when prompted and reopen. No files need deleting.
+
 ## 0.3.0
 
 - **Red lines** now count from Start on Nothing Goes Right. The first step is still in section 0. Crossing the first red line moves you to 1. The next draw gives each trailing runner one extra die per line behind the leader.

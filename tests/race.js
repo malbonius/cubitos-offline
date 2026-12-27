@@ -5,7 +5,7 @@
   const previous = copy(g);
   for (const c of keys(faces))
     for (const f of faces[c]) check(tiles[c][f] && sheetURLs[c], c + " " + f);
-  for (const id of routesFrom("S", 1).keys())
+  for (const id of legalRoutes("S", 1).keys())
     check(band(id) === 0, "first step " + id);
   check(band("32,8") === 1 && band("20,6") === 8, "line direction");
   const old = {
@@ -22,10 +22,10 @@
   migrateLines(old);
   check(old.ps[0].line === 3, "manual correction overwritten");
 
-  const route = routesFrom("S", 200);
+  const route = legalRoutes("S", 200);
   check(route.size === keys(grid).length - 1, "unreachable space");
   for (const id of keys(grid)) {
-    const steps = routesFrom(id, 1);
+    const steps = legalRoutes(id, 1);
     for (const target of steps.keys()) {
       check(!water.includes(target), "walked on water");
       if (id !== "S" && target !== "S")
@@ -35,11 +35,11 @@
         );
     }
   }
-  check(!bobTargets("30,4").includes("30,6"), "Bob crossed central barrier");
-  check(bobTargets("34,6").includes("30,6"), "Bob blocked by water");
-  check(!bobTargets("30,6").includes("30,6"), "Bob claimed own space");
-  check(routesFrom("34,6", 2).get("30,6") === undefined, "walked across water");
-  check(!routesFrom("20,6", 2).has("26,6"), "crossed finish in one route");
+  check(!nearbyRewards("30,4").includes("30,6"), "Bob crossed central barrier");
+  check(nearbyRewards("34,6").includes("30,6"), "Bob blocked by water");
+  check(!nearbyRewards("30,6").includes("30,6"), "Bob claimed own space");
+  check(legalRoutes("34,6", 2).get("30,6") === undefined, "walked across water");
+  check(!legalRoutes("20,6", 2).has("26,6"), "crossed finish in one route");
   for (const n of [2, 3]) {
     g = undefined;
     count = n;
