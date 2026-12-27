@@ -15,7 +15,8 @@ const rightMap = {
   finish: "S",
   specials: {},
 };
-const board = () => (g.track === 5 ? testingWaters : rightMap);
+const board = () =>
+  g.track === 0 ? aheadCurve : g.track === 5 ? testingWaters : rightMap;
 const stepsInWater = () => (p.instant ? 0 : Math.min(p.step, p.swim || 0));
 function grantSteps(n, swim = false) {
   const value = n * (p.jetStart ? 2 : 1);
@@ -100,6 +101,10 @@ function movementOptions() {
 }
 function nearestCell(at) {
   const map = board();
+  if (map.endpoint) {
+    const id = map.endpoint(at);
+    if (id) return id;
+  }
   if (map === testingWaters && at[0] < 12.5 && at[0] >= 4) {
     if (at[1] < 46) return "F";
     if (at[1] > 54) return "S";

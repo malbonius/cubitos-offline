@@ -118,5 +118,12 @@ function rewardLabel(v) {
     ? v.map(rewardLabel).join(" + ")
     : typeof v === "number"
       ? v + " credits"
-      : { lose: "Lose a die", fan: "Gain a fan", four:"Gain a die up to 4",free: "Gain a die" }[v] || "";
+      : {
+          lose: "Lose a die",
+          fan: "Gain a fan",
+          four: "Gain a die up to 4",
+          five: "Gain a die up to 5",
+          eight: "Gain a die up to 8",
+          free: "Gain a die",
+        }[v] || "";
 }

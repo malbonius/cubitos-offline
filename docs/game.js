@@ -236,7 +236,7 @@ function guide() {
       ) +
       "<h3>4 · Move and buy</h3>" +
       note(
-        "Tap one space per step. On unmapped tracks use Table controls to count red lines, apply rewards or place a runner after a shortcut. Use Enter finish for the final step. On Nothing Goes Right tap the shared start area from the left to finish. On Testing the Waters, finish in the top left. Stop at a jet pack or shortcut and choose its button before continuing. Play continues to the end of the round. Equal leaders play another round.",
+        "Tap one space per step. On unmapped tracks use Table controls to count red lines, apply rewards or place a runner after a shortcut. Use Enter finish for the final step. On Nothing Goes Right tap the shared start area from the left to finish. On Testing the Waters, finish in the top left. On Ahead of the Curve start on the left and finish at the bottom centre. Unspent steps continue from Start. Stop at a jet pack or shortcut and choose its button before continuing. Play continues to the end of the round. Equal leaders play another round.",
       ) +
       "<h3>Strategy tests</h3>" +
       note(
@@ -280,7 +280,7 @@ function lobby() {
         btn("Start race", "start()", "go"),
     ) +
     note(
-      "Race 2 uses Ahead of the Curve with manual movement. Choose Testing the Waters for automatic movement with the same cards. Nothing Goes Right and Testing the Waters have mapped movement. On other tracks, tap spaces and judge terrain, rewards and red lines yourself.",
+      "Race 2 starts on the left of Ahead of the Curve and finishes at the bottom centre. Choose a mapped track for guided movement, rewards and red lines.",
     ) +
     "</section><div class=grid>" +
     tracksList
@@ -294,6 +294,9 @@ function lobby() {
           tracks[t] +
           '">' +
           t +
+          "<br><small>" +
+          ([0, 2, 5].includes(j) ? "Mapped" : "Manual") +
+          "</small>" +
           "</button>",
       )
       .join("") +
@@ -321,7 +324,7 @@ function toggleExp() {
     else delete setup[c];
 }
 const starts = [
-    [40, 87],
+    aheadCurve.grid.S,
     [13, 80],
     grid.S,
     [11, 16],
@@ -357,6 +360,7 @@ function start() {
     v: 1,
     lineVersion: 2,
     watersMapped: track === 5,
+    curveMapped: track === 0,
     seed: rnd(4294967296),
     set: copy(setup),
     track,
@@ -403,6 +407,7 @@ function round() {
   g.stage = "Roll";
   delete g.compare;
   delete g.swordTotals;
+  if (g.track === 0) for (const runner of g.ps) resumeAtStart(runner);
   let lead = Math.max(...g.ps.map((q) => q.line));
   g.ps.forEach((q, j) => {
     for (let z of zones) q[z] = q[z].filter((d) => d.c != "start");
@@ -665,15 +670,29 @@ function done() {
   g.first = (g.first + 1) % g.ps.length;
   round();
 }
-const mapped = () => g.track == 2 || (g.track === 5 && g.watersMapped),
+const mapped = () =>
+    g.track == 2 ||
+    (g.track === 5 && g.watersMapped) ||
+    (g.track === 0 && g.curveMapped),
   canMove = () => p.instant || (p.state == "Move" && p.step > 0),
   dist = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * 0.49);
+function resumeAtStart(q) {
+  if (g.track !== 0 || q.id !== "F" || !q.lap) return;
+  q.pos = starts[0];
+  q.id = "S";
+  q.line = 0;
+}
 function finish() {
   p.lap++;
   p.beyond = 0;
   p.pos = starts[g.track];
   p.id = "S";
   p.line = 0;
+  if (g.track === 0 && !canMove()) {
+    p.id = "F";
+    p.pos = aheadCurve.grid.F;
+    p.line = aheadCurve.band("F");
+  }
   log("Crossed finish");
 }
 let mode = "";
@@ -773,6 +792,12 @@ function endMove() {
   p.state = "Buy";
   if (mapped() && p.id != p.origin && board().reward[p.id])
     claim(board().reward[p.id]);
+}
+const gainCaps = { four: 4, five: 5, eight: 8 };
+function availableRewardDice() {
+  return keys(g.stock).filter(
+    (c) => cost(c) <= (gainCaps[p.pending] ?? Infinity),
+  );
 }
 const action = (t, code, k = "", off = false) =>
     btn(t, "act(()=>{" + code + "})", k, off),
@@ -1090,11 +1115,7 @@ function controls() {
     if (p.pending)
       return (
         "<h3>" +
-        (p.pending == "lose"
-          ? "Lose a die"
-          : p.pending === "four"
-            ? "Gain a die costing up to 4"
-            : "Gain any die") +
+        (p.pending == "lose" ? "Lose a die" : rewardLabel(p.pending)) +
         "</h3>" +
         row(
           (p.pending == "lose"
@@ -1112,11 +1133,10 @@ function controls() {
                     .join(""),
                 )
                 .join("")
-            : keys(g.stock)
-                .filter((c) => p.pending !== "four" || cost(c) <= 4)
+            : availableRewardDice()
                 .map((c) =>
                   action(
-                    c,
+                    c + " · " + cost(c),
                     "gain('" + c + "');resolveChoice()",
                     "",
                     !g.stock[c],
@@ -1176,6 +1196,7 @@ function exportSave() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 function migrateLines(race) {
+  if (race?.track === 0) return upgradeCurve(race);
   if (!race || race.track !== 2 || race.lineVersion === 2) return race;
   for (const q of race.ps) if (Object.hasOwn(grid, q.id)) q.line = band(q.id);
   const lead = Math.max(...race.ps.map((q) => q.line));
@@ -1226,6 +1247,7 @@ file.onchange = async () => {
 };
 function render() {
   select(g.turn);
+  if (g.track === 0 && canMove()) resumeAtStart(p);
   if (
     mode !== "place" &&
     mapped() &&
@@ -1345,32 +1367,39 @@ function render() {
           .join("")
       : "") +
     g.ps
-      .map(
-        (q, j) =>
-          '<div class=pin style="background:' +
+      .map((q, j) => {
+        const sharing = g.ps.filter((other) => other.id === q.id);
+        const offset = sharing.indexOf(q) - (sharing.length - 1) / 2;
+        const vertical = g.track === 0 && ["S", "F"].includes(q.id);
+        const x = q.pos[0] + (vertical ? 0 : offset * 3.2);
+        const y = q.pos[1] + (vertical ? offset * 10 : 0);
+        return (
+          '<div class="pin runner" style="background:' +
           paint[j] +
           ";left:" +
-          (q.pos[0] +
-            (g.ps.filter((r) => r.id == q.id).length > 1
-              ? (g.ps.filter((r) => r.id == q.id).indexOf(q) -
-                  (g.ps.filter((r) => r.id == q.id).length - 1) / 2) *
-                3.2
-              : 0)) +
+          x +
           "%;top:" +
-          q.pos[1] +
+          y +
           "%;z-index:" +
           (i == j ? 4 : 1) +
           '">' +
           (j + 1) +
-          "</div>",
-      )
+          "</div>"
+        );
+      })
       .join("") +
     "</div></div>" +
     note(
       mapped()
         ? "White dots show legal steps." +
-            (g.track === 5 ? " Stop on a shortcut or jet pack to use it." : "")
-        : "Free placement · judge legal steps on the scan. Use Table controls for specials.",
+            (g.track === 0
+              ? " Start on the left. Finish at the bottom centre. Stop on a shortcut to use it."
+              : g.track === 5
+                ? " Stop on a shortcut or jet pack to use it."
+                : "")
+        : g.track === 0
+          ? "Legacy race · manual movement. Start a new Race 2 for mapped movement."
+          : "Free placement · judge legal steps on the scan. Use Table controls for specials.",
     ) +
     "</section></div><div><section><div class=tag>" +
     g.stage +

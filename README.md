@@ -1,20 +1,21 @@
 # Cubitos Offline
 
-**v0.4.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.5.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.4.0
+## Current update · 0.5.0
 
-- **Testing the Waters** now handles land, water, ten red lines, rewards, all three shortcuts, the jet pack and the finish. Choose **Race 2 cards · Testing the Waters** to play this combination immediately.
-- **Race 2** sets up all eight cards on the recommended Ahead of the Curve board. Movement on that board is still manual. You can change boards before starting.
-- **Water movement** on both mapped boards tracks the steps granted by Undercover Fish and Bahama Llama. Land uses ordinary steps first. The route planner respects your remaining water allowance.
-- **Existing saves** keep their original board mode. Start a new race to use mapped movement on Testing the Waters. The original artwork and die packs still work.
+- **Ahead of the Curve** now starts in the grey area on the left and finishes at the bottom centre. Race 2 selects it automatically. Runners sharing the start or finish are stacked vertically.
+- **Movement** now covers the full track, including 17 water spaces, nine red lines, both shortcuts and all reward spaces. The route planner shows movement costs and respects the available water steps.
+- **Old saves** move untouched start markers to the left. A race still at its original start gains mapped movement. If a runner has already moved manually, the race remains manual and the runner keeps that position. Start a new Race 2 to use the map in that case.
+- **Setup** labels each track Mapped or Manual.
 
-**Updating from 0.3.0** — Export your race, merge the repository files including all three new scripts in docs, then check for updates. Close all game tabs when prompted and reopen. No files need deleting.
+**Updating from 0.4.0** — Export the race for backup, merge all repository files including `docs/ahead-of-the-curve.js`, then check for updates. Close all game tabs when prompted and reopen. Keep both existing artwork packs. No files need deleting.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.4.0 | Added mapped movement on Testing the Waters, water allowances and all eight Race 2 abilities. |
 | 0.3.0 | Corrected red lines and catch-up draws, migrated old saves and added original die faces via a private pack. |
 | 0.2.0 | Added shortest routes and Bob reward selection on Nothing Goes Right. Corrected land spaces, combined rewards, sword totals, Rich Dog and forced pushes. |
 | 0.1.0 | Introduced the GitHub Pages build, private artwork import, local saves, offline caching and update checks. |
@@ -32,7 +33,7 @@ Pages serves everything in docs. Treat the published site as public. No scans ar
 
 Start with **Race 1** and **Nothing Goes Right**. Use **Fill & roll everyone** for automatic draws, or select each runner's dice separately. Switch tabs during rolling, then pass or resolve a bust for each runner. Use guided dice, lock swords for everyone and check the comparison before moving. Tap adjacent spaces and buy up to two different colours. **Help** explains the phase sequence.
 
-The catalogue contains 86 cards and six tracks. Some effects require manual resolution, including most Fowl Play abilities. Tap a die to change it and use **Table controls** for exceptions. Nothing Goes Right and Testing the Waters have mapped movement and automatic rewards. Count red lines and resolve terrain, rewards and finish entry yourself elsewhere. The game supports a single lap. Manual controls can override the rules.
+The catalogue contains 86 cards and six tracks. Some effects require manual resolution, including most Fowl Play abilities. Tap a die to change it and use **Table controls** for exceptions. Ahead of the Curve, Nothing Goes Right and Testing the Waters have mapped movement and automatic rewards. Count red lines and resolve terrain, rewards and finish entry yourself elsewhere. The game supports a single lap. Manual controls can override the rules.
 
 **Undo** restores the dice sequence. Export a save before branching to compare alternative decisions. A fresh game replaces your current race.
 
@@ -46,9 +47,11 @@ The catalogue contains 86 cards and six tracks. Some effects require manual reso
 
 ## Mapped movement
 
-On Testing the Waters, move right from the lower start and finish at the upper left. Stop on a shortcut and use its button. Pink costs 8 money or credits, yellow costs 5 and blue costs 7 movement. The jet pack doubles remaining steps, including unused water steps. Each movement effect is optional and available once per Move step. The planner leaves these spending decisions to you. Stop planning at an effect if you want to use it.
+On **Ahead of the Curve**, leave the left-hand Start using one of four spaces. Enter the bottom-centre Finish from one of the three spaces touching its right edge. Landing exactly on Finish leaves the marker there. Extra steps continue from Start and count towards the tie-break. A route using only land and no shortcuts takes at least 36 steps.
 
+Stop on a shortcut entrance to see its button. The lower-left pink shortcut costs 13 money or credits. The upper-right blue shortcut costs 6 steps. You only collect a destination reward if you end movement there. The free die rewards have a maximum cost of 4, 5 or 8 where printed.
 
+On **Testing the Waters**, move right from the lower start and finish at the upper left. Stop on a shortcut and use its button. Pink costs 8 money or credits, yellow costs 5 and blue costs 7 movement. The jet pack doubles remaining steps, including unused water steps. Each movement effect is optional and available once per Move step. The planner leaves these spending decisions to you. Stop planning at an effect if you want to use it.
 
 With at least two steps, choose **Plan route**. Numbers indicate the shortest distance to each reachable space. Tap a number to move there immediately. Undo reverses the entire route. Use individual steps if you want to take a particular path. The planner stops at the finish so you can spend any remaining steps from Start.
 

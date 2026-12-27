@@ -1,5 +1,14 @@
 # Release history
 
+## 0.5.0 — Ahead of the Curve
+
+- **Ahead of the Curve** now starts in the grey area on the left and finishes at the bottom centre. Race 2 selects it automatically. Runners sharing the start or finish are stacked vertically.
+- **Movement** now covers the full track, including 17 water spaces, nine red lines, both shortcuts and all reward spaces. The route planner shows movement costs and respects the available water steps.
+- **Old saves** move untouched start markers to the left. A race still at its original start gains mapped movement. If a runner has already moved manually, the race remains manual and the runner keeps that position. Start a new Race 2 to use the map in that case.
+- **Setup** labels each track Mapped or Manual.
+
+**Updating from 0.4.0** — Export the race for backup, merge all repository files including `docs/ahead-of-the-curve.js`, then check for updates. Close all game tabs when prompted and reopen. Keep both existing artwork packs. No files need deleting.
+
 ## 0.4.0 — Testing the Waters and Race 2
 
 - **Testing the Waters** now handles land, water, ten red lines, rewards, all three shortcuts, the jet pack and the finish. Choose **Race 2 cards · Testing the Waters** to play this combination immediately.

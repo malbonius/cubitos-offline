@@ -1,6 +1,6 @@
 # Cubitos Offline development handover
 
-**Current release 0.4.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
+**Current release 0.5.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
 
 Read this document, README.md, CHANGELOG.md and the current source before starting work. Update this document in the same commit as each release. Keep it as a concise description of current behaviour, decisions, limitations and the next work. Move obsolete details to CHANGELOG.md. If the source and notes differ, investigate before changing behaviour.
 
@@ -25,6 +25,8 @@ Use the owner's Cubitos base and Fowl Play rulebooks, the selected card text and
 | docs/artwork.js | Validate the private pack, persist it in IndexedDB and launch the game |
 | docs/nothing-goes-right.js | Mapped land and water, line bands, rewards, staggered coordinates and adjacency. Load before game.js. |
 | docs/testing-the-waters.js | Second board, terrain, rewards, red lines and movement effects |
+| docs/ahead-of-the-curve.js | Race 2 track, endpoint tap areas and legacy start correction |
+| tests/curve.js | Terrain, rewards, shortcuts, start migration, ties and overrun |
 | docs/movement.js | Shared legal routes, water budget, tap handling and special spaces |
 | docs/race-two.js | Race 2 setup, optional effects and draw exemptions |
 | tests/waters.js | Board, water movement and Race 2 regressions |
@@ -48,7 +50,7 @@ Static classic scripts run without a build step. Keep paths relative and add eve
 
 ## Current coverage and open work
 
-Race 1 and Race 2 have guided effects. Other sets mix guided and manual resolution. Check extra, guided, use, hit, toss and lock in game.js for the actual coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Four other boards use free placement. One lap only. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
+Race 1 and Race 2 have guided effects. Other sets mix guided and manual resolution. Check extra, guided, use, hit, toss and lock in game.js for the actual coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Ahead of the Curve uses mapped movement for new games and eligible saves. Three boards still use free placement. One lap only. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
 
 The route planner uses the existing staggered coordinates. Keep the 132 mapped positions and 17 water cells distinct. Start and finish share S with directional entry and exit. Paired loss icons are interpreted as two optional losses. The flag plus loss grants a fan then offers a loss. Check those interpretations against physical play. Pending rewards and frozen sword totals are optional schema 1 fields. Bob counts water and stays on the current space.
  
@@ -56,7 +58,9 @@ Testing the Waters uses track index 5. Only games created with watersMapped use 
 
 Race 2 uses Ahead of the Curve (track 0) as printed. The second preset uses those cards on Testing the Waters for testing. Punch Guy removes an active red die and sets punchNext, promoted to punch at the next draw, for one round. The winner can use Captain Bark before comparison. Check new ability interactions involving active die removal, timing and future draw bonuses.
 
-Next suggested work is mapping Ahead of the Curve so the recommended Race 2 layout has automatic movement. Continue to separate map definitions and ability logic. Physical Android Brave, tablet and desktop Firefox checks remain outstanding. Keep an explicit list of any owner-approved changes to these priorities.
+Ahead of the Curve uses index 0. In landscape orientation S is on the left at [7, 50] and F is in the bottom middle at [40, 86]. There are 144 land positions including both endpoints and 17 water spaces. Four exits, three entrances, nine lines and 36 steps by the shortest dry route without shortcuts. Pink uses 13 purchasing power and blue uses 6 movement. Free gains respect the printed limits of 4, 5 and 8. Positions with multiple icons resolve both effects. An exact finish stays on F until overrun or a tied extra round. Old saves used [40, 87] for S. Only correct markers with the old S identity. Never approximate free taps by snapping to a nearby mapped cell. The curveMapped flag stays false after migrating an in-progress manual race.
+
+Suggested next work is Still Waters Run Deep, the remaining base track. Continue to separate map definitions and ability logic. Physical Android Brave, tablet and desktop Firefox checks remain outstanding. Keep an explicit list of any owner-approved changes to these priorities.
 
 ## Release procedure
 
@@ -69,4 +73,4 @@ Next suggested work is mapping Ahead of the Curve so the recommended Race 2 layo
 
 ## Latest verification
 
-0.4.0 passed tests/offline.py with both private packs. This runs tests/race.js and tests/waters.js on Chromium. Checks cover both player counts, the original board, the new board and its land and water connectivity, red-line continuity, all eight Race 2 cards, movement costs, effect reuse, earning rewards, undo, finish and offline reload. A separate local upgrade from 0.3.0 preserved an active race. Phone-width taps used the pink shortcut, resumed offline mid-move and resolved Captain Bark. Horizontal overflow checks passed at 375, 820 and 1366 pixels. Live Pages, physical devices, every possible card combination and a physical board comparison remain unverified.
+0.5.0 passed the Chromium regression suite for all three mapped boards. Tests cover every cell centre on Ahead of the Curve, connectivity, movement limits, both shortcuts, red-line progression, reward caps, exact finishes, overrun and ties. A separate local upgrade from 0.4.0 verified the original start bug and its correction without changing the race seed. Three starting markers were checked at widths of 375, 820 and 1366 pixels. Offline phone-width taps reached Finish, survived a mid-race reload and exercised the pink shortcut. Live Pages and physical devices remain unverified.
