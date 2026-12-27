@@ -23,6 +23,10 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  assert p.evaluate("JSON.stringify(g)")==state
  assert p.evaluate("document.querySelector('.map img').naturalWidth")>0
  print('offline OK')
+ for width in [375,820,1366]:
+  p.set_viewport_size(dict(width=width,height=850))
+  assert p.evaluate("document.body.scrollWidth<=innerWidth")
+ print('Mapped spaces',p.evaluate(Path('tests/race.js').read_text()))
  c.set_offline(False)
  v=path/'version.js';v.write_text('const VERSION="test-update";')
  p.locator('#check').click();p.get_by_text('Update downloaded',exact=False).wait_for()

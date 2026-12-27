@@ -230,3 +230,10 @@ footer {
 [hidden] {
   display: none !important;
 }
+.pin.marker {
+  background: #ffcf61;
+  z-index: 6;
+  width: 3.8%;
+  font-size: clamp(10px, 1vw, 14px);
+  border: 1px solid #fff;
+}

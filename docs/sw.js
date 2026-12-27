@@ -5,6 +5,7 @@ const files = [
   "index.html",
   "version.js",
   "catalogue.js",
+  "nothing-goes-right.js",
   "style.css",
   "game.js",
   "offline.js",

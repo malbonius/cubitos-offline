@@ -314,80 +314,6 @@ function toggleExp() {
     if (expanded) setup[c] = pool(c)[0];
     else delete setup[c];
 }
-const grid = {},
-  reward = {
-    "6,6": 4,
-    "8,8": 4,
-    "12,8": "free",
-    "10,10": 7,
-    "14,10": 7,
-    "18,10": "free",
-    "7,5": "lose",
-    "6,4": 3,
-    "8,2": "free",
-    "10,0": "lose",
-    "14,0": 3,
-    "18,0": 3,
-    "20,0": "lose",
-    "22,0": 2,
-    "26,0": 2,
-    "30,0": "lose",
-    "36,2": 2,
-    "35,3": "lose",
-    "23,3": "lose",
-    "38,4": "fan",
-    "37,5": "lose",
-    "38,6": 2,
-    "30,6": 1,
-    "29,7": 1,
-    "36,8": "fan",
-    "25,9": 2,
-    "30,10": "lose",
-    "34,10": 2,
-  };
-[
-  "10-34",
-  "9-21 27-35",
-  "8-24 28-36",
-  "7 13 17 21-37",
-  "6-16 22-38",
-  "5-7 35-39",
-  "6-20 26-30 34-38",
-  "7-9 15 19-21 25-29 33-37",
-  "8-12 16-20 32-36",
-  "9-21 25 31-35",
-  "10-20 26-34",
-].forEach((s, r) =>
-  s.split(" ").forEach((range) => {
-    let [u, v] = range.split("-").map(Number);
-    for (; u <= (v || +range); u += 2)
-      grid[[u, r]] = [1.6 + 2.235 * u, 5.9 + 8.87 * r];
-  }),
-);
-grid.S = [52.5, 77];
-const lines = [
-  [17, 25],
-  [12, 18, 26],
-  [15, 21, 27],
-  [8, 16, 20, 26],
-  [11, 17, 21, 27],
-  [34],
-  [11, 17, 31],
-  [10, 17, 31],
-  [9, 19, 31],
-  [20, 32],
-  [21, 33],
-];
-function band(id) {
-  if (id == "S") return 0;
-  let [u, r] = id.split(",").map(Number),
-    l = lines[r];
-  if (r >= 5 && u < 23)
-    return r == 5 ? 2 : l.filter((x) => x >= u && x < 30).length;
-  if (r >= 5) return 7 + (u <= l.at(-1) ? 1 : 0);
-  if (r == 4) return 2 + l.filter((x) => u > x).length + (u >= 38 ? 1 : 0);
-  return (r == 3 ? 2 : r == 0 ? 4 : 3) + l.filter((x) => u > x).length;
-}
 const starts = [[40, 87], [13, 80], grid.S, [11, 16], [19, 92], [8, 75]],
   die = (c) => ({ c, f: "Blank" }),
   roll = (d) => {
@@ -461,6 +387,7 @@ function round() {
   g.round++;
   g.stage = "Roll";
   delete g.compare;
+  delete g.swordTotals;
   let lead = Math.max(...g.ps.map((q) => q.line));
   g.ps.forEach((q, j) => {
     for (let z of zones) q[z] = q[z].filter((d) => d.c != "start");
@@ -532,6 +459,7 @@ function hit(d) {
   return true;
 }
 function toss() {
+  p.must = false;
   let push = p.state == "Push",
     cheese = push
       ? p.Active.filter((d) => has(d, "Reckless Cheese")).length
@@ -539,7 +467,6 @@ function toss() {
     unsafe = risk(),
     dice = p.Roll.splice(0),
     hits = dice.map(hit).filter(Boolean).length;
-  p.must = false;
   log((push ? "Push" : "Roll") + " · " + hits + " hits from " + dice.length);
   p.state = unsafe && !hits ? "Bust?" : "Push";
   if (p.state == "Push") p.instant += cheese;
@@ -662,6 +589,7 @@ function lock() {
       a.filter((x) => x == top).length > 1)
   )
     w = -1;
+  g.swordTotals = a;
   g.compare =
     a.join(" / ") + " · " + (w < 0 ? "No majority" : names[w] + " has most");
   g.stage = "Compare";
@@ -716,20 +644,6 @@ function done() {
 const mapped = () => g.track == 2,
   canMove = () => p.instant || (p.state == "Move" && p.step > 0),
   dist = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * 0.49);
-function adjacent(a, b) {
-  if (a == b) return false;
-  if (a == "S" || b == "S") {
-    let [u, r] = (a == "S" ? b : a).split(",").map(Number);
-    return a == "S"
-      ? u == [26, 25, 26, 25, 26][r - 6]
-      : u == [20, 21, 20, 21, 20][r - 6];
-  }
-  let [x, y] = a.split(",").map(Number),
-    [u, r] = b.split(",").map(Number);
-  return y == r
-    ? Math.abs(x - u) == 2
-    : Math.abs(y - r) == 1 && Math.abs(x - u) == 1;
-}
 function finish() {
   p.lap++;
   p.beyond = 0;
@@ -739,6 +653,32 @@ function finish() {
   log("Crossed finish");
 }
 let mode = "";
+function applyBob(id) {
+  if (
+    !p.bonus ||
+    p.pending ||
+    p.state !== "Buy" ||
+    !bobTargets(p.id).includes(id)
+  )
+    return;
+  p.bonus--;
+  mode = "";
+  claim(reward[id]);
+}
+function walk(path) {
+  mode = "";
+  for (const id of path) {
+    if (!canMove() || !adjacent(p.id, id)) return;
+    if (p.instant) p.instant--;
+    else p.step--;
+    if (p.lap) p.beyond++;
+    if (id === "S") return finish();
+    p.id = id;
+    p.pos = grid[id];
+    p.line = band(id);
+    log("Moved · " + id);
+  }
+}
 function tap(e) {
   let b = e.currentTarget.getBoundingClientRect(),
     at = [
@@ -753,29 +693,13 @@ function tap(e) {
     if (at[0] > 49 && at[0] < 56 && at[1] > 55) id = "S";
     at = grid[id];
   }
-  if (mode == "bob") {
-    if (
-      !reward[id] ||
-      id == p.id ||
-      !(
-        adjacent(p.id, id) ||
-        keys(grid).some((k) => adjacent(p.id, k) && adjacent(k, id)) ||
-        (p.id != "S" &&
-          (() => {
-            let [x, y] = p.id.split(",").map(Number),
-              [u, r] = id.split(",").map(Number);
-            return (
-              Math.abs(y - r) <= 2 && Math.abs(x - u) + Math.abs(y - r) <= 4
-            );
-          })())
-      )
-    )
-      return alert("Choose a reward one or two spaces away.");
-    act(() => {
-      p.bonus--;
-      mode = "";
-      claim(reward[id]);
-    });
+  if (mode === "bob") {
+    if (bobTargets(p.id).includes(id)) act(() => applyBob(id));
+    return;
+  }
+  if (mapped() && mode !== "place") {
+    const path = routesFrom(p.id, mode === "route" ? p.step : 1).get(id);
+    if (canMove() && path) act(() => walk(path));
     return;
   }
   if (mode != "place" && (!canMove() || (mapped() && !adjacent(p.id, id))))
@@ -804,13 +728,25 @@ function tap(e) {
     log("Moved · " + (mapped() ? id : "track"));
   });
 }
+function resolveChoice() {
+  p.pending = null;
+  if (p.rewards?.length) claim(p.rewards.shift());
+}
 function claim(v) {
+  if (Array.isArray(v)) {
+    p.rewards = v.slice();
+    resolveChoice();
+    return;
+  }
   log("Reward · " + v);
   if (typeof v == "number") p.credit += v;
-  else if (v == "fan") fan();
-  else p.pending = v;
+  else if (v == "fan") {
+    fan();
+    if (p.rewards?.length) resolveChoice();
+  } else p.pending = v;
 }
 function endMove() {
+  mode = "";
   p.state = "Buy";
   if (mapped() && p.id != p.origin && reward[p.id]) claim(reward[p.id]);
 }
@@ -954,6 +890,9 @@ function controls() {
       note(
         "Check remaining Run effects for all runners before moving. Use the runner tabs and table controls.",
       ) +
+      (p.Active.some((d) => !d.used && skill(d) && guided(g.set[d.c]))
+        ? btn("Use remaining guided dice", "act(total)")
+        : "") +
       btn("Start movement", "act(beginMove)", "go")
     );
   if (draw) {
@@ -1063,7 +1002,7 @@ function controls() {
       ) +
       row(
         btn("Use guided dice", "act(total)", "go") +
-          btn("Lock swords · " + swords(p), "act(lock)"),
+          btn("Lock swords · " + swords(p), "confirmLock()"),
       ) +
       row(
         p.Active.map((d, j) =>
@@ -1088,7 +1027,14 @@ function controls() {
           "",
           p.coin + p.credit < 4,
         ) +
-          btn("End move", "act(endMove)", "go") +
+          btn(
+            "End move" +
+              (mapped() && p.id !== p.origin && reward[p.id]
+                ? " · " + rewardLabel(reward[p.id])
+                : ""),
+            "act(endMove)",
+            "go",
+          ) +
           (!mapped()
             ? action("Enter finish", "p.step--;finish()", "", !p.step)
             : ""),
@@ -1110,33 +1056,52 @@ function controls() {
                         ? ""
                         : action(
                             z + " · " + d.c,
-                            "lose('" + z + "'," + j + ");p.pending=null",
+                            "lose('" + z + "'," + j + ");resolveChoice()",
                           ),
                     )
                     .join(""),
                 )
                 .join("")
-            : keys(g.set)
+            : keys(g.stock)
                 .map((c) =>
                   action(
                     c,
-                    "gain('" + c + "');p.pending=null",
+                    "gain('" + c + "');resolveChoice()",
                     "",
                     !g.stock[c],
                   ),
                 )
-                .join("")) + action("Decline", "p.pending=null"),
+                .join("")) + action("Decline", "resolveChoice()"),
         )
       );
+    if (p.bonus && mapped()) {
+      const options = bobTargets(p.id);
+      return (
+        "<h3>Bob · " +
+        p.bonus +
+        " remaining</h3>" +
+        note(
+          options.length
+            ? "Choose a nearby reward before buying. Each Bob may choose the same space."
+            : "No rewards in range.",
+        ) +
+        row(
+          options
+            .map((k, j) =>
+              action(
+                j + 1 + " · " + rewardLabel(reward[k]),
+                "applyBob('" + k + "')",
+                "go",
+              ),
+            )
+            .join("") + action("Skip remaining", "p.bonus=0;mode=''"),
+        )
+      );
+    }
     return (
       note(
         "Buy up to two different colours below. Money is spent first. Credits carry over.",
-      ) +
-      row(
-        (p.bonus && mapped()
-          ? btn("Bob · choose reward ×" + p.bonus, "mode='bob';render()")
-          : "") + btn("Discard & finish", "act(done)", "go"),
-      )
+      ) + btn("Discard & finish", "act(done)", "go")
     );
   }
   return (
@@ -1198,6 +1163,23 @@ file.onchange = async () => {
 };
 function render() {
   select(g.turn);
+  if (
+    mode !== "place" &&
+    mapped() &&
+    p.state === "Buy" &&
+    p.bonus &&
+    !p.pending
+  )
+    mode = "bob";
+  else if (mode === "bob") mode = "";
+  const planned = mode === "route" ? routesFrom(p.id, p.step) : new Map();
+  const targets =
+    mode === "bob"
+      ? bobTargets(p.id)
+      : mode === "route"
+        ? [...planned.keys()]
+        : [];
+
   if (p.state == "Draw" && need()) refill();
   if (p.Active.length >= 3 && g.stage == "Roll") p.risk = true;
   save();
@@ -1233,7 +1215,7 @@ function render() {
             "</b><br>" +
             q.state +
             " · " +
-            swords(q) +
+            (g.swordTotals?.[j] ?? swords(q)) +
             " swords" +
             (q.lap ? "<br>Finish +" + q.beyond : ""),
           "mode='';select(" + j + ");render()",
@@ -1249,13 +1231,24 @@ function render() {
         "</b>" +
         btn("−", "zoom=Math.max(1,zoom-1);render()") +
         btn("+", "zoom=Math.min(4,zoom+1);render()") +
-        btn("Table controls", "toolsPanel()"),
+        btn("Table controls", "toolsPanel()") +
+        (mapped() && s === "Move" && p.step > 1 && !mode
+          ? btn(
+              "Plan route · " + p.step + " steps",
+              "mode='route';render()",
+              "go",
+            )
+          : ""),
     ) +
     (mode
       ? row(
           "Tap to " +
-            (mode == "place" ? "place runner" : "take Bob reward") +
-            btn("Cancel", "mode='';render()"),
+            (mode === "place"
+              ? "place runner"
+              : mode === "route"
+                ? "move by shortest route · numbers show steps"
+                : "choose a numbered Bob reward") +
+            (mode === "bob" ? "" : btn("Cancel", "mode='';render()")),
         )
       : "") +
     '<div class=scroll><div class=map onclick="tap(event)" style="width:' +
@@ -1263,6 +1256,18 @@ function render() {
     '%"><img draggable=false src="' +
     tracks[t] +
     '">' +
+    targets
+      .map(
+        (k, j) =>
+          '<div class="pin marker" style="left:' +
+          grid[k][0] +
+          "%;top:" +
+          grid[k][1] +
+          '%">' +
+          (mode === "bob" ? j + 1 : planned.get(k).length) +
+          "</div>",
+      )
+      .join("") +
     (mapped() && canMove() && !mode
       ? keys(grid)
           .filter((k) => adjacent(p.id, k))
@@ -1300,7 +1305,7 @@ function render() {
     "</div></div>" +
     note(
       mapped()
-        ? "One lap · white dots show adjacent land spaces."
+        ? "One lap · white dots show legal steps. Zoom in for precise taps."
         : "Free placement · judge legal steps on the scan. Use Table controls for specials.",
     ) +
     "</section></div><div><section><div class=tag>" +
@@ -1353,7 +1358,7 @@ function render() {
           "<div>" +
           card(g.set[c]) +
           row(
-            (s == "Buy" && !p.pending
+            (s == "Buy" && !p.pending && !(mapped() && p.bonus)
               ? action(
                   "Buy " + cost(c),
                   "gain('" + c + "',true)",
@@ -1401,3 +1406,23 @@ try {
   storage = false;
 }
 g ? render() : lobby();
+
+function confirmLock() {
+  const dogs = p.Active.filter((d) => has(d, "Rich Dog") && !d.used).length;
+  if (!dogs) return act(lock);
+  popup(
+    "<h2>Rich Dog</h2>" +
+      note(
+        "You must return " +
+          dogs +
+          " Rich Dog dice. Take their money before locking swords?",
+      ) +
+      row(
+        action(
+          "Take " + 3 * dogs + " money and lock",
+          "for(const d of [...p.Active])if(has(d,'Rich Dog'))use(d);lock()",
+          "go",
+        ) + btn("Decline money and lock", "act(lock)"),
+      ),
+  );
+}

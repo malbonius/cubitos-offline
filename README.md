@@ -1,6 +1,6 @@
 # Cubitos Offline
 
-**v0.1.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.2.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
 ## Publish with GitHub Pages
 
@@ -18,6 +18,12 @@ Start with **Race 1** and **Nothing Goes Right**. Use **Fill & roll everyone** f
 The catalogue contains 86 cards and six tracks. Some effects require manual resolution, including most Fowl Play abilities. Tap a die to change it and use **Table controls** for exceptions. Only Nothing Goes Right has mapped movement and automatic rewards. Count red lines and resolve terrain, rewards and finish entry yourself elsewhere. The game supports a single lap. Manual controls can override the rules.
 
 **Undo** restores the dice sequence. Export a save before branching to compare alternative decisions. A fresh game replaces your current race.
+
+## Nothing Goes Right
+
+With at least two steps, choose **Plan route**. Numbers indicate the shortest distance to each reachable space. Tap a number to move there immediately. Undo reverses the entire route. Use individual steps if you want to take a particular path. The planner stops at the finish so you can spend any remaining steps from Start.
+
+When using Bob, claim or skip his rewards before buying. The numbered map markers match the list of choices. Multiple Bobs can claim the same reward. An intervening water space counts for Bob. Resolve each printed die loss separately. This build treats paired icons as two rewards.
 
 ## Saves and updates
 
