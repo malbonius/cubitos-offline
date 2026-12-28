@@ -1,23 +1,25 @@
 # Cubitos Offline
 
-**v0.13.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.14.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.13.0
+## Current update · 0.14.0
 
-- **Cult of the New** now guides all ten cards on Pits and Perils. Choose the order of immediate abilities, including movement, rewards and free rolls.
-- **Feathers McDoo** can collect a reward immediately and again at the end of Move. **This is a Beaver** checks where you are when you use it.
-- **PiNOWple** protects your next push. Its power lets you repeat an active Now ability first. Free rolls leave the protection in place.
-- **Take That!** lets the sword winner choose an opponent. Control passes to that runner to choose the die. The game preserves the sword totals and handles the winner’s compulsory red loss.
-- **Scrappy Cat** and **Scrappy Dino** let you spend draw tokens, including one just earned in the comparison. **Smart Pup** warns you before a second purchase and returns the affected dice automatically.
+**Do it NOW!** now guides all ten cards on Pits and Perils. Four new decisions complete the preset.
 
-**Updating from 0.12.0** — Export your race, then merge the archive contents into the repository root. Include the new files `docs/cult.js` and `docs/take-that.js`. After Pages deploys, choose **Check for updates**. When prompted, close all game tabs, reopen and check for **0.13.0** in the footer. Keep your existing artwork and die packs. No files need deleting.
+- **Cat Now!** gives a credit or lets you turn a non-white miss to any face. The picker shows your die artwork. Choosing another Now symbol opens its ability.
+- **Intoxicated Cheese** counts your active colours and lets you move immediately. Use **Plan route** or tap one space at a time. Your ordinary steps remain available for Move.
+- **Much Munch** offers one credit and up to two free dice whenever a red die enters Active. Each pink power die costs one step at Move, even if you used it several times.
+- **Justice Flappy Pants** offers one free die each time you use a Now ability. Skipping an ability earns nothing. The three money during Run are separate.
 
-A saved race keeps its existing rules for the rest of the current round. The new prompts begin next round. **Do it NOW!** and **Whatevs** still have some manual effects.
+You can resolve simultaneous bonuses in your chosen order. Undo, offline reload and export preserve unfinished selections and movement. **Whatevs** is the remaining Victory Tours preset with manual cards.
+
+**Updating from 0.13.0** — Export your race, then merge the archive contents into the repository root, including `docs/do-it-now.js`. After Pages deploys, choose **Check for updates**. When prompted, close every game tab and reopen. Check for **0.14.0** in the footer. Older races gain the new prompts next round. Keep both existing private packs. No files need deleting.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.13.0 | Completed Cult of the New with immediate rewards, protected repeats, Take That! transfers, draw token spending and Smart Pup losses. |
 | 0.12.0 | Added the five Victory Tours markets, two mapped Fowl Play tracks, pink power costs, guided Flying High and Birdy Cup, and a linked marathon. |
 | 0.11.0 | Added all three Tour de Cube presets, linked boards in Grand Finale and separate choices for Captain Bark, Dope Cat and Mr. Soldier. |
 | 0.10.0 | Added Race 7, two-lap racing and catch-up dice across laps. Completed guidance for all 56 base cards and corrected three prices. |
@@ -163,7 +165,7 @@ Choose a **Victory Tours** button to load the cards and track together. For a cu
 | The Grand Birdy Cup Off! | Island Hopper | All ten cards guided |
 | Birdy Cup marathon | Island Hopper → Ahead of the Curve | Same cards, two boards |
 | Cult of the New | Pits and Perils | All ten cards guided |
-| Do it NOW! | Pits and Perils | Mixed, including guided PiNOWple, Pinch Eater and Chilly |
+| Do it NOW! | Pits and Perils | All ten cards guided |
 | Whatevs | Pits and Perils | Mixed, including guided Fluffy and Crabby |
 
 **Pits and Perils** starts at the top left and finishes at the top right in landscape view. Ending Move on a pitfall other than your starting space for that round adds one light or dark grey die to Discard. Passing through is safe. Choose before buying. The die uses no purchase slot. If neither tray has a die, the game records the shortage and continues.
@@ -189,6 +191,14 @@ Choose a **Victory Tours** button to load the cards and track together. For a cu
 | Take That! | Ties go clockwise from the start player. Take one draw token and three credits, then choose who gives you a die. The opponent may choose from any zone and use an active die first. The start die is exempt. The die goes to your Discard. Return one red die even if you decline the rewards. |
 | Scrappy Cat | Take one step or spend one draw token for an available die. You can still buy that colour this round. |
 | Scrappy Dino | Take three steps or spend one draw token for six steps in total. Each token you keep adds one die to future draw allowances. |
+
+### Do it NOW! decisions
+
+**Try changing the order** — With Cat Now!, Intoxicated Cheese and Much Munch active and a red miss in Roll, export the race. Use Cat Now! to turn the red die to a sword. Take the Much Munch bonus, then use Intoxicated Cheese. Reload and move first. Compare how far you get and the risk on your next push.
+
+- **Colour count.** Count yellow itself, both greys together and the start die separately. Even an active blank counts. Only colours already in Active when you use the ability count. Resolve this movement now. Ordinary destination rewards and pitfalls wait until the end of Move.
+- **Free rolls.** Choose the full group before seeing the results. Misses stay in Roll. During Chilly McChillster, resolve all the choices from the first roll before rolling the remaining misses again. Dice added after sword comparison leave the recorded result intact.
+- **Timing interpretations.** This version treats hits from the same roll as arriving together. Much Munch can therefore react to a red hit rolled alongside it. Justice Flappy Pants counts PiNOWple’s power and the copied Now ability as two uses if you resolve both. A newly activated Justice die only reacts to later uses.
 
 ### Flying High decisions
 

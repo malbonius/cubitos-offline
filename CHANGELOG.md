@@ -1,5 +1,20 @@
 # Release history
 
+## 0.14.0 — Do it NOW!
+
+**Do it NOW!** now guides all ten cards on Pits and Perils. Four new decisions complete the preset.
+
+- **Cat Now!** gives a credit or lets you turn a non-white miss to any face. The picker shows your die artwork. Choosing another Now symbol opens its ability.
+- **Intoxicated Cheese** counts your active colours and lets you move immediately. Use **Plan route** or tap one space at a time. Your ordinary steps remain available for Move.
+- **Much Munch** offers one credit and up to two free dice whenever a red die enters Active. Each pink power die costs one step at Move, even if you used it several times.
+- **Justice Flappy Pants** offers one free die each time you use a Now ability. Skipping an ability earns nothing. The three money during Run are separate.
+
+You can resolve simultaneous bonuses in your chosen order. Undo, offline reload and export preserve unfinished selections and movement. **Whatevs** is the remaining Victory Tours preset with manual cards.
+
+**Updating from 0.13.0** — Export your race, then merge the archive contents into the repository root, including `docs/do-it-now.js`. After Pages deploys, choose **Check for updates**. When prompted, close every game tab and reopen. Check for **0.14.0** in the footer. Older races gain the new prompts next round. Keep both existing private packs. No files need deleting.
+
+The release checks include 32 seeded races, the four new card effects, simultaneous hits in both orders, a local update from 0.13.0, offline touch controls and a mid-route save. Race schema 1 and both private packs are unchanged.
+
 ## 0.13.0 — Cult of the New
 
 - **Cult of the New** now guides all ten cards on Pits and Perils. Choose the order of immediate abilities, including movement, rewards and free rolls.

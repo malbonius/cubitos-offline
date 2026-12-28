@@ -1,6 +1,6 @@
 # Cubitos Offline development handover
 
-**Current release 0.13.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
+**Current release 0.14.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
 
 Read this document, README.md, CHANGELOG.md and the current source before starting work. Update this document in the same commit as each release. Keep it as a concise description of current behaviour, decisions, limitations and the next work. Move obsolete details to CHANGELOG.md. If the source and notes differ, investigate before changing behaviour.
 
@@ -48,6 +48,8 @@ Use the owner's Cubitos base and Fowl Play rulebooks, the selected card text and
 | docs/cult.js | Immediate steps, reward timing, grouped free rolls, PiNOWple repeats, token spending and Smart Pup losses |
 | docs/take-that.js | Comparison winner, optional benefits, compulsory transfer, control handover and red loss |
 | tests/cult.js and tests/cult_touch.py | Cult of the New ability tests, offline reloads, mobile controls and mid-transfer export and import |
+| docs/do-it-now.js | Grouped hits, optional Active responses, Cat Now! and Intoxicated Cheese movement |
+| tests/do-it-now.js and tests/now_touch.py | Do it NOW! timing, dice choices, route planning, upgrade compatibility and offline saves |
 | docs/timing.js | Shared Now choices, group rolls, comparison gates, Run effects and mandatory returns |
 | tests/abilities.js | Ability timing, choices, interactions, undo and legacy round checks |
 | tests/presets.js | Seeded two- and three-runner simulations and checks on dice totals |
@@ -72,7 +74,7 @@ Static classic scripts run without a build step. Keep paths relative and add eve
 
 ## Current coverage and open work
 
-All seven Champion Tours and three Tour de Cube presets have guided effects. Cult of the New, Flying High and the Birdy Cup also have guided effects. Other sets mix guided and manual resolution. Check game.js, timing.js and the individual race modules for coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Ahead of the Curve uses mapped movement for new games and eligible saves. Still Waters Run Deep completes the four base boards. New games on both Fowl Play tracks are mapped. Choose one or two laps on any single board. Legacy manual races use one lap. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
+All seven Champion Tours and three Tour de Cube presets have guided effects. Cult of the New, Do it NOW!, Flying High and the Birdy Cup also have guided effects. Whatevs and some custom markets still have manual cards. Check game.js, timing.js and the individual race modules for coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Ahead of the Curve uses mapped movement for new games and eligible saves. Still Waters Run Deep completes the four base boards. New games on both Fowl Play tracks are mapped. Choose one or two laps on any single board. Legacy manual races use one lap. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
 
 On Nothing Goes Right the route planner uses staggered coordinates. Keep the 132 mapped positions and 17 water cells distinct. Start and finish share S with directional entry and exit. Paired loss icons are interpreted as two optional losses. The flag plus loss grants a fan then offers a loss. Check those interpretations against physical play. Pending rewards and frozen sword totals are optional schema 1 fields. Bob counts water and stays on the current space.
  
@@ -149,7 +151,15 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 - For PiNOWple, clear pending Now choices first. A power can repeat a guided Now effect even with an empty Roll Zone, since free rolls can produce misses. Reopen the target via d.now and d.repeated. Only a push consumes p.protectedNext. Interpret copying Water Lover as using green without an extra pink cost. Keep manual targets in custom markets under Table controls.
 - Take That! freezes g.swordTotals. Use clockwise priority from Start for a positive tie. Store winner and donor indices in g.takeThat until the gift is complete. A donor can use abilities first. Move the die directly into the winner’s Discard, preserving temporary status and stock. Exclude the start die and active dice already owed to a tray in mixed sets. With no eligible donor, award the token and credits alone. Require a red loss even after declining the reward. A newly received red is eligible.
 - Keep p.hand as the saved draw token count. Scrappy choices can wait until after comparison. A Cat gain consumes stock without affecting purchases. Spend only once per symbol. The next draw uses the remaining tokens. On purchase two, return every active Smart Pup ability symbol even if the player skipped the money. Ignore ordinary brown money faces.
-- Next work is Do it NOW!, then Whatevs. Test PiNOWple against the remaining Now and Active abilities, including decisions with no misses left. Cover Decision Pigeon and its red-line restriction. Keep manual guidance visible until each interaction is supported. Physical Android Brave, tablet and desktop Firefox checks remain outstanding.
+
+### Do it NOW!
+
+- Read the card faces, Fowl Play pages 1, 3 and 4 and the base rules on Now timing, free rolls and active dice. Enable g.guidedNow only from round(). Do not replay actions in old saves. Keep response counts on the appropriate active dice and clear d.responses on rolling. Never award bonuses for skipped choices.
+- Cat Now! and Pinch Eater share a picker in race-seven.js. Cat excludes white, allows the start die and can take one credit instead. Apply finishNow before activating the target so newly added Justice dice cannot respond to the ability that activated them. Any new Now face can have its own effects. Blank faces count as active.
+- Interpret a group of hits as simultaneous. rollGroup awards one Much Munch choice per red arrival to each active pink symbol, including a pink hit from that roll. A single set or borrowed red goes through activateDie directly. Count a red blank too. An accepted response gives one credit even if no dice remain. markPink charges once per used pink power at Move. Do not consume the die on its first response.
+- Justice Flappy Pants offers one free die per Now use and three money separately in Run. Interpret PiNOWple’s extra Now and a resolved copy as separate uses. Preserve p.protectedNext through nested free rolls. Let the player order simultaneous choices. Resolve an entire free group or immediate movement before taking another choice. Gate Chilly’s second roll, passing, sword locking and movement on pending effects. Keep the existing sword snapshot after comparison.
+- Intoxicated Cheese counts colours at use via punkColour, grouping both greys and counting start separately. Spend p.instant, preserving p.step, water allowances and pink cost timing. Use routeBudget when planning a route during Roll or Run. Resolve a pitfall or destination only at ordinary Move end. Reaching Finish still requires the other hands to complete the round.
+- Next work is Whatevs. Cover Benjamin the Pineapple, Vant to Roll Zee Dice? and Decision Pigeon. Check safe pushes, Fluffy, repeated triggers, adjacency to red lines and the same-side restriction. Audit remaining custom cards afterwards. Physical Android Brave, tablet and desktop Firefox checks remain outstanding.
 
 ## Release procedure
 
@@ -162,7 +172,7 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 
 ## Latest verification
 
-0.13.0 passed JavaScript syntax checks, all six boards, ability tests, all 56 base prices, Victory Tours price fixtures and 32 seeded simulations in Chromium. Simulations skip manual effects and immediate Feathers movement, and use the black branch on Island Hopper. Each simulation checks the stock of every colour, one start die and the return of temporary dice. These deterministic runs exercise the rules and do not measure balance.
+0.14.0 passed JavaScript syntax checks, all six boards, ability tests, all 56 base prices, Victory Tours price fixtures and 32 seeded simulations in Chromium. Simulations skip manual effects and immediate Feathers movement, and use the black branch on Island Hopper. Each simulation checks the stock of every colour, one start die and the return of temporary dice. These deterministic runs exercise the rules and do not measure balance.
 
 | Race | Two runners, rounds | Three runners, rounds |
 | --- | ---: | ---: |
@@ -177,10 +187,10 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 | Such Much Fans | 20 | 26 |
 | Grand Finale | 23 | 27 |
 | Cult of the New | 17 | 20 |
-| Do it NOW! | 39 | 37 |
+| Do it NOW! | 23 | 25 |
 | Flying High | 16 | 18 |
 | Whatevs | 45 | 41 |
 | The Grand Birdy Cup Off! | 22 | 21 |
 | Birdy Cup marathon | 25 | 27 |
 
-Offline Chromium touch tests covered Races 5 to 7, Tour de Cube and Victory Tours. Cases included choosing a Water Lover, undoing a pitfall, cancelling and completing a Count Flapula trade, resuming a partial grey selection, both pink exits and a marathon export with runners on separate boards. Width checks covered 320, 375, 820 and 1366 pixels. Cult tests covered double rewards, a repeated Now ability, protected misses, a transfer from each zone, choice of red loss, saving a transfer, spending tokens and Smart Pup losses. A local upgrade from 0.12.0 preserved an in-progress three-runner Cult of the New race. Live Pages and physical devices remain unverified.
+Offline Chromium touch tests covered Races 5 to 7, Tour de Cube and Victory Tours. Cases included choosing a Water Lover, undoing a pitfall, cancelling and completing a Count Flapula trade, resuming a partial grey selection, both pink exits and a marathon export with runners on separate boards. Width checks covered 320, 375, 820 and 1366 pixels. Cult tests covered double rewards, a repeated Now ability, protected misses, a transfer from each zone, choice of red loss, saving a transfer, spending tokens and Smart Pup losses. Do it NOW! checks included simultaneous hits, copied abilities, deferred pink costs, route planning during Roll, reloading during Chilly, undo, export and import with both steps and responses left. A local upgrade from 0.13.0 preserved an in-progress three-runner Do it NOW! race. Live Pages and physical devices remain unverified.
