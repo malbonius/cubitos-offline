@@ -88,7 +88,12 @@ function raceBar() {
         (g.stage === "Finished" ? "disabled" : "") +
         ">" +
         '<span class="number">' +
-        (j + 1) +
+        (extras
+          ? '<span class="seat-no">' +
+            (j + 1) +
+            "</span>" +
+            figure(names[j], "")
+          : j + 1) +
         '</span><span class="hand"><b>' +
         names[j] +
         (j === g.first
@@ -217,14 +222,18 @@ function dicePanel(open) {
     ["Active", "Roll"]
       .map(
         (z) =>
-          '<div class="tray-label">' +
+          '<div data-zone="' +
+          z +
+          '"><div class="tray-label">' +
           z +
           " <b>" +
           p[z].length +
           "</b></div>" +
-          tray(z),
+          tray(z) +
+          "</div>",
       )
       .join("") +
+    greySupply() +
     '<details id="zones" ' +
     (open ? "open" : "") +
     "><summary>Draw " +
@@ -318,6 +327,8 @@ let wideTrack = false,
   views = new Map(),
   activeView = null;
 function resetViews() {
+  fanOpen = false;
+  clearReceipt();
   views.clear();
   activeView = null;
   wideTrack = false;

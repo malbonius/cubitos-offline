@@ -11,8 +11,8 @@
       <div class="tag">Cubitos Offline</div>
       <h2>Set up offline play</h2>
       <p>
-        Choose <b>Cubitos-Artwork.json</b> for the tracks and cards. Your files
-        stay in this browser.
+        Choose <b>Cubitos-Artwork-v2.json</b> for the tracks and cards. Your
+        files stay in this browser.
       </p>
       <label for="pack">Tracks and cards</label
       ><input type="file" id="pack" accept=".json" />
@@ -24,6 +24,7 @@
       <input type="file" id="dicePack" accept=".json" />
     </div>
     <main></main>
+    <div id="roll-receipt" hidden role="status" aria-live="polite"></div>
     <dialog></dialog>
     <input hidden type="file" accept=".json" id="file" />
     <footer>
@@ -54,6 +55,8 @@
     <script src="./take-that.js"></script>
     <script src="./tour.js"></script>
     <script src="./timing.js"></script>
+    <script src="./components.js"></script>
+    <script src="./decisions.js"></script>
     <script src="./interface.js"></script>
     <script src="./offline.js"></script>
     <script src="./artwork.js"></script>

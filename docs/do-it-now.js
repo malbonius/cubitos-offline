@@ -47,7 +47,7 @@ function responding(d) {
 }
 function responsePanel() {
   if (!g.guidedNow) return "";
-  return p.Active.map((d, j) => {
+  return decisionMap(p.Active, (d, j) => {
     if (!responding(d)) return "";
     if (has(d, cooKey)) return cooPanel(j, d);
     const pink = d.c === "pink",

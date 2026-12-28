@@ -157,15 +157,15 @@ function chooseRepeat(j) {
       ) +
       row(
         targets.length
-          ? targets
-              .map((k) =>
-                action(
-                  cardTitle(g.set[p.Active[k].c]) +
-                    (p.Active[k].f === "Power" ? " · power" : ""),
-                  "protectNext(" + j + "," + k + ")",
-                ),
-              )
-              .join("")
+          ? decisionMap(p.Active, (d, k) =>
+              !targets.includes(k)
+                ? ""
+                : action(
+                    cardTitle(g.set[p.Active[k].c]) +
+                      (p.Active[k].f === "Power" ? " · power" : ""),
+                    "protectNext(" + j + "," + k + ")",
+                  ),
+            ).join("")
           : action("Protect next push", "protectNext(" + j + ")"),
       ),
   );
@@ -198,7 +198,7 @@ function scrappy(d) {
 }
 function scrappyChoices() {
   if (!g.guidedCult) return "";
-  return p.Active.map((d, j) => {
+  return decisionMap(p.Active, (d, j) => {
     if (!scrappy(d)) return "";
     const cat = has(d, "Scrappy Cat");
     return row(

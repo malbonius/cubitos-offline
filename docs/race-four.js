@@ -24,7 +24,7 @@ function stinky(d) {
   if (d.f === "Power") p.greyNext = true;
 }
 function pineappleChoices() {
-  return p.Active.map((d, j) =>
+  return decisionMap(p.Active, (d, j) =>
     has(d, "Pineapple Rocks")
       ? btn(
           "Add green" + (d.f === "Power" ? " + another die" : ""),
@@ -42,7 +42,7 @@ function chooseGreen(j) {
         "Choose the other active die to roll with this green power die. You must then push.",
       ) +
       row(
-        p.Active.map((d, k) =>
+        decisionMap(p.Active, (d, k) =>
           k === j
             ? ""
             : db(d, "Active", k, "act(()=>addGreen(" + j + "," + k + "))"),

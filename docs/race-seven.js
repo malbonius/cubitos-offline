@@ -29,7 +29,7 @@ function pinchPanel(j) {
     pink = vantDue(d),
     green = benjaminNow(d),
     name = cardTitle(g.set[d.c]);
-  const options = p.Roll.map((target, k) =>
+  const options = decisionMap(p.Roll, (target, k) =>
     canSetFace(d, target)
       ? db(target, "Roll", k, "choosePinch(" + j + "," + k + ")")
       : "",
@@ -302,7 +302,7 @@ function cheesePanel(j, d) {
     (options.loss
       ? note("Optional · choose a miss to lose.") +
         row(
-          p.Roll.map((v, k) =>
+          decisionMap(p.Roll, (v, k) =>
             v.c === "start"
               ? ""
               : db(v, "Roll", k, "act(()=>cheeseBoy(" + j + "," + k + "))"),
@@ -328,7 +328,7 @@ function sevenChoices() {
             "chilly(" + chillyIndex + ")",
           ),
         )) +
-    p.Active.map((d, j) => cheesePanel(j, d)).join("") +
+    decisionMap(p.Active, (d, j) => cheesePanel(j, d)).join("") +
     (p.Active.some((d) => !d.used && has(d, "Pronto Bronto"))
       ? note(
           mapped()

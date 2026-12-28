@@ -137,6 +137,7 @@ function catPanel(j, d) {
   const greys = ["dark", "light"].filter((c) => g.stock[c]);
   return (
     "<h3>Fat Cat</h3>" +
+    greySupply() +
     row(
       (d.catMoney ? "" : action("Gain 1 money", "fatCat(" + j + ",'coin')")) +
         (d.catMove

@@ -32,7 +32,9 @@ function skipVant(j) {
 }
 function vantPanel() {
   if (!g.guidedWhatevs || g.set.pink !== vantKey) return "";
-  return p.Active.map((d, j) => (vantDue(d) ? pinchPanel(j) : "")).join("");
+  return decisionMap(p.Active, (d, j) =>
+    vantDue(d) ? pinchPanel(j) : "",
+  ).join("");
 }
 
 // A progress band can touch two different lines. Index each edge by

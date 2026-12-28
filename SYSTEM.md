@@ -1,6 +1,6 @@
 # Cubitos Offline development handover
 
-**Current release 0.16.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
+**Current release 0.17.0** · Race schema 1 · Artwork packs 1 and 2 · Pages source main /docs
 
 Read this document, README.md, CHANGELOG.md and the current source before starting work. Update this document in the same commit as each release. Keep it as a concise description of current behaviour, decisions, limitations and the next work. Move obsolete details to CHANGELOG.md. If the source and notes differ, investigate before changing behaviour.
 
@@ -58,6 +58,9 @@ Use the owner's Cubitos base and Fowl Play rulebooks, the selected card text and
 | tests/presets.js | Seeded two- and three-runner simulations and checks on dice totals |
 | tests/waters.js | Board, water movement and Race 2 regressions |
 | docs/game.js | State, RNG, dice, abilities, map, phase transitions, rendering and saves |
+| docs/components.js | Character ordering, setup, track order, fan positions, clarification viewer, grey piles and Cat Tastrophy previews |
+| docs/decisions.js | Grouped choices, unused Run effects by runner and roll confirmation |
+| tests/components_touch.py | Character choice, artwork decode, fan positions, grouping, reserve, fill, roll, choices and saves |
 | docs/interface.js | Race bar, section shortcuts, risk, dice, purchases and per-runner track views |
 | tests/interface_touch.py | Viewport checks, navigation, touch, mouse panning, layout changes, budget and undo |
 | docs/version.js | Release number shared by the footer and worker |
@@ -73,7 +76,8 @@ Static classic scripts run without a build step. Keep paths relative and add eve
 
 - The live race is g. select synchronises the current runner references. Route mutations through act for undo and persistence. Use diceRandom for race dice. Export includes the seed, round, zones and pending decisions. Undo history is memory-only. Do not silently overwrite an incompatible save. Test a migration with a previous export before changing schema.
 - Local storage uses cubitos1 plus the project directory. Artwork uses a path-specific IndexedDB database and key v1. Keep these stable across application updates. Do not delete unrelated caches on the same origin.
-- Pack v1 contains ordered arrays of 86 card slots and six tracks. The first pink and aqua entries contain whole sheets, with six empty slots after each. Card order, sheet offsets and track indices are significant. Introduce stable IDs and migration before reordering or extending them.
+- Both packs contain ordered arrays of 86 card slots and six tracks. The first pink and aqua entries contain whole sheets, with six empty slots after each. Card order, sheet offsets and track indices are significant. Introduce stable IDs and migration before reordering or extending them.
+- Cubitos-Artwork-v2.json extends the original pack with pieces keyed by character, fans and notes keyed by catalogue name. Notes contain a page number and ordered WebP parts. Batter Beaver spans columns. Validate before replacing the v1 IndexedDB entry. The separate dice1 store key does not change. On an old pack use the Setup import button. Never replace a race to refresh artwork.
 - Use only local artwork. Never include the private JSON, race exports, original HTML or scans in a public release. Review staged files even with ignore rules.
 
 - Cubitos-Dice.json is a separate private pack stored under dice1 in the artwork database. Its 13 WebP sheets are 456 pixels square. Use the existing tile indices and rotation signs. Preserve the text fallback when the pack is absent. Never commit either JSON pack.
@@ -188,7 +192,15 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 - Six sections matter for navigation and tests. The pinned `.hud` contains runner tabs, resources and shortcuts. The decision, board, dice and market use `#decision`, `#course`, `#trays` and `#store`. Keep the separate `#race-log` accessible below play. When shopping, the decision contains the market. Sticky offsets follow the actual bar height, including lap labels.
 - Below 740 px the layout stacks, with a two-column exception from 600 px on short landscape screens. At 740–950 px the tablet can split or stack. Above 950 px the board and controls share the row unless expanded. Shortcuts move from the bottom to the top above 1050 px. Check the boundaries as well as common device sizes.
 - Keep zoom and relative centre in the tab’s view map keyed by runner and course. Remember before replacing the DOM and restore after layout changes. Reset for a new or imported race. Keep the race JSON, undo history, dice sequence and private packs independent of browsing. A mouse drag must never spend movement.
-- Next work is to review the owner’s feedback on the layout, particularly active effects, short landscape screens and market readability. Check physical Android Brave and desktop Firefox when available. Keep the board, undo, ability timing, import and worker upgrade tests.
+
+### Characters and dice decisions · 0.17.0
+
+- Store only distinct numeric indices in optional `g.characters`, in player order. Preserve the character list order in components.js. Indices 0, 1 and 2 are the default Fox, Turtle and Lion. Setup swaps do not alter an in-progress game. Keep track indices stable when changing the order of thumbnails.
+- Fan space zero is on the stands. At 13, further advances pay six credits and leave the figure on 13. The fan display uses all hands independently of linked course legs. Its expanded state is local to the tab.
+- `decisionMap` operates on a single zone and invokes the first eligible original index once. Preserve all face-up state and separate picked and borrowed dice in face-down zones. Never sort or merge the race arrays for display. Keep the primary Active and Roll trays individual.
+- Use `fill()` for an individual draw. Stop after the old Draw pile even if `draw()` has just replenished it. Only the automatic group command uses `fill(true)`. Preserve Champion selection and free colour priority. Keep roll confirmations outside g and the random sequence. Only calls to roll during an action contribute, never setting a face or inspecting a card.
+- The shared grey piles already use the correct box totals. A Fowl Play market adds 14 light and four dark dice. Do not select the supply by track index. See AUDIT.md for evidence.
+- Check feedback on small-screen shared markers, grouping and Cat Tastrophy previews. Physical Brave and Firefox remain to be checked. Keep both artwork formats supported.
 
 ## Release procedure
 
@@ -201,7 +213,7 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 
 ## Latest verification
 
-0.16.0 passed JavaScript syntax checks, all six boards, ability tests, all 56 base prices, Victory Tours price fixtures and 54 seeded simulations in Chromium. The table covers the original 36. See AUDIT.md for the 18 additional mixed-market races. The two custom setups replace the aqua card in Whatevs with Peggy and in Do it NOW! with Coo. Simulations skip optional Feathers movement and use the black branch on Island Hopper. Each simulation checks the stock of every colour, one start die and the return of temporary dice. These deterministic runs exercise the rules and do not measure balance.
+0.17.0 passed JavaScript syntax checks, all six boards, ability tests, all 56 base prices, Victory Tours price fixtures and 54 seeded simulations in Chromium. The table covers the original 36. See AUDIT.md for the 18 additional mixed-market races. The two custom setups replace the aqua card in Whatevs with Peggy and in Do it NOW! with Coo. Simulations skip optional Feathers movement and use the black branch on Island Hopper. Each simulation checks the stock of every colour, one start die and the return of temporary dice. These deterministic runs exercise the rules and do not measure balance.
 
 | Race | Two runners, rounds | Three runners, rounds |
 | --- | ---: | ---: |
@@ -224,4 +236,4 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 | Custom Peggy | 41 | 37 |
 | Custom Coo | 31 | 32 |
 
-Offline Chromium touch tests covered Races 5 to 7, Tour de Cube and Victory Tours. Cases included choosing a Water Lover, undoing a pitfall, cancelling and completing a Count Flapula trade, resuming a partial grey selection, both pink exits and a marathon export with runners on separate boards. Width checks covered 320, 375, 820 and 1366 pixels. Cult tests covered double rewards, a repeated Now ability, protected misses, a transfer from each zone, choice of red loss, saving a transfer, spending tokens and Smart Pup losses. Do it NOW! checks included simultaneous hits, copied abilities, deferred pink costs, route planning during Roll, reloading during Chilly, undo, export and import with both steps and responses left. Whatevs checks covered the two face pickers, repeated safe pushes, the 15 line fixtures on Pits and Perils, same-side and reverse destinations on all six boards, an exported Pigeon choice, a pitfall, both custom cards and all 86 market labels. A local service worker upgrade from 0.15.1 preserved an in-progress three-runner Whatevs race byte for byte in JSON. The new interface test covers 13 viewport sizes from 320 to 1366 px, action hit testing, pinned resources, zoom, switching hands, resizing, tablet and desktop layouts, mouse panning, buying twice, undo and checkout. See AUDIT.md for measured positions. The audit added nine viewport checks, the red offer across a reload, a clockwise last-die purchase and an exported double push followed by undo. Live Pages and physical devices remain unverified.
+Offline Chromium touch tests covered Races 5 to 7, Tour de Cube and Victory Tours. Cases included choosing a Water Lover, undoing a pitfall, cancelling and completing a Count Flapula trade, resuming a partial grey selection, both pink exits and a marathon export with runners on separate boards. Width checks covered 320, 375, 820 and 1366 pixels. Cult tests covered double rewards, a repeated Now ability, protected misses, a transfer from each zone, choice of red loss, saving a transfer, spending tokens and Smart Pup losses. Do it NOW! checks included simultaneous hits, copied abilities, deferred pink costs, route planning during Roll, reloading during Chilly, undo, export and import with both steps and responses left. Whatevs checks covered the two face pickers, repeated safe pushes, the 15 line fixtures on Pits and Perils, same-side and reverse destinations on all six boards, an exported Pigeon choice, a pitfall, both custom cards and all 86 market labels. A local service worker upgrade from 0.16.0 preserved an in-progress three-runner Whatevs race byte for byte in JSON. Replacing the original artwork with v2 and reloading offline also kept that race intact. The component test decodes all new scans and exercises the new controls. The interface test covers 13 viewport sizes from 320 to 1366 px, action hit testing, pinned resources, zoom, switching hands, resizing, tablet and desktop layouts, mouse panning, buying twice, undo and checkout. See AUDIT.md for measured positions. The audit added nine viewport checks, the red offer across a reload, a clockwise last-die purchase and an exported double push followed by undo. Live Pages and physical devices remain unverified.

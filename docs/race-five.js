@@ -135,7 +135,7 @@ function borrowCow(c, f) {
   log("Broken Cow · borrowed " + c + " · " + f);
 }
 function greenPushChoices() {
-  return p.Active.map((d, j) => {
+  return decisionMap(p.Active, (d, j) => {
     if (benjamin(d))
       return action(
         d.f === "Power" ? "Add Benjamin power to push" : "Add Benjamin to push",
@@ -176,7 +176,7 @@ function swordChoices() {
         2 ** powers.filter((d) => !d.declined).length,
     ) +
     row(
-      p.Active.map((d, j) =>
+      decisionMap(p.Active, (d, j) =>
         d.c === "green" && d.f === "Power"
           ? action(
               "Up to 11 · " + (d.declined ? "double swords" : "skip doubling"),

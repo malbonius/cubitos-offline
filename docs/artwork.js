@@ -42,9 +42,11 @@ function validate(a) {
     )
   )
     throw Error("Incorrect artwork");
+  validateExtras(a, valid);
 }
 function launch(a) {
   validate(a);
+  loadExtras(a);
   Object.values(cards).forEach((c, j) => (c[2] = a.cards[j]));
   Object.keys(tracks).forEach((k, j) => (tracks[k] = a.tracks[j]));
   const script = document.createElement("script");
@@ -73,8 +75,73 @@ function initArtwork() {
       }
       launch(a);
     } catch {
-      msg.textContent = "Choose the original Cubitos-Artwork.json file.";
+      msg.textContent =
+        "Choose Cubitos-Artwork-v2.json or the original Cubitos-Artwork.json.";
     }
     packInput.value = "";
   };
+}
+
+// Both editions share the existing private IndexedDB slot. Tables and saves
+// remain usable with the first pack, including after a worker upgrade.
+function validateExtras(a, valid) {
+  if (!a.pieces && !a.fans && !a.notes) return;
+  if (
+    !valid(a.fans) ||
+    !characters.every(([name]) => valid(a.pieces?.[name])) ||
+    Object.keys(a.notes || {}).length !== 68 ||
+    !Object.entries(a.notes).every(
+      ([n, e]) =>
+        Object.hasOwn(cards, n) &&
+        [4, 14, 15, 16, 17].includes(e.page) &&
+        Array.isArray(e.parts) &&
+        e.parts.length === (n === "Batter Beaver" ? 2 : 1) &&
+        e.parts.every(valid),
+    )
+  )
+    throw Error("Incomplete artwork");
+}
+function loadExtras(a) {
+  if (!a.pieces) return;
+  const url = (src) =>
+    URL.createObjectURL(
+      new Blob(
+        [Uint8Array.from(atob(src.split(",")[1]), (c) => c.charCodeAt(0))],
+        { type: "image/webp" },
+      ),
+    );
+  extras = {
+    fans: url(a.fans),
+    pieces: Object.fromEntries(
+      characters.map(([name]) => [name, url(a.pieces[name])]),
+    ),
+    notes: {},
+  };
+  for (const [name, e] of Object.entries(a.notes))
+    extras.notes[name] = { page: e.page, parts: e.parts.map(url) };
+}
+function upgradeArt() {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".json";
+  input.onchange = async () => {
+    if (!input.files.length) return;
+    try {
+      const a = JSON.parse(await input.files[0].text());
+      validate(a);
+      if (!a.pieces) throw Error();
+      try {
+        await artwork(a);
+      } catch {
+        alert("Storage unavailable. Import the pack again next time.");
+      }
+      loadExtras(a);
+      lobby();
+    } catch {
+      alert(
+        "Choose Cubitos-Artwork-v2.json. Your existing pack has been kept.",
+      );
+    }
+  };
+  input.click();
 }

@@ -1,24 +1,33 @@
 # Cubitos Offline
 
-**v0.16.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.17.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.16.0
+## Current update · 0.17.0
 
-**A new race layout for phones, tablets and desktops.** The rules, race saves and private artwork packs are unchanged.
+**Choose your runners and follow them on both tracks.** This release adds the scanned figures, fan board and rulebook entries, plus changes to dice selection and rolling.
 
-- **Set up a race** with grouped presets, a course preview, track thumbnails and a separate ability market. The runner count and Start race stay together.
-- **Switch hands** from the pinned runner bar. Each tab shows the phase and sword count. A flag identifies the start player. Steps, money, credits, fans and red lines follow the selected runner.
-- **Roll** with the current decision, bust risk and dice together. Open the drawer beneath the Active and Roll dice to check Draw, Discard and tokens.
-- **Move** with the track first on portrait phones. Short landscape screens put it beside the action. On portrait tablets choose **Split view** or **Stack view**. Larger screens offer an expand button.
-- **Buy** as soon as the runner has settled outstanding rewards and losses. The market shows spending power, purchases, stock and prices. **Discard & finish** follows the offers.
-- **Navigate** with **Turn**, **Track**, **Dice**, **Market** and **Undo**. The shortcuts sit along the bottom on smaller screens and beside the runner bar on desktop.
+- **Setup** offers eight characters. Tap a portrait to change it. Choosing a character already in play swaps the two seats. Names use the corresponding colours. Base tracks follow their first appearance in Races 1–4, with Fowl Play tracks under their own heading.
+- **Fan track** opens below the racetrack. It follows all runners, including those sharing a space or racing on different boards. The stands represent zero fans.
+- **Ability cards** open with a collapsed rulebook clarification wherever the books provide one. The private pack contains 56 base entries and 12 Fowl Play entries. On a die, **Manual effects** and **Set face or mark as used** also start closed.
+- **Cat Tastrophy** lists one eligible die per row with cost and stock. **View** opens the ability in place without spending the choice.
+- **Dice decisions** group equivalent dice in the same zone. Tap once per die. The main Active and Roll trays still show each die. Selected, borrowed and otherwise distinct dice remain separate.
+- **Roll feedback** gives each roll action a number and shows hits and total dice rolled. The rolled dice briefly move unless reduced motion is enabled. Repeating the same result still gives a fresh confirmation.
+- **After comparing swords**, the warning lists outstanding abilities by runner. Choose **Review** to return to a hand or skip the remaining optional effects together.
+- **Grey supply** shows the shared light and dark dice left. **Fill remaining** stops when Draw empties. Pick from the refilled dice or tap again. **Fill & roll everyone** remains automatic across refills.
 
-**Updating from 0.15.1** — Export the race first. Merge the ZIP contents into the repository root, including the new `docs/interface.js`. Keep both private packs out of the repository. No files need deleting. Once Pages deploys, choose **Check for updates**, close every game tab when prompted, then reopen and check for **0.16.0** in the footer.
+### Updating from 0.16.0
+
+1. Export your race. Merge the repository ZIP into the root, including `docs/components.js` and `docs/decisions.js`. Keep both JSON packs private. No files need deleting.
+2. After Pages deploys, choose **Check for updates**. When prompted, close every game tab and reopen. Check for **0.17.0** in the footer.
+3. On each device, open **Setup → Load Cubitos-Artwork-v2.json** and select the new file once. It includes the original cards and boards. Keep your existing **Cubitos-Dice.json**. Choose **Resume** to continue your current race.
+
+The old artwork pack still works with numbered pieces and fan totals. New scans and clarifications appear after the pack upgrade. Existing races keep Fox, Turtle and Lion as applicable. Choose different characters when starting a new race.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.16.0 | Redesigned setup and the race table with pinned resources, shortcuts, board controls, per-runner zoom and an integrated market. |
 | 0.15.1 | Audited mixed abilities, compulsory pushes, optional rewards, die returns and clockwise purchases. Added the [audit report](AUDIT.md). |
 | 0.15.0 | Completed Whatevs, the two custom aqua cards and guided controls for all 86 cards. |
 | 0.14.0 | Completed Do it NOW! with Cat Now!, immediate routes, grouped free rolls and bonuses for using Now abilities. |
@@ -40,7 +49,7 @@
 
 1. Create a repository, for example `cubitos-offline`. Extract the repository ZIP locally. Upload its contents so that `README.md`, `SYSTEM.md` and the `docs` folder sit directly in the repository root. Keep the private artwork JSON, scans, original HTML and race saves outside the repository.
 2. In **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/docs**, then save. GitHub's [publishing source guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) covers this setup.
-3. Open the published address, normally `https://USERNAME.github.io/REPOSITORY/`. Choose **Cubitos-Artwork.json** for tracks and cards. Under **Load die faces**, choose **Cubitos-Dice.json**. The browser reads it locally. Keep a backup of both files.
+3. Open the published address, normally `https://USERNAME.github.io/REPOSITORY/`. Choose **Cubitos-Artwork-v2.json** for tracks, cards, characters, the fan track and clarifications. Under **Load die faces**, choose **Cubitos-Dice.json**. The browser reads it locally. Keep a backup of both files.
 4. Wait for **Offline ready** and the race setup screen. Reload once with the network disabled to check the installation. Repeat the import on each device or browser profile. On Android use a normal browser tab and optionally add a home screen shortcut. If a standalone window has separate storage, import there too.
 
 Pages serves everything in docs. Treat the published site as public. No scans are included in this repository. This unofficial project is for personal play.
@@ -54,6 +63,17 @@ The catalogue contains 86 cards and six mapped tracks. Choose one or two laps on
 Use **Turn** to get back to the current decision after browsing the board or the market. The first **+** zooms towards the runner. Drag to pan, tap the crosshair to find the runner, or tap the zoom level to fit the track. Each hand keeps its own view for each board until you reload, start a new game or load a save.
 
 **Undo** restores the dice sequence. Export a save before branching to compare alternative decisions. A fresh game replaces your current race.
+
+### Grey dice available after setup
+
+All runners share the remaining supply. Losing a grey die returns it to its pile. The two shades count as one colour for colour checks and have a cost of zero.
+
+| Market | Starting dice in the box, light / dark | Two runners, light / dark left | Three runners, light / dark left |
+| --- | ---: | ---: | ---: |
+| Base | 28 / 12 | 14 / 8 | 7 / 6 |
+| With Fowl Play | 42 / 16 | 28 / 12 | 21 / 10 |
+
+The market setting controls the available components, independently of board choice. See the base rulebook on pages 4, 6, 7 and 9 and Fowl Play on pages 1–2.
 
 ## Race 2 decisions
 
@@ -267,7 +287,7 @@ Optional automated check with Python and Playwright installed, from the reposito
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
-python tests/offline.py ../Cubitos-Artwork.json ../Cubitos-Dice.json
+python tests/offline.py ../Cubitos-Artwork-v2.json ../Cubitos-Dice.json
 ```
 
 The test uses a temporary copy and a disposable browser profile. No artwork is committed.

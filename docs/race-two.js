@@ -27,7 +27,7 @@ function pushProtection() {
   toss(true);
 }
 function choiceDice() {
-  return p.Active.flatMap((d, j) =>
+  return decisionMap(p.Active, (d, j) =>
     !d.used &&
     skill(d) &&
     [
@@ -107,13 +107,22 @@ function chooseRun(index) {
         option("Lose die without credits", "decline");
       break;
     case "Cat Tastrophy":
-      choices = keys(g.stock)
-        .filter((c) => g.stock[c] && cost(c) <= p.fan)
-        .map((c) => option(c + " · " + cost(c), c))
-        .join("");
-      break;
+      return popup(
+        "<h2>Cat Tastrophy</h2>" +
+          card(name) +
+          clarification(name) +
+          note(
+            "Choose one die costing up to " +
+              p.fan +
+              ". View its ability before choosing.",
+          ) +
+          greySupply() +
+          (keys(g.stock).some((c) => g.stock[c] && cost(c) <= p.fan)
+            ? catOptions(index)
+            : note("No eligible dice.")),
+      );
     case "Reliever Beaver":
-      choices = p.Roll.map((d, k) =>
+      choices = decisionMap(p.Roll, (d, k) =>
         d.c === "start" ? "" : option("Lose " + d.c, k),
       ).join("");
       break;
@@ -147,18 +156,12 @@ function checkMovement() {
     chooseRun(p.Active.findIndex((d) => !d.used && has(d, "Captain Bark")));
     return;
   }
-  const players = g.ps.flatMap((q, j) =>
-    q.Active.some(pendingRun) || cowPairs(q) || sevenPending(q)
-      ? [names[j]]
-      : [],
-  );
-  if (players.length)
+  const players = unusedRun();
+  if (players)
     return popup(
       "<h2>Unused Run abilities</h2>" +
-        note(
-          players.join(", ") +
-            " still have optional effects. Close to resolve them or continue without them.",
-        ) +
+        note("Review a runner or skip all remaining optional effects.") +
+        players +
         btn("Skip unused effects", "act(beginMove)"),
     );
   act(beginMove);

@@ -115,6 +115,7 @@ function victorySetup() {
 function pitChoice() {
   return (
     "<h3>Pitfall · take a grey die</h3>" +
+    greySupply() +
     note(
       "Choose one die to add to Discard. This does not count as a purchase.",
     ) +

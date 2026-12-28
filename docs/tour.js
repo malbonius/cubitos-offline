@@ -169,7 +169,7 @@ function runnerPins(index) {
         "%;z-index:" +
         (i === j ? 4 : 1) +
         '">' +
-        (j + 1) +
+        figure(names[j],j+1) +
         "</div>"
       );
     })

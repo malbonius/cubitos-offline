@@ -90,3 +90,14 @@ These are the top edges of the same three actions in the Whatevs fixture above, 
 Push and the first purchase are reachable without scrolling in all nine samples. The largest gains are on phones and tablets. Push sits 22 px lower on the 1,366 px desktop, where it remains alongside the board. The fitted board at 850 and 851 px now measures 783 and 784 px respectively. Short landscape screens trade some initial board width for simultaneous access to movement controls. **Track** and **Turn** jump to the relevant panel if a long list of effects or a short viewport pushes a control out of sight.
 
 The offline interface test also checks 541, 950, 951 and 1,051 px. It verifies hit targets, page width, independent runner views, layout switches, mouse drag, budget and undo. These checks use Chromium with touch emulation and a local project path. Actual hardware, desktop Firefox and live Pages still need separate confirmation.
+
+## Component and decision checks · 0.17.0
+
+| Check | Evidence and implementation |
+| --- | --- |
+| Grey dice | Base rules pp. 4, 6, 7 and 9 give 28 light and 12 dark, seven light and two dark per runner, and one shared reserve for each shade. Fowl Play pp. 1–2 add 14 light and four dark. The existing stock calculation matches. The new display reads live stock. |
+| Fan positions | Base rules p. 13. The stands represent zero. Numbers run clockwise from 1 to 13. Further advances pay six credits at 13. Tested all 14 positions with three figures together. |
+| Clarifications | Base pp. 14–17 contain 56 entries. Fowl Play p. 4 adds 12. Preserved the two parts of Batter Beaver in reading order. The other 18 cards have no dedicated entry. |
+| Draw choice | Base p. 10 allows choosing dice after replenishing Draw. Individual Fill remaining pauses there. The explicit automatic command continues. Tested selecting a specific die after a refill, then filling the rest. |
+| Same result | Two consecutive blank rolls produce separate confirmations. Setting a face does not roll. Grouping a choice does not merge dice or change a zone. |
+| Updates | A locally hosted 0.16.0 race survived the worker update, replacement of the old artwork pack and a network-disabled reload. The repository excludes both private packs. |

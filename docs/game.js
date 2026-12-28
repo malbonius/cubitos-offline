@@ -97,8 +97,8 @@ const rnd = (n) => Math.floor(Math.random() * n),
       tool("Close", "close", "dlg.close()") +
       "</div>" +
       h;
-    dlg.scrollTop = 0;
     dlg.showModal();
+    dlg.scrollTop = 0;
   },
   card = (n) => {
     let [c, , src, k] = cards[n],
@@ -127,6 +127,7 @@ function inspectCard(n) {
       cardTitle(n) +
       "</h2>" +
       card(n) +
+      clarification(n) +
       note(
         initial.includes(n) ||
           ((!g || !$(".map") || g.guidedWhatevs) &&
@@ -191,7 +192,7 @@ function rollPriorityPanel() {
 function together() {
   for (let j of order()) {
     select(j);
-    fill();
+    fill(true);
     if (p.Roll.length) toss();
     else p.state = "Push";
   }
@@ -301,11 +302,11 @@ function guide() {
       ) +
       "<h3>1 · Roll together</h3>" +
       note(
-        "Use the group roll for automatic draws from the left. To choose dice, draw separately using the runner tabs. Swap freely between runners before passing. When waiting matters, decide for the largest Roll Zone first, breaking ties clockwise from Start.",
+        "Fill & roll everyone draws automatically across refills. For an individual runner, Fill remaining stops when Draw empties. Choose from the refilled dice or fill again. A numbered roll message confirms even identical results. Swap freely between runners before passing. When waiting matters, decide for the largest Roll Zone first, breaking ties clockwise from Start.",
       ) +
       "<h3>2 · Resolve effects</h3>" +
       note(
-        "Tap an active die for its card and manual actions. Resolve Now effects immediately and Active effects when triggered. Choose Use guided dice to collect money, steps and credits and apply supported Run skills. Use individual buttons for optional skills. For other effects adjust the table yourself. Manual changes can override the rules.",
+        "Tap a die to inspect its card. Open Rulebook clarification where available. Manual effects and face changes are separate. A quantity on a choice means one tap resolves one of the matching dice. Resolve Now effects immediately and Active effects when triggered. Choose Use guided dice to collect money, steps and credits and apply supported Run skills. Use individual buttons for optional skills. For other effects adjust the table yourself. Manual changes can override the rules.",
       ) +
       "<h3>3 · Compare</h3>" +
       note(
@@ -378,15 +379,23 @@ function guide() {
       ) +
       "<h3>Strategy tests</h3>" +
       note(
-        "Undo restores dice randomness too. Export before a decision and reload through Setup to try another strategy. Use the same browser and file for autosave. The start die assumes one credit face, one two-money face, one step and three blanks.",
+        "Undo restores dice randomness too. Export before a decision and reload through Setup to try another strategy. Use the same browser and file for autosave. The grey supply shows dice still available to all runners. Open Fan track below the board to compare fan totals. The start die assumes one credit face, one two-money face, one step and three blanks.",
       ),
   );
 }
 
 defaults();
 function lobby() {
+  clearReceipt();
   const entering = !$(".garage");
   if (entering) {
+    if (g?.characters) {
+      count = g.ps.length;
+      seats = [
+        ...g.characters,
+        ...[0, 1, 2].filter((k) => !g.characters.includes(k)),
+      ].slice(0, 3);
+    }
     rememberView();
     boardResize.disconnect();
     activeView = null;
@@ -394,6 +403,11 @@ function lobby() {
   main.className = "garage";
   main.innerHTML =
     masthead(false) +
+    (!extras
+      ? '<div class="pack-banner"><span>Load the new artwork for characters, the fan track and rulebook clarifications.</span>' +
+        btn("Load Cubitos-Artwork-v2.json", "upgradeArt()") +
+        "</div>"
+      : "") +
     '<div class="setup-head"><div><div class="tag">Solo play</div><h1>Set up a race</h1></div>' +
     row(
       [2, 3]
@@ -406,7 +420,9 @@ function lobby() {
         )
         .join("") + btn("Start race", "start()", "go"),
     ) +
-    '</div><div class="setup-layout"><section class="presets"><h2>' +
+    "</div>" +
+    characterSetup() +
+    '<div class="setup-layout"><section class="presets"><h2>' +
     glyph("flag") +
     'Race presets</h2><div class="tag">Champion Tours</div>' +
     row(
@@ -450,29 +466,8 @@ function lobby() {
               )
               .join(""),
         )) +
-    '<div class="grid tracks">' +
-    tracksList
-      .map(
-        (t, j) =>
-          '<button class="' +
-          (track === j || (plannedFinale && j === secondTrack(track))
-            ? "on"
-            : "") +
-          '" onclick="chooseTrack(' +
-          j +
-          ')"><img src="' +
-          tracks[t] +
-          '">' +
-          t +
-          "<small>" +
-          (plannedFinale && [track, secondTrack(track)].includes(j)
-            ? "Track " + (j === track ? 1 : 2) + " of 2"
-            : "") +
-          "</small>" +
-          "</button>",
-      )
-      .join("") +
-    '</div></section></div><section class="setup-market"><div class="panel-heading"><h2>' +
+    trackChoices() +
+    '</section></div><section class="setup-market"><div class="panel-heading"><h2>' +
     glyph("shop") +
     "Ability market</h2>" +
     row(
@@ -523,6 +518,7 @@ const starts = [
   die = (c) => ({ c, f: "Blank" }),
   roll = (d) => {
     d.f = faces[d.c][diceRandom()] || "Blank";
+    recordRoll(d);
     delete d.pinkPaid;
     delete d.undeadSwords;
     delete d.pigeonCredit;
@@ -566,6 +562,7 @@ function start() {
   mode = "";
   g = {
     v: 1,
+    characters: seats.slice(0, count),
     lineVersion: 2,
     laps: plannedLaps,
     finale: plannedFinale,
@@ -601,6 +598,7 @@ const log = (t) =>
     g.log.unshift("R" + g.round + " · " + names[g.turn] + " · " + t),
   order = () => g.ps.map((_, j) => (j + g.first) % g.ps.length),
   select = (j) => {
+    syncSeats();
     g.turn = i = j;
     p = g.ps[j];
   },
@@ -697,11 +695,15 @@ function act(fn) {
   historyList.push(copy(g));
   if (historyList.length > 80) historyList.shift();
   dlg.close();
+  clearReceipt();
+  rollBatch = [];
   fn();
   render();
+  showRoll();
   if (typeof window != "undefined" && before != g.turn) window.scrollTo(0, 0);
 }
 function undo() {
+  clearReceipt();
   mode = "";
   if (historyList.length) {
     dlg.close();
@@ -714,10 +716,13 @@ function draw(j = 0) {
   p.Roll.push(p.Draw.splice(j, 1)[0]);
   if (need()) refill();
 }
-function fill() {
+function fill(automatic = false) {
   if (p.champion) return drawChampion(!all(p).some((d) => d.picked));
-  while (need()) {
-    refill();
+  if (need()) refill();
+  const available = p.Draw.length;
+  let taken = 0;
+  while (need() && (automatic || taken < available)) {
+    taken++;
     const j = p.Draw.findIndex((d) => freeColour(p, d));
     draw(j < 0 ? 0 : j);
   }
@@ -1173,8 +1178,10 @@ const action = (t, code, k = "", off = false) =>
   db = dieButton,
   tray = (z, fn) =>
     row(
-      p[z].map((d, j) => db(d, z, j, fn?.(d, j))).join("") ||
-        "<small>Empty</small>",
+      (fn
+        ? decisionMap(p[z], (d, j) => db(d, z, j, fn(d, j)), z)
+        : p[z].map((d, j) => db(d, z, j))
+      ).join("") || "<small>Empty</small>",
     );
 function edit(z, j) {
   let d = p[z][j],
@@ -1188,7 +1195,9 @@ function edit(z, j) {
       "</h2>" +
       icon(d.c, d.f) +
       (g.set[d.c] ? card(g.set[d.c]) : "") +
-      note("Manual effect • move this die") +
+      (g.set[d.c] ? clarification(g.set[d.c]) : "") +
+      '<details id="manual"><summary>Manual effects</summary>' +
+      note("Move this die or roll it again.") +
       row(
         zones
           .filter((t) => t != z)
@@ -1199,7 +1208,20 @@ function edit(z, j) {
             ? ""
             : action("Lose die", "lose('" + z + "'," + j + ")")),
       ) +
-      note("Set face or mark as used") +
+      (d.c != "start"
+        ? row(
+            order()
+              .filter((k) => k != i)
+              .map((k) =>
+                action(
+                  "Give to " + names[k],
+                  "g.ps[" + k + "].Discard.push(" + cut + ")",
+                ),
+              )
+              .join(""),
+          )
+        : "") +
+      '</details><details id="set-face"><summary>Set face or mark as used</summary>' +
       row(
         [...new Set([...faces[d.c], "Blank"])]
           .map((f) =>
@@ -1230,19 +1252,7 @@ function edit(z, j) {
               ".used",
           ),
       ) +
-      (d.c != "start"
-        ? row(
-            order()
-              .filter((k) => k != i)
-              .map((k) =>
-                action(
-                  "Give to " + names[k],
-                  "g.ps[" + k + "].Discard.push(" + cut + ")",
-                ),
-              )
-              .join(""),
-          )
-        : ""),
+      "</details>",
   );
 }
 function toolsPanel() {
@@ -1275,7 +1285,12 @@ function toolsPanel() {
             " · " +
             p[k] +
             "</span>" +
-            action("+", k === "credit" ? "credits(1)" : "p." + k + "++") +
+            action(
+              "+",
+              k === "credit" ? "credits(1)" : "p." + k + "++",
+              "",
+              k === "fan" && p.fan >= 13,
+            ) +
             "</div>",
         )
         .join("") +
@@ -1315,6 +1330,7 @@ function toolsPanel() {
 }
 function rewardPanel() {
   return (
+    (p.pending === "lose" ? "" : greySupply()) +
     "<h3>" +
     (p.pending == "lose" ? "Lose a die" : rewardLabel(p.pending)) +
     "</h3>" +
@@ -1322,16 +1338,17 @@ function rewardPanel() {
       (p.pending == "lose"
         ? zones
             .map((z) =>
-              p[z]
-                .map((d, j) =>
+              decisionMap(
+                p[z],
+                (d, j) =>
                   d.c == "start"
                     ? ""
                     : action(
                         z + " · " + d.c,
                         "lose('" + z + "'," + j + ");resolveChoice()",
                       ),
-                )
-                .join(""),
+                z,
+              ).join(""),
             )
             .join("")
         : availableRewardDice()
@@ -1435,7 +1452,13 @@ function controls() {
       " catch-up</span></div>" +
       (n
         ? tray("Draw", (d, j) => "act(()=>draw(" + j + "))") +
-          btn("Fill remaining", "act(fill)", "go")
+          btn("Fill remaining", "act(fill)", "go") +
+          (p.Discard.length &&
+          p.Draw.filter((d) => !freeColour(p, d)).length < n
+            ? note(
+                "Fill stops when Draw empties. Choose from the refilled dice or tap Fill remaining again.",
+              )
+            : "")
         : btn(
             "Roll " + p.Roll.length + " dice",
             "act(toss)",
@@ -1645,6 +1668,7 @@ file.onchange = async () => {
       x.v != 1 ||
       !tracksList[x.track] ||
       !x.ps ||
+      (x.characters !== undefined && !validSeats(x.characters, x.ps.length)) ||
       (x.takeThat &&
         (!x.guidedCult ||
           x.stage !== "Compare" ||
@@ -1816,7 +1840,9 @@ function render() {
           .join("")
       : "") +
     runnerPins(runnerTrack()) +
-    '</div></div><details id="track-help" ' +
+    '</div></div><div class="board-aids">' +
+    fanTrack() +
+    '<details id="track-help" ' +
     (help ? "open" : "") +
     "><summary>Track guide" +
     (g.finale
@@ -1859,7 +1885,7 @@ function render() {
             ? "Legacy race · manual movement. Start a new race on this track for mapped movement."
             : "Free placement · judge legal steps on the scan. Use Table controls for specials.",
     ) +
-    "</details></section>";
+    "</details></div></section>";
   const hints =
     pinkReminder() +
     (g.guidedCult &&

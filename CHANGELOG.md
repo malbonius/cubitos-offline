@@ -1,5 +1,12 @@
 # Release history
 
+## 0.17.0 — Characters, fan track and dice decisions
+
+- Added optional character indices to schema 1 saves. Games without this field retain their original runners. Added character swaps, colour-matched tabs and pieces, an expandable fan track and race-ordered board selection.
+- Added a backwards-compatible upgrade to the private artwork pack. It includes eight player pieces, the fan track and 68 rulebook entries. Existing die-face sheets are unchanged.
+- Added in-place Cat Tastrophy previews, collapsed manual controls and rulebook entries, grouped choices, per-runner Run review, a visible grey supply and roll confirmation. Individual fills pause at a refill. Automatic group rolls remain automatic.
+- Added offline tests for artwork decoding, track positions, grouped dice, saves, repeated faces, grey supplies and choices. Tested the 0.16.0 worker and artwork upgrade on a local project path.
+
 ## 0.16.0 — Responsive race table
 
 - Reorganised setup around preset groups, course previews and custom markets. Added pinned runner tabs, resource totals and shortcuts to the current decision, board, dice, market and undo.

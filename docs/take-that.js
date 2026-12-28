@@ -105,13 +105,14 @@ function takePanel() {
     (hasGift(p)
       ? zones
           .map((z) => {
-            const picks = p[z]
-              .map((d, j) =>
+            const picks = decisionMap(
+              p[z],
+              (d, j) =>
                 eligibleGift(z, d)
                   ? db(d, z, j, "act(()=>giveToWinner('" + z + "'," + j + "))")
                   : "",
-              )
-              .join("");
+              z,
+            ).join("");
             return picks ? "<h3>" + z + "</h3>" + row(picks) : "";
           })
           .join("")

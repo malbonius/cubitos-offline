@@ -16,8 +16,9 @@ function newCard(n) {
 function zoneChoices(filter, fn, prefix = "", sources = zones) {
   return sources
     .map((z) => {
-      const choices = p[z]
-        .map((d, j) =>
+      const choices = decisionMap(
+        p[z],
+        (d, j) =>
           filter(d)
             ? db(
                 d,
@@ -26,8 +27,8 @@ function zoneChoices(filter, fn, prefix = "", sources = zones) {
                 "act(()=>" + fn + "(" + prefix + "'" + z + "'," + j + "))",
               )
             : "",
-        )
-        .join("");
+        z,
+      ).join("");
       return choices ? "<h3>" + z + "</h3>" + row(choices) : "";
     })
     .join("");
@@ -135,13 +136,16 @@ function immediatePanel() {
       (p.freeGreys
         ? note("Grey dice only") +
           row(
-            p.Draw.map((d, j) =>
-              grey(d) ? db(d, "Draw", j, "act(()=>freeRoll(" + j + "))") : "",
+            decisionMap(
+              p.Draw,
+              (d, j) =>
+                grey(d) ? db(d, "Draw", j, "act(()=>freeRoll(" + j + "))") : "",
+              "Draw",
             ).join(""),
           )
         : tray("Draw", (d, j) => "act(()=>freeRoll(" + j + "))"))
     );
-  const now = p.Active.map((d, j) => {
+  const now = decisionMap(p.Active, (d, j) => {
     if (!d.now) return "";
     if (instantFace(d))
       return d.c === "white" ? pinchPanel(j) : cheeseNowPanel(j);
@@ -322,7 +326,7 @@ function extraRunChoices() {
     peggyPanel() +
     scrappyChoices() +
     sevenChoices() +
-    p.Active.map((d, j) => {
+    decisionMap(p.Active, (d, j) => {
       if (d.used) return "";
       if (oranges[0] === d) return batsPanel(j, oranges.length);
       if (has(d, "Fat Cat")) return catPanel(j, d);
@@ -337,7 +341,7 @@ function guidedFace(d) {
 }
 function individualRun() {
   return row(
-    p.Active.map((d, j) =>
+    decisionMap(p.Active, (d, j) =>
       !d.used && skill(d) && guidedFace(d)
         ? g.guidedFowl && has(d, "Pigeoty-Wigeoty")
           ? pigeonPanel(j, d)

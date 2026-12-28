@@ -53,16 +53,16 @@ function chooseWater(id) {
         "Choose the die for this move. A power face costs one step at Move.",
       ) +
       row(
-        choices
-          .map((j) =>
-            db(
-              p.Active[j],
-              "Active",
-              j,
-              "act(()=>useFowlNow(" + j + ",'" + id + "'))",
-            ),
-          )
-          .join(""),
+        decisionMap(p.Active, (d, j) =>
+          !choices.includes(j)
+            ? ""
+            : db(
+                p.Active[j],
+                "Active",
+                j,
+                "act(()=>useFowlNow(" + j + ",'" + id + "'))",
+              ),
+        ).join(""),
       ),
   );
 }
@@ -200,7 +200,7 @@ function canTrade(j) {
   );
 }
 function tradeChoices() {
-  return p.Active.map((d, j) =>
+  return decisionMap(p.Active, (d, j) =>
     canTrade(j)
       ? btn(
           "Count Flapula" + (d.f === "Power" ? " · power" : "") + " · exchange",
@@ -221,8 +221,9 @@ function chooseTrade(j) {
       ) +
       zones
         .map((z) => {
-          const choices = p[z]
-            .map((d, k) =>
+          const choices = decisionMap(
+            p[z],
+            (d, k) =>
               d.c === "start"
                 ? ""
                 : btn(
@@ -232,8 +233,8 @@ function chooseTrade(j) {
                       (z === "Active" ? " · " + d.f : ""),
                     "chooseReplacement(" + j + ",'" + z + "'," + k + ")",
                   ),
-            )
-            .join("");
+            z,
+          ).join("");
           return choices ? "<h3>" + z + "</h3>" + row(choices) : "";
         })
         .join(""),
