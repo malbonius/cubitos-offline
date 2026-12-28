@@ -1,5 +1,17 @@
 # Release history
 
+## 0.10.0 — Race 7 and two-lap racing
+
+- **Race 7** loads two laps of Nothing Goes Right. All seven Champion Tours presets now offer guided play for their 56 cards.
+- **Lap selection** gives you a choice of one or two laps on any mapped base track. Runner tabs show the current lap. You can spend leftover steps after the first crossing. Only the final crossing can trigger the end of the race.
+- **Catch-up dice** include red lines passed on earlier laps. Pronto Bronto counts only lines left on the current lap and grants no steps in a tie-break round.
+- **New ability choices** cover Punk Fruit after a bust, Pinch Eater face selection, Muggles free rolls, Chilly McChillster’s two rolls, El Bandito comparisons, Cheese Boy’s separate options and Schmutz after rewards.
+- **Market prices** now match the scanned cards for Wizard (3), Muggles (3) and Pinch Eater (2). All 56 base prices have regression checks.
+
+Schema 1 remains compatible. Missing laps means one lap. Set guidedSeven on new rounds only. Preserve pending choices, the catalogue order and both private packs. Corrected prices apply immediately without changing earlier purchases.
+
+Verified all seven presets with two and three runners, the four board suites, all 56 printed prices, offline touch flows, export and import, and a local update from 0.9.0. Physical devices and live Pages were outside these checks.
+
 ## 0.9.0 — Race 6 on Testing the Waters
 
 - **Race 6** loads Testing the Waters with its eight recommended cards. Races 1 to 6 now have guided abilities.

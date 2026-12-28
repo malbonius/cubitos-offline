@@ -1,6 +1,6 @@
 # Cubitos Offline development handover
 
-**Current release 0.9.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
+**Current release 0.10.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
 
 Read this document, README.md, CHANGELOG.md and the current source before starting work. Update this document in the same commit as each release. Keep it as a concise description of current behaviour, decisions, limitations and the next work. Move obsolete details to CHANGELOG.md. If the source and notes differ, investigate before changing behaviour.
 
@@ -29,7 +29,7 @@ Use the owner's Cubitos base and Fowl Play rulebooks, the selected card text and
 | docs/still-waters-run-deep.js | Still Waters terrain, red lines, island, endpoints and save migration |
 | tests/still.js | Route lengths, island access, shortcuts, jet pack, rewards, saves and finish |
 | tests/curve.js | Terrain, rewards, shortcuts, start migration, ties and overrun |
-| docs/movement.js | Shared legal routes, water budget, tap handling and special spaces |
+| docs/movement.js | Shared legal routes, water budget, special spaces, lap progress and race completion |
 | docs/race-two.js | Race 2 setup, optional effects and draw exemptions |
 | docs/race-three.js | Race 3, safe pushes, temporary dice, targets, Fat Cat and Supah General |
 | docs/race-four.js | Race 4, extra push dice, credit tracking, compulsory loss, grey dice and Jacques Couteau |
@@ -37,6 +37,8 @@ Use the owner's Cubitos base and Fowl Play rulebooks, the selected card text and
 | tests/five.js and tests/five_touch.py | Race 5 effects, draw limits, optional bonuses, mixed markets and offline touch flow |
 | docs/race-six.js | Race 6, Stogie group, compulsory push reminder, Rolling Stoned rescues and Crabby transfers |
 | tests/six.js and tests/six_touch.py | Race 6 effects, rescue odds, timing, tied recipients, saved selections and touch tests |
+| docs/race-seven.js | Race 7, Pinch Eater, Chilly, Muggles, Punk Fruit, El Bandito, Cheese Boy, Pronto Bronto and Schmutz |
+| tests/seven.js and tests/seven_touch.py | Race 7 effects, two-lap movement, saved selections and touch tests |
 | docs/timing.js | Shared Now choices, group rolls, comparison gates, Run effects and mandatory returns |
 | tests/abilities.js | Ability timing, choices, interactions, undo and legacy round checks |
 | tests/presets.js | Seeded two- and three-runner simulations and checks on dice totals |
@@ -61,7 +63,7 @@ Static classic scripts run without a build step. Keep paths relative and add eve
 
 ## Current coverage and open work
 
-Races 1 to 6 have guided effects. Other sets mix guided and manual resolution. Check game.js, timing.js and the individual race modules for coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Ahead of the Curve uses mapped movement for new games and eligible saves. Still Waters Run Deep completes the four base boards. The two expansion tracks still use free placement. One lap only. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
+All seven Champion Tours presets have guided effects. Other sets mix guided and manual resolution. Check game.js, timing.js and the individual race modules for coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Ahead of the Curve uses mapped movement for new games and eligible saves. Still Waters Run Deep completes the four base boards. The two expansion tracks still use free placement. Choose one or two laps on mapped base tracks. Manual tracks use one lap. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
 
 On Nothing Goes Right the route planner uses staggered coordinates. Keep the 132 mapped positions and 17 water cells distinct. Start and finish share S with directional entry and exit. Paired loss icons are interpreted as two optional losses. The flag plus loss grants a fan then offers a loss. Check those interpretations against physical play. Pending rewards and frozen sword totals are optional schema 1 fields. Bob counts water and stays on the current space.
  
@@ -103,7 +105,17 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 - Page 14 and the Crabby card govern comparison. Use frozen sword totals, power worth two, ties clockwise from Start. The winner chooses among other runners tied for fewest. Move the actual die to Discard, preserving borrowed and leaving stock and purchase slots unchanged. Require a separate red loss even if the player skips the gift. Reserve the last red and dice already subject to mandatory returns. This restriction is an interpretation to verify against future rulings.
 - mustReturn centralises compulsory Run returns. returnAtLock retains previous timing for legacy rounds. Mr. Dog and power The Babe remain usable through comparison in new rounds. Shimmy Shimmy Dino counts active white, dark grey and light grey at the time it is used, including spent dice and blanks.
 
-Suggested next work is Race 7 on Nothing Goes Right with two laps. Check intermediate finish, catch-up lines across laps, final overrun and ties. Count only the current lap for Pronto Bronto. The expansion tracks still require free placement. Physical Android Brave, tablet and desktop Firefox checks remain outstanding.
+### Race 7 and lap counting
+
+- applyPreset resets the board, cards and plannedLaps together. Race 7 defaults to two laps on Nothing Goes Right. Only the four mapped base tracks offer two laps. The optional schema 1 field g.laps defaults to one. Enable g.guidedSeven on round initialisation. Treat keys such as Chilly Mc Chillster as immutable.
+- Keep q.line local to the board and q.lap as the number of completed laps. For two laps raceProgress adds the lines on completed laps for draw bonuses. This is the interpretation used for catch-up between laps. The four lap lengths in red lines are 8 for Nothing Goes Right, 9 for Ahead of the Curve and 10 each for Testing the Waters and Still Waters Run Deep. Avoid double-counting an exact finish on F.
+- A first crossing in a two-lap race returns the runner to Start with unspent steps. Only finishedRace qualifies a runner for scoring or counting overrun. Settle the whole round before choosing a winner. Equal leaders trigger another round for all runners. Pronto Bronto counts remaining local lines in groups of three. It gives no steps in a tie-break round. Manual tracks still require manual counts.
+- The printed prices of Wizard, Muggles and Pinch Eater are 3, 3 and 2. Earlier purchases are untouched. Check all 56 base prices against the fixtures in tests/presets.js before altering the catalogue.
+- On a Punk Fruit bust, optionally retain all green and grey active dice. Advance the fan normally. Store the pending Run selection on p.punk and picked. Limit each group to nine different colours from Draw and Roll. Both greys count as one, the start die counts separately. Each activation spends one green symbol. Resolve new Now choices before continuing. Pinch Eater may set any own Roll die, including the start die, on a legal face in Active.
+- Chilly grants two money and rolls all misses twice. p.chilly queues the second roll while the first roll’s Now effects resolve. This ordering follows the immediate timing rule. The second roll uses the current Roll Zone. Muggles uses grouped free selection and returns during Run even when the money is declined. Cheese Boy stores its two choices independently. Take brown-dependent steps before automatic losses.
+- El Bandito uses frozen totals for all runners, counting strictly lower opponents. Block movement until each eligible runner has decided. Track actual die losses with lostDie via lose(), excluding normal discard. Check Schmutz after all rewards and before buying. Its three credits per active ability are independent of taking its step.
+
+Suggested next work is the additional Tour de Cube presets, including the multi-track Grand Finale, followed by Fowl Play coverage. The expansion tracks still require free placement. Physical Android Brave, tablet and desktop Firefox checks remain outstanding.
 
 ## Release procedure
 
@@ -116,6 +128,16 @@ Suggested next work is Race 7 on Nothing Goes Right with two laps. Check interme
 
 ## Latest verification
 
-0.9.0 passed JavaScript syntax checks, all four board suites, ability tests, offline reload, import and service worker update tests in Chromium. With two and three runners respectively, seeded Race 3 took 16 and 16 rounds, Race 4 took 15 and 12, Race 5 took 16 and 22, and Race 6 took 16 and 18. These runs check stock conservation, one start die and the return of temporary dice each round. They do not measure balance.
+0.10.0 passed JavaScript syntax checks, the four board suites, ability tests, all 56 base prices and 14 seeded simulations in Chromium. Each simulation checks the stock of every colour, one start die and the return of temporary dice. These deterministic runs exercise the rules and do not measure balance.
 
-A local upgrade from 0.8.0 retained an in-progress race. Offline touch emulation covered Races 5 and 6. The Race 6 sequence included a Stogie hit leading to Fast Cat, reloading a partial group, a compulsory push, exporting and importing a rescue selection, a failed rescue, a successful retry, undo, reloading a tied Crabby recipient, giving a die and paying the red loss. Width checks covered 320, 375, 820 and 1366 pixels. Live Pages and physical devices remain unverified.
+| Race | Two runners, rounds | Three runners, rounds |
+| --- | ---: | ---: |
+| 1 | 23 | 20 |
+| 2 | 31 | 28 |
+| 3 | 19 | 13 |
+| 4 | 15 | 12 |
+| 5 | 16 | 22 |
+| 6 | 16 | 18 |
+| 7 | 37 | 31 |
+
+Offline touch tests covered Races 5 to 7, including importing a partial Punk Fruit selection, Pinch Eater triggering Muggles, El Bandito, both crossings, a saved lap change and Schmutz. Width checks covered 320, 375, 820 and 1366 pixels. A local upgrade from 0.9.0 preserved an in-progress race. Live Pages and physical devices remain unverified.

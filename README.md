@@ -1,21 +1,22 @@
 # Cubitos Offline
 
-**v0.9.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.10.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.9.0
+## Current update · 0.10.0
 
-- **Race 6** loads Testing the Waters with its eight recommended cards. Races 1 to 6 now have guided abilities.
-- **Stogie and Fast Cat** can trigger further free rolls. Choose the order, select the dice and resume part-way through a choice. Free rolls cannot bust or satisfy a compulsory push.
-- **Rolling Stoned** shows the chance of saving a push with your selection and with all grey dice. If you miss, you can try again with another unused green ability die.
-- **Crabby** resolves ties for the most swords clockwise from Start. Choose the recipient if opponents tie for fewest, then give a die or skip the gift. The red loss still applies.
-- **Run decisions** for Mr. Dog and The Babe stay available after comparison. Compulsory losses happen before movement even if you decline the rewards.
+- **Race 7** loads two laps of Nothing Goes Right. All seven Champion Tours presets now offer guided play for their 56 cards.
+- **Lap selection** gives you a choice of one or two laps on any mapped base track. Runner tabs show the current lap. You can spend leftover steps after the first crossing. Only the final crossing can trigger the end of the race.
+- **Catch-up dice** include red lines passed on earlier laps. Pronto Bronto counts only lines left on the current lap and grants no steps in a tie-break round.
+- **New ability choices** cover Punk Fruit after a bust, Pinch Eater face selection, Muggles free rolls, Chilly McChillster’s two rolls, El Bandito comparisons, Cheese Boy’s separate options and Schmutz after rewards.
+- **Market prices** now match the scanned cards for Wizard (3), Muggles (3) and Pinch Eater (2). All 56 base prices have regression checks.
 
-**Updating from 0.8.0** — Export your race and merge the full repository, including the new `docs/race-six.js`. After Pages deploys, choose **Check for updates**. Close all game tabs when prompted and reopen. Keep both existing private packs. No files need deleting. An existing race gets the new guidance at the start of its next round.
+**Updating from 0.9.0** — Export your race and merge the complete repository, including the new `docs/race-seven.js`. After Pages deploys, choose **Check for updates**. Close all game tabs when prompted and reopen. Keep both existing private packs. No files need deleting. Existing saves remain one lap. New ability guidance starts next round. Corrected prices apply to future purchases immediately.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.9.0 | Added Race 6, chained free rolls, Rolling Stoned rescue odds, compulsory pushes and Crabby gifts. |
 | 0.8.0 | Added Race 5, Champion draws, Broken Cow borrowing and optional sword doubling. Corrected the order of colour bonuses and die returns. |
 | 0.7.0 | Added guided Races 3 and 4, grouped free rolls, temporary dice and shared sword comparisons. |
 | 0.6.0 | Mapped Still Waters Run Deep, added the Race 4 preset and water warnings, and fixed Move & buy save imports. |
@@ -38,7 +39,7 @@ Pages serves everything in docs. Treat the published site as public. No scans ar
 
 Start with **Race 1** and **Nothing Goes Right**. Use **Fill & roll everyone** for automatic draws, or select each runner's dice separately. Switch tabs during rolling, then pass or resolve a bust for each runner. Use guided dice, lock swords for everyone and check the comparison before moving. Tap adjacent spaces and buy up to two different colours. **Help** explains the phase sequence.
 
-The catalogue contains 86 cards and six tracks. Some effects require manual resolution, including most Fowl Play abilities. Tap a die to change it and use **Table controls** for exceptions. Ahead of the Curve, Nothing Goes Right, Still Waters Run Deep and Testing the Waters have mapped movement and automatic rewards. Count red lines and resolve terrain, rewards and finish entry yourself elsewhere. The game supports a single lap. Manual controls can override the rules.
+The catalogue contains 86 cards and six tracks. Some effects require manual resolution, including most Fowl Play abilities. Tap a die to change it and use **Table controls** for exceptions. Ahead of the Curve, Nothing Goes Right, Still Waters Run Deep and Testing the Waters have mapped movement and automatic rewards. Count red lines and resolve terrain, rewards and finish entry yourself elsewhere. You can choose one or two laps on the four mapped tracks. Manual tracks use one lap. Manual controls can override the rules.
 
 **Undo** restores the dice sequence. Export a save before branching to compare alternative decisions. A fresh game replaces your current race.
 
@@ -113,6 +114,25 @@ Choose **Race 6** to play Testing the Waters. Try saving a push with grey dice i
 | Shimmy Shimmy Dino | Gain one step for every active white or grey die, including blanks and used dice. The start die is separate. Use this before giving away an active grey or white die to count it. |
 
 Two rulings used here are worth checking at your table. If there are no dice left to push, the game allows a pass. Crabby reserves the last red die and any active dice already due back to a tray, so you cannot use the same die for the gift and a compulsory return.
+
+## Race 7 decisions
+
+Choose **Race 7** for two laps of Nothing Goes Right. Leave Start to the right and return from the left. When you reach the shared space for the first time, continue from Start with any remaining steps. The route planner stops at the crossing so you can choose the next route. The race ends after the round in which someone completes lap two, unless the leaders are tied.
+
+For example, Fox is two red lines into lap two. Turtle is seven lines into lap one. With eight lines per lap, Fox has passed ten lines in total and Turtle has passed seven. Turtle gets three catch-up dice. Fox has six lines left on the current lap, so each Pronto Bronto gives Fox four steps.
+
+| Card | How to play |
+| --- | --- |
+| Punk Fruit | When you bust, choose to keep all active green and grey dice. Take the normal fan reward. During Run, each green ability symbol can roll up to nine colours from Draw and Roll. Tap the other shade of grey to swap. The start die counts separately. |
+| Pinch Eater | Choose a die in Roll and set it to any face in Active. Resolve any new Now effect immediately. |
+| Muggles | Select two dice for a free roll. During Run, take two money or decline. The active ability die returns either way. If discarded in a bust, it stays in Discard. |
+| Chilly McChillster | Take two money and roll the dice in Roll. Resolve Now choices, then roll the remaining misses again. Neither roll risks a bust. Use the individual button when you want to roll. |
+| El Bandito | Power counts as two swords. Every runner can take one credit per opponent with fewer swords. Equal totals give no credit against each other. |
+| Cheese Boy | Active brown gives two steps. Active orange lets you lose one miss. Take either or both. The guided action takes the steps before returning Muggles. |
+| Schmutz | Take one step. If you lost a die through an ability or reward this round, each active Schmutz can also give three credits after rewards and before buying. Discarding dice during a bust does not count. |
+| Pronto Bronto | Gain two steps for every complete group of three red lines left on this lap. Resolve each die before movement. Count manually on unmapped tracks. |
+
+**Combination to try** — After a bust, keep a Punk Fruit and use it to roll an orange die. If Pinch Eater hits, change a red miss to its power face before locking swords. Export before the roll to compare this with a different choice.
 
 ## Mapped movement
 
