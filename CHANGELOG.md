@@ -1,5 +1,17 @@
 # Release history
 
+## 0.8.0 — Race 5 on Ahead of the Curve
+
+- **Race 5** loads Ahead of the Curve with all eight recommended cards. Races 1 to 5 now have guided abilities.
+- **Champion** awards an unlimited draw next round to the sole sword leader. Choose the red die to lose, then decide which dice to roll when the next round starts.
+- **Broken Cow** lets you spend a pair of white ability symbols to borrow a die and choose its face. Borrow before comparison to change the sword total or wait until afterwards to use the result another way.
+- **Run order** now counts active colours before returning dice. You Bet Jurassican can gain all five steps even when Dr. Livingstone and Bad Cheese appear first in your Active Zone.
+- **Existing races** keep their previous card controls until the next round. New races use the new guidance immediately.
+
+Schema 1 remains compatible. New rounds enable guidedFive. Champion selections and obligations survive reload and export. The private packs and catalogue order are unchanged.
+
+Verified offline in Chromium with both packs, all four board suites, two- and three-runner simulations for Races 3 to 5, touch input, save import and service worker updates. A separate local update from 0.7.0 preserved an in-progress race.
+
 ## 0.7.0 — Guided Race 3 and Race 4
 
 - **Race 3** now loads Testing the Waters with its eight recommended cards. Choose how to prevent a bust, borrow a temporary die, resolve a successful push and use each Run ability.

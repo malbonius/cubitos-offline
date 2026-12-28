@@ -1,20 +1,22 @@
 # Cubitos Offline
 
-**v0.7.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.8.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.7.0
+## Current update · 0.8.0
 
-- **Race 3** now loads Testing the Waters with its eight recommended cards. Choose how to prevent a bust, borrow a temporary die, resolve a successful push and use each Run ability.
-- **Race 4** adds guided choices for Pineapple Rocks, Batter Beaver, Jacques Couteau, Dapper Doggie and Stinky Cheese. Races 1 to 4 now have guided abilities.
-- **Free rolls** let you select the group before revealing results. Each eligible runner resolves Jacques Couteau against the same sword totals. You can save, reload or undo a selection.
-- **Existing races** keep the previous card controls for the rest of the current round. The new guidance starts next round. New races use it immediately.
+- **Race 5** loads Ahead of the Curve with all eight recommended cards. Races 1 to 5 now have guided abilities.
+- **Champion** awards an unlimited draw next round to the sole sword leader. Choose the red die to lose, then decide which dice to roll when the next round starts.
+- **Broken Cow** lets you spend a pair of white ability symbols to borrow a die and choose its face. Borrow before comparison to change the sword total or wait until afterwards to use the result another way.
+- **Run order** now counts active colours before returning dice. You Bet Jurassican can gain all five steps even when Dr. Livingstone and Bad Cheese appear first in your Active Zone.
+- **Existing races** keep their previous card controls until the next round. New races use the new guidance immediately.
 
-**Updating from 0.6.0** — Export your race, then merge the full repository. Include `docs/race-three.js`, `docs/race-four.js` and `docs/timing.js`. After Pages deploys, choose **Check for updates**. Close all game tabs when prompted and reopen. Keep both existing private packs. No files need deleting.
+**Updating from 0.7.0** — Export your race and merge the full repository, including the new `docs/race-five.js`. After Pages deploys, choose **Check for updates**. Close all game tabs when prompted and reopen. Keep both existing private packs. No files need deleting.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.7.0 | Added guided Races 3 and 4, grouped free rolls, temporary dice and shared sword comparisons. |
 | 0.6.0 | Mapped Still Waters Run Deep, added the Race 4 preset and water warnings, and fixed Move & buy save imports. |
 | 0.5.0 | Corrected the start and finish on Ahead of the Curve, mapped the track and added movement labels to setup. |
 | 0.4.0 | Added mapped movement on Testing the Waters, water allowances and all eight Race 2 abilities. |
@@ -78,6 +80,21 @@ Choose **Race 4** to play Still Waters Run Deep. For a three-runner comparison o
 | Bahama Llama | Gain three money and one step that can enter water. The route planner spends ordinary steps first on land. |
 
 **Use guided dice** counts active colours before returning Dapper Doggie. You can also use individual buttons before or after comparison. Select dice again to remove them from a Jacques Couteau roll. Use **Undo** to change the last choice in a free roll.
+
+## Race 5 decisions
+
+Choose **Race 5** to play Ahead of the Curve. If you have two white ability symbols and a green power face, try borrowing a red sword before comparison. That gives you two swords. If you win outright, you can return the borrowed red to pay for Champion and keep your own dice.
+
+| Card | How to play |
+| --- | --- |
+| Broken Cow | Use two white cat symbols together. White steps do not count. Choose any available die and any face, including a blank. The dashed border marks the temporary die. If you bust it goes to Discard, then back to the tray at round end. |
+| Up to 11 | Choose which green ability dice to add to a push. Adding one commits you to pushing. Each remaining power face doubles your swords by default. You can switch each doubling off before locking. |
+| Champion | A tie gives no bonus or loss. The sole leader must lose one red die from any zone. The next draw has no limit. Choose dice individually or roll everything. Carried misses stay in Roll. The group roll includes every Champion die and is hidden while you have a partial selection. |
+| Mr. Bats | Choose two money or half your fan count in credits, rounded down, for each ability die. At five fans that gives two credits you can keep. |
+| You Bet Jurassican | Gain two steps, plus two for active brown and one for active yellow. The guided action takes all available bonuses. The individual button lets you choose. |
+| Dr. Livingstone | Gain two steps. The brown ability die returns to the tray even if you decline. |
+| Bad Cheese | Gain two steps. The power face adds three money and must be returned even if you decline. The regular face stays. |
+| Llama Shaman | Gain two money and a free red die in Discard. If the red tray is empty you still get the money. Free dice leave both purchases available. |
 
 ## Mapped movement
 
