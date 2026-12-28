@@ -123,7 +123,10 @@ function rewardLabel(v) {
           fan: "Gain a fan",
           four: "Gain a die up to 4",
           five: "Gain a die up to 5",
+          seven: "Gain a die up to 7",
           eight: "Gain a die up to 8",
+          nine: "Gain a die up to 9",
+          ten: "Gain a die up to 10",
           free: "Gain a die",
         }[v] || "";
 }

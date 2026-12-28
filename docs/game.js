@@ -124,6 +124,7 @@ function inspectCard(n) {
       card(n) +
       note(
         initial.includes(n) ||
+          ((!g || !$(".map") || g.guidedFowl) && fowlGuided(n)) ||
           secondSet.includes(n) ||
           ((!g || !$(".map") || g.newGuides) &&
             (thirdSet.includes(n) || fourthSet.includes(n))) ||
@@ -223,9 +224,9 @@ const extra = {
     p.coin += 3;
     grantSteps(1, true);
   },
-  "Pigeoty-Wigeoty": () => {
-    p.coin += 3;
-    p.step += p.Active.filter((d) => d.c == "red").length;
+  "Pigeoty-Wigeoty": (d) => {
+    if (!d.pigeonMoney) p.coin += 3;
+    if (!d.pigeonCredit) credits(p.Active.filter((v) => v.c == "red").length);
   },
 };
 function active(c) {
@@ -238,6 +239,7 @@ function guided(n) {
       (["Schmutz", "Muggles"].includes(n) ||
         (n === "Pronto Bronto" && mapped()))) ||
     Object.hasOwn(extra, n) ||
+    (g?.guidedFowl && ["Birdy McBirdface", "Mo Llama"].includes(n)) ||
     (g?.newGuides &&
       [
         "Dapper Doggie",
@@ -259,7 +261,7 @@ function guide() {
       ) +
       "<h3>3 · Compare</h3>" +
       note(
-        "Lock swords for every runner. Punch Guy applies automatically. With Mr. Soldier, choose which red die to return if you have more than one. Resolve Jacques Couteau, Champion, Crabby, El Bandito or Supah General when prompted. Other red cards need manual resolution. Use the runner tabs to complete outstanding effects.",
+        "Lock swords for every runner. Punch Guy applies automatically. With Mr. Soldier, choose which red die to return if you have more than one. Resolve Jacques Couteau, Champion, Crabby, El Bandito, MINE! MINE! or Supah General when prompted. Resolve Take That! manually. Use the runner tabs to complete outstanding effects.",
       ) +
       "<h3>4 · Move and buy</h3>" +
       note(
@@ -290,6 +292,13 @@ function guide() {
       ) +
       note(
         "Grand Finale starts on Still Waters Run Deep. Stop at Finish, then spend one step to enter Testing the Waters. You may wait until next round. Tap Both tracks to see all runners together. Only the second Finish ends the race. Extra movement starts again on track one.",
+      ) +
+      "<h3>Fowl Play</h3>" +
+      note(
+        "Victory Tours load ten colours. Follow manual cards using the die and table controls. Mark each pink power you use. Each costs one step at the start of Move, down to zero. Earlier movement is unaffected.",
+      ) +
+      note(
+        "On Pits and Perils, end on a new pitfall to take a grey die into Discard. On Island Hopper, stop on a ring of stones to choose a shortcut. Check the cost of leaving the green island before entering.",
       ) +
       "<h3>Strategy tests</h3>" +
       note(
@@ -336,6 +345,7 @@ function lobby() {
         ),
     ) +
     tourSetup() +
+    victorySetup() +
     '<div class="tag">Customise</div>' +
     row(
       btn(
@@ -344,37 +354,37 @@ function lobby() {
       ) +
         btn(
           "Fowl Play " + (expanded ? "on" : "off"),
-          "toggleExp()",
+          "toggleExp();lobby()",
           expanded ? "on" : "",
         ),
     ) +
     note(
-      "All ten presets have guided abilities. Choose a track below to change the course, or change individual cards in the market.",
+      "All ten base presets have guided abilities. Choose a track below to change the course, or change individual cards in the market.",
     ) +
     (plannedFinale
       ? finaleSetup()
-      : [0, 2, 4, 5].includes(track)
-        ? row(
-            "<b>" +
-              tracksList[track] +
-              "</b>" +
-              [1, 2]
-                .map((n) =>
-                  btn(
-                    n === 1 ? "1 lap" : "2 laps",
-                    "plannedLaps=" + n + ";lobby()",
-                    n === plannedLaps ? "on" : "",
-                  ),
-                )
-                .join(""),
-          )
-        : note("Manual track · one lap")) +
+      : row(
+          "<b>" +
+            tracksList[track] +
+            "</b>" +
+            [1, 2]
+              .map((n) =>
+                btn(
+                  n === 1 ? "1 lap" : "2 laps",
+                  "plannedLaps=" + n + ";lobby()",
+                  n === plannedLaps ? "on" : "",
+                ),
+              )
+              .join(""),
+        )) +
     "</section><div class=grid>" +
     tracksList
       .map(
         (t, j) =>
           '<button class="' +
-          (track === j || (plannedFinale && j === 5) ? "on" : "") +
+          (track === j || (plannedFinale && j === secondTrack(track))
+            ? "on"
+            : "") +
           '" onclick="chooseTrack(' +
           j +
           ')"><img src="' +
@@ -382,11 +392,9 @@ function lobby() {
           '">' +
           t +
           "<br><small>" +
-          (plannedFinale && [4, 5].includes(j)
-            ? "Track " + (j - 3) + " of 2"
-            : [0, 2, 4, 5].includes(j)
-              ? "Mapped"
-              : "Manual") +
+          (plannedFinale && [track, secondTrack(track)].includes(j)
+            ? "Track " + (j === track ? 1 : 2) + " of 2"
+            : "Mapped") +
           "</small>" +
           "</button>",
       )
@@ -416,15 +424,18 @@ function toggleExp() {
 }
 const starts = [
     aheadCurve.grid.S,
-    [13, 80],
+    islandHopper.grid.S,
     grid.S,
-    [11, 16],
+    pitsPerils.grid.S,
     stillWaters.grid.S,
     testingWaters.grid.S,
   ],
   die = (c) => ({ c, f: "Blank" }),
   roll = (d) => {
     d.f = faces[d.c][diceRandom()] || "Blank";
+    delete d.pinkPaid;
+    delete d.pigeonCredit;
+    delete d.pigeonMoney;
     delete d.catBrown;
     delete d.catGreen;
     delete d.barkFan;
@@ -460,10 +471,11 @@ function start() {
   g = {
     v: 1,
     lineVersion: 2,
-    laps: [0, 2, 4, 5].includes(track) ? plannedLaps : 1,
+    laps: plannedLaps,
     finale: plannedFinale,
-    watersMapped: track === 5 || plannedFinale,
-    curveMapped: track === 0,
+    fowlMapped: [1, 3].includes(track),
+    watersMapped: track === 5 || (plannedFinale && track === 4),
+    curveMapped: track === 0 || (plannedFinale && track === 1),
     stillMapped: track === 4,
     seed: rnd(4294967296),
     set: copy(setup),
@@ -512,6 +524,7 @@ function round() {
   g.guidedFive = true;
   g.guidedSix = true;
   g.guidedSeven = true;
+  g.guidedFowl = true;
   g.stage = "Roll";
   delete g.compare;
   delete g.swordTotals;
@@ -544,6 +557,10 @@ function round() {
       risk: false,
       free: 0,
       instant: 0,
+      pinkCost: 0,
+      greyCredits: false,
+      freeGreys: false,
+      pinkLost: 0,
       swim: 0,
       effects: [],
       jetStart: false,
@@ -672,11 +689,14 @@ function use(d) {
   let n = g.set[d.c],
     f = d.f;
   d.used = true;
-  if (f.endsWith("coin") || f.endsWith("coins")) p.coin += parseInt(f);
+  if (grey(d) && f === "1 coin") greyMoney();
+  else if (f.endsWith("coin") || f.endsWith("coins")) p.coin += parseInt(f);
   else if (f == "1 credit") credits(1);
   else if (f == "1 step") p.step++;
   else if (skill(d)) {
     if (extra[n]) extra[n](d);
+    else if (g.guidedFowl && n === "Mo Llama") moLlama();
+    else if (g.guidedFowl && n === "Birdy McBirdface") p.coin += 2;
     else if (n == "Bob") p.bonus++;
     else if (n == "Rich Dog") {
       p.coin += 3;
@@ -751,6 +771,7 @@ function lock() {
   if (g.guidedSix && w >= 0 && g.set.red === "Crabby") startCrabby();
   if (g.guidedSeven && g.set.red === "El Bandito") compareBandito();
   log(g.compare);
+  if (g.guidedFowl && w >= 0 && g.set.red === "Mine Mine") mineMine();
   if (w >= 0 && g.set.red === "Punch Guy") punchReward();
   if (w >= 0 && g.set.red == "Mr Soldier") {
     credits(3);
@@ -762,6 +783,7 @@ function lock() {
 function beginMove() {
   if (g.stage === "Compare" && comparePending() != null) return;
   if (g.newGuides) cleanupRun();
+  if (g.guidedFowl) payPink();
   g.stage = "Move & buy";
   g.ps.forEach((q) => (q.state = "Move"));
   select(g.first);
@@ -772,7 +794,8 @@ function pay(n) {
   p.credit -= n - a;
 }
 function gain(c, buy = false, z = "Discard") {
-  if (!g.stock[c] || (buy && (beaverDue() || schmutzDue()))) return;
+  if (!g.stock[c] || (buy && (p.pending || beaverDue() || schmutzDue())))
+    return;
   if (buy) {
     pay(cost(c));
     p.bought.push(c);
@@ -782,7 +805,7 @@ function gain(c, buy = false, z = "Discard") {
   log((buy ? "Bought " : "Gained ") + c);
 }
 function done() {
-  if (beaverDue() || schmutzDue()) return;
+  if (p.pending || beaverDue() || schmutzDue()) return;
   discard();
   p.state = "Done";
   p.step = p.coin = 0;
@@ -805,11 +828,12 @@ const mapped = () =>
     g.track == 2 ||
     (g.track === 5 && g.watersMapped) ||
     (g.track === 0 && g.curveMapped) ||
-    (g.track === 4 && g.stillMapped),
+    (g.track === 4 && g.stillMapped) ||
+    ([1, 3].includes(g.track) && g.fowlMapped),
   canMove = () => p.instant || (p.state == "Move" && p.step > 0),
   dist = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * 0.49);
 function keepsFinishMarker() {
-  return mapped() && (g.track === 0 || g.track === 4);
+  return mapped() && [0, 1, 3, 4].includes(g.track);
 }
 function resumeAtStart(q) {
   if (!keepsFinishMarker() || q.id !== "F" || !q.lap || atLink(q)) return;
@@ -822,9 +846,9 @@ function finish() {
   if (g.finale && p.leg === 1) {
     if (atLink()) return;
     p.id = "F";
-    p.pos = stillWaters.grid.F;
-    p.line = stillWaters.band("F");
-    log("Reached the end of Still Waters Run Deep");
+    p.pos = board().grid.F;
+    p.line = board().band("F");
+    log("Reached the end of " + tracksList[g.track]);
     return;
   }
   p.lap++;
@@ -884,6 +908,10 @@ function tap(e) {
     if (!id) return;
     at = board().grid[id];
   }
+  if (!mode && waterTargets().includes(id)) {
+    chooseWater(id);
+    return;
+  }
   if (mode === "bob") {
     if (nearbyRewards(p.id).includes(id)) act(() => applyBob(id));
     return;
@@ -942,10 +970,15 @@ function destinationReward() {
 function endMove() {
   mode = "";
   p.state = "Buy";
+  if (pitDue()) {
+    if (g.stock.light || g.stock.dark) p.pending = "pit";
+    else log("Pitfall · no grey dice left");
+    return;
+  }
   const reward = destinationReward();
   if (reward) claim(reward);
 }
-const gainCaps = { four: 4, five: 5, eight: 8 };
+const gainCaps = { four: 4, five: 5, seven: 7, eight: 8, nine: 9, ten: 10 };
 function availableRewardDice() {
   return keys(g.stock).filter(
     (c) => cost(c) <= (gainCaps[p.pending] ?? Infinity),
@@ -985,9 +1018,33 @@ function edit(z, j) {
       note("Set face or mark as used") +
       row(
         [...new Set([...faces[d.c], "Blank"])]
-          .map((f) => action(f, a + ".f='" + f + "';" + a + ".used=false"))
+          .map((f) =>
+            action(
+              f,
+              "markPink(" +
+                a +
+                ",false);" +
+                a +
+                ".f='" +
+                f +
+                "';" +
+                a +
+                ".used=false",
+            ),
+          )
           .join("") +
-          action(d.used ? "Restore" : "Mark used", a + ".used=!" + a + ".used"),
+          action(
+            d.used ? "Restore" : "Mark used",
+            "markPink(" +
+              a +
+              ",!" +
+              a +
+              ".used);" +
+              a +
+              ".used=!" +
+              a +
+              ".used",
+          ),
       ) +
       (d.c != "start"
         ? row(
@@ -1247,6 +1304,13 @@ function controls() {
     );
   if (s == "Move")
     return (
+      (p.pinkLost
+        ? note(
+            "Pink power · " +
+              p.pinkLost +
+              (p.pinkLost === 1 ? " step deducted." : " steps deducted."),
+          )
+        : "") +
       movementOptions() +
       note(
         "Tap the track once per step. " +
@@ -1263,6 +1327,7 @@ function controls() {
         ) +
           btn(
             "End move" +
+              (pitDue() ? " · pitfall" : "") +
               (destinationReward()
                 ? " · " + rewardLabel(destinationReward())
                 : ""),
@@ -1275,6 +1340,7 @@ function controls() {
       )
     );
   if (s == "Buy") {
+    if (p.pending === "pit") return pitChoice();
     if (p.pending)
       return (
         "<h3>" +
@@ -1386,16 +1452,33 @@ file.onchange = async () => {
       x.v != 1 ||
       !tracksList[x.track] ||
       !x.ps ||
+      (x.fowlMapped &&
+        !x.finale &&
+        (![1, 3].includes(x.track) ||
+          !x.ps.every((q) =>
+            Object.hasOwn(
+              (x.track === 1 ? islandHopper : pitsPerils).grid,
+              q.id,
+            ),
+          ))) ||
       (x.finale &&
-        (x.track !== 4 ||
-          x.laps !== 1 ||
-          !x.stillMapped ||
-          !x.watersMapped ||
+        (x.laps !== 1 ||
+          !(
+            (x.track === 4 && x.stillMapped && x.watersMapped) ||
+            (x.track === 1 && x.fowlMapped && x.curveMapped)
+          ) ||
           !x.ps.every(
             (q) =>
               [1, 2].includes(q.leg) &&
               Object.hasOwn(
-                (q.leg === 1 ? stillWaters : testingWaters).grid,
+                (x.track === 1
+                  ? q.leg === 1
+                    ? islandHopper
+                    : aheadCurve
+                  : q.leg === 1
+                    ? stillWaters
+                    : testingWaters
+                ).grid,
                 q.id,
               ),
           ))) ||
@@ -1441,8 +1524,10 @@ function render() {
   else if (mode === "bob") mode = "";
   const planned =
     mode === "route" ? legalRoutes(p.id, p.step, stepsInWater()) : new Map();
-  const targets =
-    mode === "bob"
+  const wetTargets = mode ? [] : waterTargets();
+  const targets = wetTargets.length
+    ? wetTargets
+    : mode === "bob"
       ? nearbyRewards(p.id)
       : mode === "route"
         ? [...planned.keys()]
@@ -1540,7 +1625,9 @@ function render() {
           "%;top:" +
           board().grid[k][1] +
           '%">' +
-          (mode === "bob" ? j + 1 : planned.get(k).length) +
+          (mode === "bob" || wetTargets.length
+            ? j + 1
+            : planned.get(k).length) +
           "</div>",
       )
       .join("") +
@@ -1574,14 +1661,18 @@ function render() {
                 raceProgress(p) +
                 " overall."
               : "") +
-            (g.track === 0
-              ? " Start on the left. Finish at the bottom centre. Stop on a shortcut to use it."
-              : g.track === 4
-                ? " Start at the bottom left. Finish at the top right. Stop on a shortcut or jet pack to use it."
-                : g.track === 5
-                  ? " Stop on a shortcut or jet pack to use it."
-                  : " Leave Start to the right. Enter from the left to complete a lap.")
-          : [0, 4, 5].includes(g.track)
+            (g.track === 1
+              ? " Start at the bottom left. Finish at the top right. Stop on the stones to choose a shortcut."
+              : g.track === 3
+                ? " Start at the top left. Finish at the top right. Pitfalls only apply when you end movement."
+                : g.track === 0
+                  ? " Start on the left. Finish at the bottom centre. Stop on a shortcut to use it."
+                  : g.track === 4
+                    ? " Start at the bottom left. Finish at the top right. Stop on a shortcut or jet pack to use it."
+                    : g.track === 5
+                      ? " Stop on a shortcut or jet pack to use it."
+                      : " Leave Start to the right. Enter from the left to complete a lap.")
+          : [0, 1, 3, 4, 5].includes(g.track)
             ? "Legacy race · manual movement. Start a new race on this track for mapped movement."
             : "Free placement · judge legal steps on the scan. Use Table controls for specials.",
     ) +
@@ -1604,6 +1695,7 @@ function render() {
         )
         .join(""),
     ) +
+    pinkReminder() +
     ((!g.newGuides &&
       vals(g.set).some((n) => thirdSet.includes(n) || fourthSet.includes(n))) ||
     (!g.guidedFive && vals(g.set).some((n) => fifthSet.includes(n))) ||

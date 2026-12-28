@@ -2,6 +2,7 @@
 // them only on a fresh round, never part-way through an imported round.
 function newCard(n) {
   return (
+    (g.guidedFowl && fowlGuided(n)) ||
     (g.newGuides && (thirdSet.includes(n) || fourthSet.includes(n))) ||
     (g.guidedFive && fifthSet.includes(n)) ||
     (g.guidedSix && sixthSet.includes(n)) ||
@@ -31,6 +32,7 @@ function activateDie(d) {
   p.Active.push(d);
   if (g.stage === "Roll" && has(d, "The Cheese Stands Alone")) p.must = true;
   if (
+    fowlNow(d) ||
     has(d, "Dugout") ||
     (g.guidedSeven && (has(d, "Muggles") || has(d, "Pinch Eater"))) ||
     (g.guidedSix && (has(d, "Stogie") || has(d, "Fast Cat"))) ||
@@ -45,12 +47,14 @@ function rollBonus(dice, name) {
 }
 function startFree(name, n) {
   p.freeName = name;
+  p.freeGreys = false;
   p.free = Math.min(n, p.Draw.length + p.Discard.length);
   refill();
 }
 function chooseNow(j, take) {
   const d = p.Active[j];
-  if (!d?.now || p.free || (take && has(d, "Pinch Eater"))) return;
+  if (!d?.now || p.free || (take && (has(d, "Pinch Eater") || fowlNow(d))))
+    return;
   delete d.now;
   const n = g.set[d.c];
   if (take && n === "Stogie") rollBonus(takeGroup(stogieZones, stogieDie), n);
@@ -60,12 +64,13 @@ function chooseNow(j, take) {
 // Choose the whole group before revealing results. Draw must run out
 // before selecting the remaining dice from the previous discard pile.
 function freeRoll(j) {
-  if (!p.free || !p.Draw[j]) return;
+  if (!p.free || !p.Draw[j] || (p.freeGreys && !grey(p.Draw[j]))) return;
   (p.batch ??= []).push(p.Draw.splice(j, 1)[0]);
   p.free--;
   if (p.free) return refill();
   const dice = p.batch;
   delete p.batch;
+  p.freeGreys = false;
   rollBonus(dice, p.freeName || "Dugout");
 }
 function hasImmediate(q) {
@@ -91,10 +96,18 @@ function immediatePanel() {
       (p.batch?.length
         ? note("Selected · " + p.batch.map((d) => d.c).join(", "))
         : "") +
-      tray("Draw", (d, j) => "act(()=>freeRoll(" + j + "))")
+      (p.freeGreys
+        ? note("Grey dice only") +
+          row(
+            p.Draw.map((d, j) =>
+              grey(d) ? db(d, "Draw", j, "act(()=>freeRoll(" + j + "))") : "",
+            ).join(""),
+          )
+        : tray("Draw", (d, j) => "act(()=>freeRoll(" + j + "))"))
     );
   const now = p.Active.map((d, j) => {
     if (!d.now) return "";
+    if (fowlNow(d)) return fowlNowPanel(j);
     if (has(d, "Pinch Eater")) return pinchPanel(j);
     if (has(d, "Stogie")) return stogiePanel(j);
     const cube = has(d, "Cubeasaurus");
@@ -207,6 +220,7 @@ function extraRunChoices() {
     ? p.Active.filter((d) => has(d, "Mr Bats") && !d.used)
     : [];
   return (
+    (g.guidedFowl ? tradeChoices() : "") +
     sevenChoices() +
     p.Active.map((d, j) => {
       if (d.used) return "";
@@ -225,27 +239,34 @@ function individualRun() {
   return row(
     p.Active.map((d, j) =>
       !d.used && skill(d) && guidedFace(d)
-        ? has(d, "Dope Cat")
-          ? catChoices(j, d)
-          : g.guidedFive && has(d, "You Bet Jurrasican")
-            ? btn(
-                "You Bet Jurassican · choose steps",
-                "chooseJurassican(" + j + ")",
-              )
-            : action(
-                "Use " +
-                  cardTitle(g.set[d.c]) +
-                  ((has(d, "Bad Cheese") || has(d, "The Babe")) &&
-                  d.f === "Power"
-                    ? " · power"
-                    : ""),
-                "use(p.Active[" + j + "])",
-              )
+        ? g.guidedFowl && has(d, "Pigeoty-Wigeoty")
+          ? pigeonPanel(j, d)
+          : has(d, "Dope Cat")
+            ? catChoices(j, d)
+            : g.guidedFive && has(d, "You Bet Jurrasican")
+              ? btn(
+                  "You Bet Jurassican · choose steps",
+                  "chooseJurassican(" + j + ")",
+                )
+              : action(
+                  "Use " +
+                    cardTitle(g.set[d.c]) +
+                    ((has(d, "Bad Cheese") || has(d, "The Babe")) &&
+                    d.f === "Power"
+                      ? " · power"
+                      : ""),
+                  "use(p.Active[" + j + "])",
+                )
         : "",
     ).join(""),
   );
 }
 function pendingRun(d, index, dice = p.Active) {
+  if (g.guidedFowl && has(d, "Pigeoty-Wigeoty"))
+    return (
+      !d.used &&
+      (!d.pigeonMoney || (!d.pigeonCredit && dice.some((v) => v.c === "red")))
+    );
   if (has(d, "Dope Cat"))
     return (
       !d.used &&
@@ -258,6 +279,7 @@ function pendingRun(d, index, dice = p.Active) {
     !d.used &&
     skill(d) &&
     (guidedFace(d) ||
+      (g.guidedFowl && has(d, "Count Flapula")) ||
       (g.guidedFive && has(d, "Mr Bats")) ||
       ["Cat Tastrophy", "The Big Cheese", "Reliever Beaver"].includes(
         g.set[d.c],
@@ -283,7 +305,8 @@ function takeRun(d) {
 function mustReturn(d) {
   return (
     skill(d) &&
-    ((g.guidedSeven && has(d, "Muggles")) ||
+    ((g.guidedFowl && has(d, "Fluffy")) ||
+      (g.guidedSeven && has(d, "Muggles")) ||
       [
         "Dapper Doggie",
         "Wizard",
@@ -318,6 +341,18 @@ function cardTitle(n) {
   return (
     {
       "Chilly Mc Chillster": "Chilly McChillster",
+      "Mo Llama": "Mo’ Llama",
+      "Mine Mine": "MINE! MINE!",
+      "This Is ABeaver": "This Is a Beaver",
+      "Brenjamin The Pineapple": "Benjamin the Pineapple",
+      "Pi NOWple": "PiNOWple",
+      "Cat Now": "Cat Now!",
+      "Take That": "Take That!",
+      "One Two Munch": "One-Two-Munch",
+      "Shama Llama Ding Dong": "Shama-Llama-Ding-Dong",
+      "Birdy McBirdface": "The Honorable Birdy McBirdface",
+      "Feathers McDoo": "The Honorable Feathers McDoo",
+      "Pigeoty-Wigeoty": "The Honorable Pigeoty-Wigeoty",
       "Mr Dog": "Mr. Dog",
       "Mr Bats": "Mr. Bats",
       "Dr Livingstone": "Dr. Livingstone",

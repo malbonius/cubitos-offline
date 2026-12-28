@@ -14,7 +14,7 @@ function raceFour() {
 const grey = (d) => d.c === "light" || d.c === "dark";
 function dapper(d) {
   for (const other of p.Active.filter(grey)) {
-    if (other.f === "1 coin") p.coin++;
+    if (other.f === "1 coin") greyMoney();
     if (other.f === "1 step") p.step++;
   }
   lose("Active", p.Active.indexOf(d));

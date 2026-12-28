@@ -16,13 +16,17 @@ const rightMap = {
   specials: {},
 };
 const board = (q = p) =>
-  runnerTrack(q) === 0
-    ? aheadCurve
-    : runnerTrack(q) === 4
-      ? stillWaters
-      : runnerTrack(q) === 5
-        ? testingWaters
-        : rightMap;
+  runnerTrack(q) === 1
+    ? islandHopper
+    : runnerTrack(q) === 3
+      ? pitsPerils
+      : runnerTrack(q) === 0
+        ? aheadCurve
+        : runnerTrack(q) === 4
+          ? stillWaters
+          : runnerTrack(q) === 5
+            ? testingWaters
+            : rightMap;
 const stepsInWater = () => (p.instant ? 0 : Math.min(p.step, p.swim || 0));
 function grantSteps(n, swim = false) {
   const value = n * (p.jetStart ? 2 : 1);
@@ -69,8 +73,9 @@ function canPay(effect) {
     (effect.steps || 0) <= p.step
   );
 }
-function trigger() {
-  const effect = special();
+function trigger(index = 0) {
+  const opt = special();
+  const effect = Array.isArray(opt) ? opt[index] : opt;
   if (!canPay(effect)) return;
   mode = "";
   (p.effects ??= []).push(p.id);
@@ -110,7 +115,14 @@ function movementOptions() {
         )
       : "") +
     (effect
-      ? row(action(effect.label, "trigger()", "go", !canPay(effect)))
+      ? row(
+          [effect]
+            .flat()
+            .map((option, j) =>
+              action(option.label, "trigger(" + j + ")", "go", !canPay(option)),
+            )
+            .join(""),
+        )
       : "")
   );
 }

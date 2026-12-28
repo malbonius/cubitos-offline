@@ -52,7 +52,7 @@ function presetButton(label, fn, market, index, laps = 1, linked = false) {
     fn + ";lobby()",
     track === index &&
       plannedFinale === linked &&
-      !expanded &&
+      expanded === (market.length === 10) &&
       plannedLaps === laps &&
       market.every((n) => setup[col(n)] === n)
       ? "on"
@@ -69,22 +69,32 @@ function tourSetup() {
     )
   );
 }
+const secondTrack = (index) => (index === 1 ? 0 : 5);
+const courseName = (index) =>
+  index === 1 ? "Birdy Cup marathon" : "Grand Finale";
 function finaleSetup() {
   return (
-    '<div class="course-note"><b>Grand Finale · two tracks</b>' +
+    '<div class="course-note"><b>' +
+    courseName(track) +
+    " · two tracks</b>" +
     note(
-      "1 · Still Waters Run Deep → 2 · Testing the Waters. Spend one step between tracks. Choose any single track below to keep these cards on that track.",
+      "1 · " +
+        tracksList[track] +
+        " → 2 · " +
+        tracksList[secondTrack(track)] +
+        ". Spend one step between tracks. Choose any single track below to keep these cards on that track.",
     ) +
     "</div>"
   );
 }
 
 // g.track stays fixed for storage. Each runner advances independently.
-const runnerTrack = (q = p) => (g.finale && q.leg === 2 ? 5 : g.track);
-const atLink = (q = p) => g.finale && runnerTrack(q) === 4 && q.id === "F";
+const runnerTrack = (q = p) =>
+  g.finale && q.leg === 2 ? secondTrack(g.track) : g.track;
+const atLink = (q = p) => g.finale && q.leg === 1 && q.id === "F";
 function finaleProgress(q) {
-  const first = stillWaters.band("F");
-  const total = first + testingWaters.band("F");
+  const first = board({ leg: 1 }).band("F");
+  const total = first + board({ leg: 2 }).band("F");
   if (q.leg === 2 && q.id === "F" && q.lap) return total * q.lap;
   return total * q.lap + (q.leg === 2 ? first : 0) + q.line;
 }
@@ -103,14 +113,16 @@ function linkTracks() {
   if (finishedRace(p)) p.beyond++;
   p.hasMoved = true;
   enterLeg(2);
-  log("Spent 1 step · entered Testing the Waters");
+  log("Spent 1 step · entered " + tracksList[runnerTrack()]);
 }
 function linkControl() {
   if (!atLink()) return "";
   return (
     '<div class="course-note"><b>Finish of track 1</b>' +
     note(
-      "You can stop here or spend one step to reach Start on Testing the Waters.",
+      "You can stop here or spend one step to reach Start on " +
+        tracksList[secondTrack(g.track)] +
+        ".",
     ) +
     action("Enter track 2 · 1 step", "linkTracks()", "go", !canMove()) +
     "</div>"
@@ -118,7 +130,8 @@ function linkControl() {
 }
 function finaleStatus() {
   return (
-    "Grand Finale · Track " +
+    courseName(g.track) +
+    " · Track " +
     p.leg +
     " of 2 · " +
     raceProgress(p) +
@@ -126,7 +139,9 @@ function finaleStatus() {
     (atLink()
       ? "The next step takes you to the second track."
       : p.leg === 2
-        ? "Finish at the top left."
+        ? g.track === 1
+          ? "Finish at the bottom centre."
+          : "Finish at the top left."
         : "Head to the top right, then spend one step to change tracks.")
   );
 }
@@ -162,8 +177,10 @@ function runnerPins(index) {
 function overview() {
   if (!g.finale) return;
   popup(
-    "<h2>Grand Finale</h2>" +
-      [4, 5]
+    "<h2>" +
+      courseName(g.track) +
+      "</h2>" +
+      [g.track, secondTrack(g.track)]
         .map((index, k) => {
           const entries = g.ps
             .map((q, j) =>
