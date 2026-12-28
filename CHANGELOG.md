@@ -1,5 +1,16 @@
 # Release history
 
+## 0.11.0 — Tour de Cube
+
+- **Tour de Cube** adds Combotastic, Such Much Fans and Grand Finale. Setup highlights the preset that matches your cards, track and lap count. All ten printed base-game presets now have guided abilities.
+- **Grand Finale** links Still Waters Run Deep to Testing the Waters. Spend one step to change tracks or wait at the crossing for the next round. The map follows the selected runner. Tap **Both tracks** to see everyone at once.
+- **Combotastic** lets you take Captain Bark’s fan while keeping the brown die active for other abilities. You can take Dope Cat’s two bonuses separately. The game warns you before locking swords if you could lose the red die needed for Captain Bark.
+- **Mr. Soldier** awards the winner three credits and two steps. If you have more than one red die, choose which one to lose from any zone before moving.
+
+Schema 1 remains compatible. Only a race with the finale flag links the two tracks. Keep existing catalogue keys, artwork and die packs. Include tour.js in the page and offline cache.
+
+Verified 20 seeded races, all four mapped boards, crossing costs, catch-up draws, tie-breaks, mixed abilities, preset highlighting, offline reload, undo and save import. A local upgrade from 0.10.0 preserved an in-progress three-runner race. Live Pages and physical devices were outside these checks.
+
 ## 0.10.0 — Race 7 and two-lap racing
 
 - **Race 7** loads two laps of Nothing Goes Right. All seven Champion Tours presets now offer guided play for their 56 cards.

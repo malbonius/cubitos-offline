@@ -1,21 +1,21 @@
 # Cubitos Offline
 
-**v0.10.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.11.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.10.0
+## Current update · 0.11.0
 
-- **Race 7** loads two laps of Nothing Goes Right. All seven Champion Tours presets now offer guided play for their 56 cards.
-- **Lap selection** gives you a choice of one or two laps on any mapped base track. Runner tabs show the current lap. You can spend leftover steps after the first crossing. Only the final crossing can trigger the end of the race.
-- **Catch-up dice** include red lines passed on earlier laps. Pronto Bronto counts only lines left on the current lap and grants no steps in a tie-break round.
-- **New ability choices** cover Punk Fruit after a bust, Pinch Eater face selection, Muggles free rolls, Chilly McChillster’s two rolls, El Bandito comparisons, Cheese Boy’s separate options and Schmutz after rewards.
-- **Market prices** now match the scanned cards for Wizard (3), Muggles (3) and Pinch Eater (2). All 56 base prices have regression checks.
+- **Tour de Cube** adds Combotastic, Such Much Fans and Grand Finale. Setup highlights the preset that matches your cards, track and lap count. All ten printed base-game presets now have guided abilities.
+- **Grand Finale** links Still Waters Run Deep to Testing the Waters. Spend one step to change tracks or wait at the crossing for the next round. The map follows the selected runner. Tap **Both tracks** to see everyone at once.
+- **Combotastic** lets you take Captain Bark’s fan while keeping the brown die active for other abilities. You can take Dope Cat’s two bonuses separately. The game warns you before locking swords if you could lose the red die needed for Captain Bark.
+- **Mr. Soldier** awards the winner three credits and two steps. If you have more than one red die, choose which one to lose from any zone before moving.
 
-**Updating from 0.9.0** — Export your race and merge the complete repository, including the new `docs/race-seven.js`. After Pages deploys, choose **Check for updates**. Close all game tabs when prompted and reopen. Keep both existing private packs. No files need deleting. Existing saves remain one lap. New ability guidance starts next round. Corrected prices apply to future purchases immediately.
+**Updating from 0.10.0** — Export your race, then merge the complete repository, including the new `docs/tour.js`. Once Pages has deployed, choose **Check for updates**. When prompted, close all game tabs and reopen. Check the footer for **0.11.0**. Keep both existing private packs. No files need deleting. Existing races keep their original tracks and lap counts.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.10.0 | Added Race 7, two-lap racing and catch-up dice across laps. Completed guidance for all 56 base cards and corrected three prices. |
 | 0.9.0 | Added Race 6, chained free rolls, Rolling Stoned rescue odds, compulsory pushes and Crabby gifts. |
 | 0.8.0 | Added Race 5, Champion draws, Broken Cow borrowing and optional sword doubling. Corrected the order of colour bonuses and die returns. |
 | 0.7.0 | Added guided Races 3 and 4, grouped free rolls, temporary dice and shared sword comparisons. |
@@ -133,6 +133,20 @@ For example, Fox is two red lines into lap two. Turtle is seven lines into lap o
 | Pronto Bronto | Gain two steps for every complete group of three red lines left on this lap. Resolve each die before movement. Count manually on unmapped tracks. |
 
 **Combination to try** — After a bust, keep a Punk Fruit and use it to roll an orange die. If Pinch Eater hits, change a red miss to its power face before locking swords. Export before the roll to compare this with a different choice.
+
+## Tour de Cube
+
+| Preset | Course | Decision to try |
+| --- | --- | --- |
+| Combotastic | Testing the Waters | With red and white active, take Captain Bark’s fan. Use Dope Cat, Cheese Boy and You Bet Jurassican while brown is still active. Then take or decline the two credits and return Captain Bark. |
+| Such Much Fans | Ahead of the Curve | Compare taking money or credits with Mr. Bats. Use Wikiwiki Dinosaur before returning dice if you want to count their colours. |
+| Grand Finale | Still Waters Run Deep followed by Testing the Waters | Export at the first Finish and compare crossing immediately with waiting until the next round. |
+
+In **Grand Finale**, reach the top-right Finish on the first board. Choose **Enter track 2 · 1 step** to reach Start on the second board. Any unused steps are still available there. Finish at the top left of the second board. The shortest route over land without shortcuts takes 84 steps, including the crossing.
+
+**Both tracks** shows each runner on their own board. Close it and use the runner tabs to switch maps. You can change the market in setup and keep the two-board course. Choosing a single track keeps the cards and switches back to ordinary racing.
+
+Two interpretations apply to this course. Catch-up dice count red lines across both boards. For example, Fox has passed two lines on the second track and Turtle has passed eight on the first. Fox has passed twelve in total, so Turtle gets four extra dice. The crossing itself adds no red line. After the second Finish, extra steps continue from Start on the first board for tie-breaking. Finish the round before comparing the runners. If the leaders are still tied, everyone plays another round.
 
 ## Mapped movement
 

@@ -1,6 +1,6 @@
 # Cubitos Offline development handover
 
-**Current release 0.10.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
+**Current release 0.11.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
 
 Read this document, README.md, CHANGELOG.md and the current source before starting work. Update this document in the same commit as each release. Keep it as a concise description of current behaviour, decisions, limitations and the next work. Move obsolete details to CHANGELOG.md. If the source and notes differ, investigate before changing behaviour.
 
@@ -39,6 +39,8 @@ Use the owner's Cubitos base and Fowl Play rulebooks, the selected card text and
 | tests/six.js and tests/six_touch.py | Race 6 effects, rescue odds, timing, tied recipients, saved selections and touch tests |
 | docs/race-seven.js | Race 7, Pinch Eater, Chilly, Muggles, Punk Fruit, El Bandito, Cheese Boy, Pronto Bronto and Schmutz |
 | tests/seven.js and tests/seven_touch.py | Race 7 effects, two-lap movement, saved selections and touch tests |
+| docs/tour.js | Tour de Cube markets, preset highlighting, linked boards, independent runner pins, overview and Dope Cat |
+| tests/tour.js and tests/tour_touch.py | Mixed markets, transitions, split positions, cross-board draws, scoring and offline touch flows |
 | docs/timing.js | Shared Now choices, group rolls, comparison gates, Run effects and mandatory returns |
 | tests/abilities.js | Ability timing, choices, interactions, undo and legacy round checks |
 | tests/presets.js | Seeded two- and three-runner simulations and checks on dice totals |
@@ -63,7 +65,7 @@ Static classic scripts run without a build step. Keep paths relative and add eve
 
 ## Current coverage and open work
 
-All seven Champion Tours presets have guided effects. Other sets mix guided and manual resolution. Check game.js, timing.js and the individual race modules for coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Ahead of the Curve uses mapped movement for new games and eligible saves. Still Waters Run Deep completes the four base boards. The two expansion tracks still use free placement. Choose one or two laps on mapped base tracks. Manual tracks use one lap. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
+All seven Champion Tours and three Tour de Cube presets have guided effects. Other sets mix guided and manual resolution. Check game.js, timing.js and the individual race modules for coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Ahead of the Curve uses mapped movement for new games and eligible saves. Still Waters Run Deep completes the four base boards. The two expansion tracks still use free placement. Choose one or two laps on mapped base tracks. Manual tracks use one lap. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
 
 On Nothing Goes Right the route planner uses staggered coordinates. Keep the 132 mapped positions and 17 water cells distinct. Start and finish share S with directional entry and exit. Paired loss icons are interpreted as two optional losses. The flag plus loss grants a fan then offers a loss. Check those interpretations against physical play. Pending rewards and frozen sword totals are optional schema 1 fields. Bob counts water and stays on the current space.
  
@@ -115,7 +117,15 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 - Chilly grants two money and rolls all misses twice. p.chilly queues the second roll while the first roll’s Now effects resolve. This ordering follows the immediate timing rule. The second roll uses the current Roll Zone. Muggles uses grouped free selection and returns during Run even when the money is declined. Cheese Boy stores its two choices independently. Take brown-dependent steps before automatic losses.
 - El Bandito uses frozen totals for all runners, counting strictly lower opponents. Block movement until each eligible runner has decided. Track actual die losses with lostDie via lose(), excluding normal discard. Check Schmutz after all rewards and before buying. Its three credits per active ability are independent of taking its step.
 
-Suggested next work is the additional Tour de Cube presets, including the multi-track Grand Finale, followed by Fowl Play coverage. The expansion tracks still require free placement. Physical Android Brave, tablet and desktop Firefox checks remain outstanding.
+### Tour de Cube
+
+- Base rulebook page 8 supplies all three markets. Combotastic uses track 5, Such Much Fans uses 0 and Grand Finale links 4 to 5. Check presetButton against cards, board, plannedLaps and plannedFinale. applyPreset clears the link. Changing individual cards preserves it. chooseTrack leaves the linked course. Keep the existing catalogue keys.
+- Grand Finale uses optional schema 1 fields. With g.finale true, store g.track as 4, both mapped flags true and g.laps as 1. Track each runner with q.leg (1 or 2), q.id, q.pos, q.line and q.originLeg. Missing finale means ordinary racing. Use board(q) and runnerTrack(q) for movement, pins and artwork. Compare the board and cell when checking a destination. The same coordinates on two boards represent different spaces.
+- Pause at F on track 4. linkTracks spends exactly one regular or instant step to enter S on track 5. Reset local effects and lines. Retain unused movement and water allowance. Never force a transfer. The two dry routes cost 41 and 42 steps plus the crossing. Only F on track 5 completes a course. Finish the current round before scoring.
+- Interpret the general finish rule on page 12 as returning to the first board’s Start for overrun or a tied extra round. For catch-up, finaleProgress counts ten lines per completed board with no extra line for the crossing. Avoid counting an exact finish twice. Verify these interpretations against any future clarifications.
+- Captain Bark can advance the fan without fan-track credits, then remain active for brown bonuses. Store barkFan on the die. Take or decline two credits and return the die before movement. Warn before a red loss in comparison. Mr. Soldier uses requireRedLoss after awarding three credits and two steps. Dope Cat tracks catBrown and catGreen separately. The guided action takes only outstanding bonuses.
+
+Suggested next work is Fowl Play. Check the supplied expansion rulebook and private scans for its setup, dice, abilities and tracks before extending guided play. The expansion tracks still require free placement. Physical Android Brave, tablet and desktop Firefox checks remain outstanding.
 
 ## Release procedure
 
@@ -128,7 +138,7 @@ Suggested next work is the additional Tour de Cube presets, including the multi-
 
 ## Latest verification
 
-0.10.0 passed JavaScript syntax checks, the four board suites, ability tests, all 56 base prices and 14 seeded simulations in Chromium. Each simulation checks the stock of every colour, one start die and the return of temporary dice. These deterministic runs exercise the rules and do not measure balance.
+0.11.0 passed JavaScript syntax checks, the four board suites, ability tests, all 56 base prices and 20 seeded simulations in Chromium. Each simulation checks the stock of every colour, one start die and the return of temporary dice. These deterministic runs exercise the rules and do not measure balance.
 
 | Race | Two runners, rounds | Three runners, rounds |
 | --- | ---: | ---: |
@@ -139,5 +149,8 @@ Suggested next work is the additional Tour de Cube presets, including the multi-
 | 5 | 16 | 22 |
 | 6 | 16 | 18 |
 | 7 | 37 | 31 |
+| Combotastic | 35 | 28 |
+| Such Much Fans | 20 | 26 |
+| Grand Finale | 23 | 27 |
 
-Offline touch tests covered Races 5 to 7, including importing a partial Punk Fruit selection, Pinch Eater triggering Muggles, El Bandito, both crossings, a saved lap change and Schmutz. Width checks covered 320, 375, 820 and 1366 pixels. A local upgrade from 0.9.0 preserved an in-progress race. Live Pages and physical devices remain unverified.
+Offline touch tests covered Races 5 to 7 and all three Tour de Cube setups. Checks included a partial Punk Fruit selection, Captain Bark and Dope Cat, a saved crossing, undo, multiple maps, import with runners on separate boards and an exact finish. Width checks covered 320, 375, 820 and 1366 pixels. A local upgrade from 0.10.0 preserved an in-progress three-runner Race 7. Live Pages and physical devices remain unverified.
