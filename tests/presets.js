@@ -19,6 +19,9 @@
     throw Error("free rolls stuck");
   }
   function runDice() {
+    if (cowPairs(p) && g.stock.red) borrowCow("red", "Power");
+    for (const [j, d] of p.Active.entries())
+      if (has(d, "Mr Bats")) bats(j, p.fan >= 4);
     total();
     for (const [j, d] of p.Active.entries())
       if (has(d, "Fat Cat") && !d.used) {
@@ -26,7 +29,7 @@
         fatCat(j, g.stock.dark ? "dark" : g.stock.light ? "light" : "none");
       }
   }
-  for (const preset of [raceThree, raceFour])
+  for (const preset of [raceThree, raceFour, raceFive])
     for (const size of [2, 3]) {
       g = undefined;
       count = size;
@@ -70,8 +73,8 @@
         for (const j of order()) {
           select(j);
           if (p.general) generalReward(true);
-          if (p.returnRed)
-            returnGeneral(
+          if (p.returnRed && p.Active.some((d) => d.c === "red"))
+            returnRedDie(
               "Active",
               p.Active.findIndex((d) => d.c === "red"),
             );

@@ -1,3 +1,4 @@
+from five_touch import race_five_touch
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import sys,re
@@ -11,7 +12,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
  threading.Thread(target=server.serve_forever,daemon=True).start()
  b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
- c=b.new_context()
+ c=b.new_context(has_touch=True)
  def load():
   p=c.new_page();p.set_default_timeout(5000);p.on('pageerror',lambda e:print(e));p.goto('http://127.0.0.1:%d/cubitos/'%server.server_port);return p
  p=load()
@@ -37,7 +38,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  print(p.evaluate(Path('tests/curve.js').read_text()))
  print(p.evaluate(Path('tests/still.js').read_text()))
  print(p.evaluate(Path('tests/abilities.js').read_text()))
+ print(p.evaluate(Path('tests/five.js').read_text()))
  print(p.evaluate(Path('tests/presets.js').read_text()))
+ race_five_touch(p,tmp)
  # Exercise an actual export and import with a pending destination reward.
  p.evaluate("""() => {
    g=undefined; raceFour(); start(); beginMove();

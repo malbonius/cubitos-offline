@@ -316,7 +316,7 @@
   compare();
   generalReward(true);
   check(p.step === 4 && p.returnRed && g.swordTotals[0] === 2, "general steps");
-  returnGeneral("Active", 1);
+  returnRedDie("Active", 1);
   check(
     !p.returnRed && swords(p) === 1 && g.swordTotals[0] === 2,
     "general loss",
