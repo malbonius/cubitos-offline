@@ -1,24 +1,23 @@
 # Cubitos Offline
 
-**v0.14.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.15.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.14.0
+## Current update · 0.15.0
 
-**Do it NOW!** now guides all ten cards on Pits and Perils. Four new decisions complete the preset.
+**Whatevs completes the five Victory Tours.** All 86 cards now have guided controls in new races, including the two aqua cards found only in custom markets.
 
-- **Cat Now!** gives a credit or lets you turn a non-white miss to any face. The picker shows your die artwork. Choosing another Now symbol opens its ability.
-- **Intoxicated Cheese** counts your active colours and lets you move immediately. Use **Plan route** or tap one space at a time. Your ordinary steps remain available for Move.
-- **Much Munch** offers one credit and up to two free dice whenever a red die enters Active. Each pink power die costs one step at Move, even if you used it several times.
-- **Justice Flappy Pants** offers one free die each time you use a Now ability. Skipping an ability earns nothing. The three money during Run are separate.
+- **Benjamin the Pineapple** lets you set a grey miss when you roll the power face. Either green symbol can then join a push. Adding it commits you to pushing and preserves your bust risk.
+- **Vant to Roll Zee Dice?** lets you set a white or grey miss after a safe push. The game tracks each pink die separately and charges a used power only once at Move.
+- **Decision Pigeon** highlights destinations on the same side of the same red line. Tap a numbered space or its button. The move costs no steps and can land on water, rewards or pitfalls. The three money during Run are separate.
+- **Justice Poopin Peggy** requires you to take a grey die if available. **Tyrannical Justice Coo** offers two immediate steps each time you use a Now ability. Both have separate Run money.
 
-You can resolve simultaneous bonuses in your chosen order. Undo, offline reload and export preserve unfinished selections and movement. **Whatevs** is the remaining Victory Tours preset with manual cards.
-
-**Updating from 0.13.0** — Export your race, then merge the archive contents into the repository root, including `docs/do-it-now.js`. After Pages deploys, choose **Check for updates**. When prompted, close every game tab and reopen. Check for **0.14.0** in the footer. Older races gain the new prompts next round. Keep both existing private packs. No files need deleting.
+**Updating from 0.14.0** — Export your race, then merge the archive contents into the repository root, including `docs/whatevs.js` and `docs/justice.js`. After Pages deploys, choose **Check for updates**. When prompted, close every game tab and reopen. Check for **0.15.0** in the footer. The new prompts begin next round in older races. Keep both existing private packs. No files need deleting.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.14.0 | Completed Do it NOW! with Cat Now!, immediate routes, grouped free rolls and bonuses for using Now abilities. |
 | 0.13.0 | Completed Cult of the New with immediate rewards, protected repeats, Take That! transfers, draw token spending and Smart Pup losses. |
 | 0.12.0 | Added the five Victory Tours markets, two mapped Fowl Play tracks, pink power costs, guided Flying High and Birdy Cup, and a linked marathon. |
 | 0.11.0 | Added all three Tour de Cube presets, linked boards in Grand Finale and separate choices for Captain Bark, Dope Cat and Mr. Soldier. |
@@ -46,7 +45,7 @@ Pages serves everything in docs. Treat the published site as public. No scans ar
 
 Start with **Race 1** and **Nothing Goes Right**. Use **Fill & roll everyone** for automatic draws, or select each runner's dice separately. Switch tabs during rolling, then pass or resolve a bust for each runner. Use guided dice, lock swords for everyone and check the comparison before moving. Tap adjacent spaces and buy up to two different colours. **Help** explains the phase sequence.
 
-The catalogue contains 86 cards and six mapped tracks. Choose one or two laps on any single board. Linked courses have one crossing between boards. For a card marked **Manual**, use the face shown on the card, tap the die to make changes and use **Table controls** for other effects. Manual controls can override the rules.
+The catalogue contains 86 cards and six mapped tracks. Choose one or two laps on any single board. Linked courses have one crossing between boards. Tap a card to check its printed text. Some combinations in custom markets still need playtesting. Use **Table controls** to override a result when necessary. Older saves may show **Manual** until the next round.
 
 **Undo** restores the dice sequence. Export a save before branching to compare alternative decisions. A fresh game replaces your current race.
 
@@ -166,7 +165,7 @@ Choose a **Victory Tours** button to load the cards and track together. For a cu
 | Birdy Cup marathon | Island Hopper → Ahead of the Curve | Same cards, two boards |
 | Cult of the New | Pits and Perils | All ten cards guided |
 | Do it NOW! | Pits and Perils | All ten cards guided |
-| Whatevs | Pits and Perils | Mixed, including guided Fluffy and Crabby |
+| Whatevs | Pits and Perils | All ten cards guided |
 
 **Pits and Perils** starts at the top left and finishes at the top right in landscape view. Ending Move on a pitfall other than your starting space for that round adds one light or dark grey die to Discard. Passing through is safe. Choose before buying. The die uses no purchase slot. If neither tray has a die, the game records the shortage and continues.
 
@@ -199,6 +198,22 @@ Choose a **Victory Tours** button to load the cards and track together. For a cu
 - **Colour count.** Count yellow itself, both greys together and the start die separately. Even an active blank counts. Only colours already in Active when you use the ability count. Resolve this movement now. Ordinary destination rewards and pitfalls wait until the end of Move.
 - **Free rolls.** Choose the full group before seeing the results. Misses stay in Roll. During Chilly McChillster, resolve all the choices from the first roll before rolling the remaining misses again. Dice added after sword comparison leave the recorded result intact.
 - **Timing interpretations.** This version treats hits from the same roll as arriving together. Much Munch can therefore react to a red hit rolled alongside it. Justice Flappy Pants counts PiNOWple’s power and the copied Now ability as two uses if you resolve both. A newly activated Justice die only reacts to later uses.
+
+### Whatevs decisions
+
+**Try a different route** — On Pits and Perils, stop beside the third red line, on the side nearer the finish. If Decision Pigeon is active, export your race. Try flying to the pitfall and ending Move there. Reload, fly to the same space and use a step to leave it. Only the first route requires you to take a grey die.
+
+| Card | Timing and choices |
+| --- | --- |
+| Benjamin the Pineapple | Choose a grey miss and set a face, or skip the power. The start die is a separate colour. Adding Benjamin to a push sends it back to Roll. Another power result opens another choice. |
+| Vant to Roll Zee Dice? | The game counts pink symbols already active when you push. Initial rolls, free rolls, busts and pink symbols first rolled during that push earn no bonus. Skip a choice to keep the miss. A pink power you skip every time costs nothing. |
+| Decision Pigeon | This version allows one flight per active ability symbol during Move. The numbered destinations can include spaces that ordinary movement cannot reach. You can fly with zero steps left. Only the final destination counts for rewards and pitfalls. |
+| Broken Cow | Use Vant to set a white miss to its symbol. With a second symbol, you can borrow a die and choose its face. A borrowed Benjamin power can set a grey miss immediately. |
+
+### Custom aqua cards
+
+- **Justice Poopin Peggy** gives four money if used. Each active symbol also requires a light or dark grey die from the supply, if possible. It goes to Discard and uses no purchase slot. Skipping the money does not cancel the gain. A symbol discarded on a bust creates no obligation.
+- **Tyrannical Justice Coo** gives three money during Run. It also offers two immediate steps for each Now use while active. Declining a Now ability gives no steps. Choose **Plan route** or tap one space at a time. Rewards and pitfalls wait until the end of Move.
 
 ### Flying High decisions
 

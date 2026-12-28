@@ -1,5 +1,18 @@
 # Release history
 
+## 0.15.0 — Whatevs and the custom aqua cards
+
+**Whatevs completes the five Victory Tours.** All 86 cards now have guided controls in new races, including the two aqua cards found only in custom markets.
+
+- **Benjamin the Pineapple** lets you set a grey miss when you roll the power face. Either green symbol can then join a push. Adding it commits you to pushing and preserves your bust risk.
+- **Vant to Roll Zee Dice?** lets you set a white or grey miss after a safe push. The game tracks each pink die separately and charges a used power only once at Move.
+- **Decision Pigeon** highlights destinations on the same side of the same red line. Tap a numbered space or its button. The move costs no steps and can land on water, rewards or pitfalls. The three money during Run are separate.
+- **Justice Poopin Peggy** requires you to take a grey die if available. **Tyrannical Justice Coo** offers two immediate steps each time you use a Now ability. Both have separate Run money.
+
+**Updating from 0.14.0** — Export your race, then merge the archive contents into the repository root, including `docs/whatevs.js` and `docs/justice.js`. After Pages deploys, choose **Check for updates**. When prompted, close every game tab and reopen. Check for **0.15.0** in the footer. The new prompts begin next round in older races. Keep both existing private packs. No files need deleting.
+
+Verification covered 36 seeded races, all 15 lines on Pits and Perils, a local upgrade from 0.14.0, offline reloads, touch controls and a save exported with a flight pending. Race schema 1 and both private packs are unchanged.
+
 ## 0.14.0 — Do it NOW!
 
 **Do it NOW!** now guides all ten cards on Pits and Perils. Four new decisions complete the preset.
