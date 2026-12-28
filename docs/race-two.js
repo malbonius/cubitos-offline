@@ -17,7 +17,9 @@ function drawCount(q) {
   return q.Roll.filter((d) => d.c !== "start" && !freeColour(q, d)).length;
 }
 function freeColour(q, d) {
-  return q.punch && ["white", "green"].includes(d.c);
+  return (
+    (q.punch && ["white", "green"].includes(d.c)) || (q.greyFree && grey(d))
+  );
 }
 function pushProtection() {
   const d = p.Active.find((d) => has(d, "Pina Cubelada") && !d.used);
@@ -67,11 +69,9 @@ function useChoice(index, choice) {
       break;
     case "Captain Bark":
       if (choice === "fan" && active("white") && active("red")) {
-        const before = p.credit;
-        fan();
-        p.credit = before;
+        fan(false);
       }
-      if (choice !== "decline") p.credit += 2;
+      if (choice !== "decline") credits(2);
       lose("Active", index);
       break;
     default:
@@ -119,11 +119,20 @@ function chooseRun(index) {
 }
 function runChoices() {
   const choices = choiceDice();
-  return choices
-    ? note("Resolve these choices separately, in any order.") + row(choices)
-    : "";
+  return (
+    extraRunChoices() +
+    (choices
+      ? note("Resolve these choices separately, in any order.") + row(choices)
+      : "")
+  );
 }
 function checkMovement() {
+  const next = comparePending();
+  if (next != null) {
+    select(next);
+    render();
+    return;
+  }
   const outstanding = g.ps.findIndex((q) =>
     q.Active.some((d) => !d.used && has(d, "Captain Bark")),
   );
@@ -134,17 +143,7 @@ function checkMovement() {
     return;
   }
   const players = g.ps.flatMap((q, j) =>
-    q.Active.some(
-      (d) =>
-        !d.used &&
-        skill(d) &&
-        (guided(g.set[d.c]) ||
-          ["Cat Tastrophy", "The Big Cheese", "Reliever Beaver"].includes(
-            g.set[d.c],
-          )),
-    )
-      ? [names[j]]
-      : [],
+    q.Active.some(pendingRun) ? [names[j]] : [],
   );
   if (players.length)
     return popup(

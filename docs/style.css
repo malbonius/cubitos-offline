@@ -281,3 +281,11 @@ dialog .symbol {
   width: 62px;
   height: 62px;
 }
+.die.selected {
+  outline: 3px solid #ffda8b;
+  outline-offset: 1px;
+  transform: translateY(-2px);
+}
+.die.loan {
+  border: 2px dashed #ffda8b;
+}

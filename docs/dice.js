@@ -34,7 +34,11 @@ function icon(c, f) {
 }
 function dieButton(d, z, j, code) {
   const hidden = z === "Draw" || z === "Discard",
-    label = d.c + (hidden ? "" : " · " + d.f + (d.used ? " · used" : ""));
+    label =
+      d.c +
+      (d.picked ? " · selected" : "") +
+      (d.borrowed ? " · temporary" : "") +
+      (hidden ? "" : " · " + d.f + (d.used ? " · used" : ""));
   const symbol = hidden ? "" : icon(d.c, d.f);
   const ink = ["white", "light", "aqua", "yellow", "pink", "orange"].includes(
     d.c,
@@ -45,6 +49,8 @@ function dieButton(d, z, j, code) {
   return (
     '<button class="die ' +
     (symbol ? "pictured" : "") +
+    (d.picked ? " selected" : "") +
+    (d.borrowed ? " loan" : "") +
     (d.used && !hidden ? " spent" : "") +
     '" title="' +
     label +

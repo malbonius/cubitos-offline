@@ -78,7 +78,14 @@ const rnd = (n) => Math.floor(Math.random() * n),
   options = (a, v) =>
     a
       .map(
-        (n) => "<option " + (n === v ? "selected" : "") + ">" + n + "</option>",
+        (n) =>
+          '<option value="' +
+          n +
+          '" ' +
+          (n === v ? "selected" : "") +
+          ">" +
+          cardTitle(n) +
+          "</option>",
       )
       .join(""),
   row = (a) => "<div class=row>" + a + "</div>",
@@ -92,7 +99,7 @@ const rnd = (n) => Math.floor(Math.random() * n),
       sheet = pool(c).length == 7;
     return (
       '<div role=button tabindex=0 aria-label="' +
-      n +
+      cardTitle(n) +
       '" onclick="inspectCard(\'' +
       n +
       '\')" onkeydown="if(event.key===\'Enter\')this.click()" class=card style="background-image:url(' +
@@ -111,11 +118,15 @@ const rnd = (n) => Math.floor(Math.random() * n),
 function inspectCard(n) {
   popup(
     "<h2>" +
-      n +
+      cardTitle(n) +
       "</h2>" +
       card(n) +
       note(
-        initial.includes(n) || secondSet.includes(n) || guided(n)
+        initial.includes(n) ||
+          secondSet.includes(n) ||
+          ((!g || !$(".map") || g.newGuides) &&
+            (thirdSet.includes(n) || fourthSet.includes(n))) ||
+          guided(n)
           ? "Guided effect • check the printed conditions and handle any additional timing or terrain manually."
           : "Apply the printed effect using dice and table controls.",
       ),
@@ -125,21 +136,6 @@ function defaults() {
   setup = Object.fromEntries(initial.map((n) => [col(n), n]));
   expanded = false;
   track = 2;
-}
-function raceFour() {
-  const market = [
-    "Bahama Llama",
-    "Dapper Doggie",
-    "Pineapple Rocks",
-    "Batter Beaver",
-    "Wikiwiki Dinosaur",
-    "Jacques Couteau",
-    "Dope Cat",
-    "Stinky Cheese",
-  ];
-  setup = Object.fromEntries(market.map((n) => [col(n), n]));
-  expanded = false;
-  track = 4;
 }
 function diceRandom() {
   let x = (g.seed = (g.seed + 0x6d2b79f5) >>> 0);
@@ -184,7 +180,7 @@ const extra = {
   "The Cheese Stands Alone": () => (p.step += 3),
   "Dope Cat": () => (p.coin += 2 * active("brown") + 3 * active("green")),
   "Mr Dog": (d) => {
-    p.credit += 2;
+    credits(2);
     lose("Active", p.Active.indexOf(d));
   },
   "Dr Livingstone": (d) => {
@@ -198,9 +194,7 @@ const extra = {
   "Llama Rama": (d) => {
     p.coin += 3;
     if (d.f == "Power") {
-      let a = p.credit;
-      fan();
-      p.credit = a;
+      fan(false);
     }
   },
   "Shama Llama Ding Dong": () =>
@@ -232,7 +226,14 @@ function active(c) {
 function guided(n) {
   return (
     ["Rich Dog", "Smelly Cat", "Rollosaurus", "Bob"].includes(n) ||
-    Object.hasOwn(extra, n)
+    Object.hasOwn(extra, n) ||
+    (g?.newGuides &&
+      [
+        "Dapper Doggie",
+        "Stinky Cheese",
+        "Cubeasaurus",
+        "Ledercheesen",
+      ].includes(n))
   );
 }
 function guide() {
@@ -243,15 +244,19 @@ function guide() {
       ) +
       "<h3>2 · Resolve effects</h3>" +
       note(
-        "Tap an active die for its card and manual actions. Resolve Now effects immediately and Active effects when triggered. Use guided dice applies printed money, steps and credits plus supported Run skills. Use individual buttons for optional skills. For other effects adjust the table yourself. Manual changes can override the rules.",
+        "Tap an active die for its card and manual actions. Resolve Now effects immediately and Active effects when triggered. Choose Use guided dice to collect money, steps and credits and apply supported Run skills. Use individual buttons for optional skills. For other effects adjust the table yourself. Manual changes can override the rules.",
       ) +
       "<h3>3 · Compare</h3>" +
       note(
-        "Lock swords for every runner. Mr Soldier and Punch Guy apply automatically. Resolve other red cards manually before starting movement. Use the runner tabs to complete outstanding effects.",
+        "Lock swords for every runner. Mr Soldier and Punch Guy apply automatically. Resolve Jacques Couteau or Supah General when prompted. Other red cards need manual resolution. Use the runner tabs to complete outstanding effects.",
       ) +
       "<h3>4 · Move and buy</h3>" +
       note(
         "Tap one space per step. On unmapped tracks use Table controls to count red lines, apply rewards or place a runner after a shortcut. Use Enter finish for the final step. On Nothing Goes Right tap the shared start area from the left to finish. On Testing the Waters, finish in the top left. On Ahead of the Curve start on the left and finish at the bottom centre. On Still Waters Run Deep start at the bottom left and finish at the top right. Unspent steps continue from Start. Stop at a jet pack or shortcut and choose its button before continuing. Play continues to the end of the round. Equal leaders play another round.",
+      ) +
+      "<h3>Race 3 and 4 choices</h3>" +
+      note(
+        "Choose all the dice for a free roll before revealing the results. A dashed border marks a temporary Cubasaurus die. For Jacques Couteau, tap dice across any zones, then roll the selection. Resolve each eligible runner before starting movement.",
       ) +
       "<h3>Strategy tests</h3>" +
       note(
@@ -282,6 +287,7 @@ function lobby() {
         .join("") +
         btn("Race 1", "defaults();lobby()") +
         btn("Race 2", "raceTwo();lobby()") +
+        btn("Race 3", "raceThree();lobby()") +
         btn("Race 4", "raceFour();lobby()") +
         btn("Race 2 cards · Testing the Waters", "raceTwo(5);lobby()") +
         btn(
@@ -296,7 +302,7 @@ function lobby() {
         btn("Start race", "start()", "go"),
     ) +
     note(
-      "Choose a preset or mix cards and tracks. All four base tracks guide movement, rewards and red lines. Some Race 4 cards need manual play.",
+      "Choose a preset or mix cards and tracks. All four base tracks guide movement, rewards and red lines. Races 1 to 4 have guided abilities.",
     ) +
     "</section><div class=grid>" +
     tracksList
@@ -352,6 +358,8 @@ const starts = [
     d.f = faces[d.c][diceRandom()] || "Blank";
     delete d.used;
     delete d.now;
+    delete d.catMoney;
+    delete d.catMove;
     return d.f != "Blank";
   },
   fresh = () => ({
@@ -421,6 +429,7 @@ const log = (t) =>
     );
 function round() {
   g.round++;
+  g.newGuides = true;
   g.stage = "Roll";
   delete g.compare;
   delete g.swordTotals;
@@ -435,6 +444,15 @@ function round() {
       correctDraw: false,
       punch: !!q.punchNext,
       punchNext: false,
+      greyFree: !!q.greyNext,
+      greyNext: false,
+      earnedCredit: false,
+      beaverLeft: null,
+      wizard: 0,
+      leder: 0,
+      general: false,
+      returnRed: false,
+      jacques: 0,
       limit: 9 + q.hand + lead - q.line,
       coin: 0,
       step: 0,
@@ -499,41 +517,30 @@ function hit(d) {
     p.Roll.push(d);
     return false;
   }
-  p.Active.push(d);
-  if (has(d, "The Cheese Stands Alone")) p.must = true;
-  if (has(d, "Dugout")) d.now = true;
-  if (p.Active.length >= 3) p.risk = true;
+  activateDie(d);
   return true;
 }
 function toss(protectedPush = false) {
   p.must = false;
-  let push = p.state == "Push",
-    cheese = push
-      ? p.Active.filter((d) => has(d, "Reckless Cheese")).length
-      : 0,
-    unsafe = risk() && !protectedPush,
+  const push = p.state === "Push";
+  if (push) beforePush();
+  const unsafe = risk() && !protectedPush,
     dice = p.Roll.splice(0),
     hits = dice.map(hit).filter(Boolean).length;
   log((push ? "Push" : "Roll") + " · " + hits + " hits from " + dice.length);
   p.state = unsafe && !hits ? "Bust?" : "Push";
-  if (p.state == "Push") p.instant += cheese;
+  if (push && p.state === "Push") safePush();
 }
-function freeRoll(j) {
-  let d = p.Draw.splice(j, 1)[0];
-  hit(d);
-  p.free--;
-  if (p.free) refill();
-  log("Free roll · " + d.c + " " + d.f);
-}
-function fan() {
+function fan(withCredit = true) {
   p.fan = Math.min(13, p.fan + 1);
-  p.credit += [0, 0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 6][p.fan];
+  if (withCredit) credits([0, 0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 6][p.fan]);
   if ([3, 6, 8, 11].includes(p.fan)) p.hand++;
 }
 function discard() {
   p.Discard.push(...p.Active.splice(0));
 }
 function bust() {
+  delete p.pushEffects;
   discard();
   fan();
   p.bust = true;
@@ -571,7 +578,7 @@ function use(d) {
     f = d.f;
   d.used = true;
   if (f.endsWith("coin") || f.endsWith("coins")) p.coin += parseInt(f);
-  else if (f == "1 credit") p.credit++;
+  else if (f == "1 credit") credits(1);
   else if (f == "1 step") p.step++;
   else if (skill(d)) {
     if (extra[n]) extra[n](d);
@@ -581,7 +588,7 @@ function use(d) {
       lose("Active", p.Active.indexOf(d));
     } else if (n == "Rollosaurus") p.step += 4;
     else if (n == "Smelly Cat") p.step += 2;
-    else {
+    else if (!takeRun(d)) {
       d.used = false;
       return;
     }
@@ -589,7 +596,13 @@ function use(d) {
   log("Used " + d.c + " · " + f);
 }
 function total() {
-  for (let d of [...p.Active]) if (!skill(d) || guided(g.set[d.c])) use(d);
+  // Count colours and active dice before returning dice to their trays.
+  const dice = [...p.Active].sort(
+    (a, b) =>
+      Number(has(a, "Dapper Doggie") || has(a, "Cubeasaurus")) -
+      Number(has(b, "Dapper Doggie") || has(b, "Cubeasaurus")),
+  );
+  for (const d of dice) if (!skill(d) || guidedFace(d)) use(d);
 }
 function swords(q) {
   return (
@@ -639,10 +652,12 @@ function lock() {
     a.join(" / ") + " · " + (w < 0 ? "No majority" : names[w] + " has most");
   g.stage = "Compare";
   select(w < 0 ? g.first : w);
+  if (g.newGuides && g.set.red === "Jacques Couteau") compareJacques();
+  if (g.newGuides && w >= 0 && g.set.red === "Supah General") p.general = true;
   log(g.compare);
   if (w >= 0 && g.set.red === "Punch Guy") punchReward();
   if (w >= 0 && g.set.red == "Mr Soldier") {
-    p.credit += 3;
+    credits(3);
     p.step += 2;
     let k = p.Active.findIndex((d) => d.c == "red" && skill(d));
     if (k >= 0) lose("Active", k);
@@ -650,6 +665,8 @@ function lock() {
   }
 }
 function beginMove() {
+  if (g.stage === "Compare" && comparePending() != null) return;
+  if (g.newGuides) cleanupRun();
   g.stage = "Move & buy";
   g.ps.forEach((q) => (q.state = "Move"));
   select(g.first);
@@ -660,7 +677,7 @@ function pay(n) {
   p.credit -= n - a;
 }
 function gain(c, buy = false, z = "Discard") {
-  if (!g.stock[c]) return;
+  if (!g.stock[c] || (buy && beaverDue())) return;
   if (buy) {
     pay(cost(c));
     p.bought.push(c);
@@ -670,11 +687,13 @@ function gain(c, buy = false, z = "Discard") {
   log((buy ? "Bought " : "Gained ") + c);
 }
 function done() {
+  if (beaverDue()) return;
   discard();
   p.state = "Done";
   p.step = p.coin = 0;
   let j = order().find((j) => g.ps[j].state != "Done");
   if (j != null) return select(j);
+  if (g.newGuides) returnBorrowed();
   let score = g.ps.map((q) => (q.lap ? 10000 * q.lap + q.beyond : 0)),
     best = Math.max(...score);
   if (best && score.filter((x) => x == best).length == 1) {
@@ -801,7 +820,7 @@ function claim(v) {
   }
   log("Reward · " + v);
   if (typeof v == "number") {
-    p.credit += v;
+    credits(v);
     if (p.rewards?.length) resolveChoice();
   } else if (v == "fan") {
     fan();
@@ -903,7 +922,7 @@ function toolsPanel() {
             " · " +
             p[k] +
             "</span>" +
-            action("+", "p." + k + "++") +
+            action("+", k === "credit" ? "credits(1)" : "p." + k + "++") +
             "</div>",
         )
         .join("") +
@@ -931,15 +950,15 @@ function toolsPanel() {
   );
 }
 function controls() {
-  let s = p.state,
-    draw = s == "Draw",
-    a = "",
-    pending = p.Active.filter((d) => d.now);
+  const s = p.state,
+    draw = s === "Draw";
   if (g.stage == "Finished")
     return (
       "<h2>" + names[g.turn] + " wins</h2>" + note("The round is complete.")
     );
-  if (g.stage == "Compare")
+  if (g.stage === "Compare") {
+    const pending = comparePanel();
+    if (pending) return "<h3>" + g.compare + "</h3>" + pending;
     return (
       "<h3>" +
       g.compare +
@@ -948,12 +967,14 @@ function controls() {
       note(
         "Check remaining Run effects for all runners before moving. Use the runner tabs and table controls.",
       ) +
-      (p.Active.some((d) => !d.used && skill(d) && guided(g.set[d.c]))
+      (p.Active.some((d) => !d.used && (!skill(d) || guidedFace(d)))
         ? btn("Use remaining guided dice", "act(total)")
         : "") +
       runChoices() +
+      individualRun() +
       btn("Start movement", "checkMovement()", "go")
     );
+  }
   if (draw) {
     const surplus = drawCount(p) - p.limit;
     if (surplus > 0 && mapped() && p.correctDraw)
@@ -972,6 +993,9 @@ function controls() {
       );
     let n = need();
     return (
+      (p.greyFree
+        ? note("Stinky Cheese · light and dark grey dice are free this draw.")
+        : "") +
       (p.punch
         ? note(
             "Punch Guy · white and green dice do not count towards this draw.",
@@ -1014,26 +1038,8 @@ function controls() {
             " steps left.",
         ) + action("Forfeit steps", "p.instant=0")
       );
-    if (p.free && p.Draw.length)
-      return (
-        "<h3>Dugout · choose " +
-        p.free +
-        " more</h3>" +
-        tray("Draw", (d, j) => "act(()=>freeRoll(" + j + "))")
-      );
-    if (pending.length)
-      return (
-        "<h3>Dugout · " +
-        pending.length +
-        " pending</h3>" +
-        row(
-          action(
-            "Free rolls",
-            "p.Active.find(d=>d.now).now=false;refill();p.free=Math.min(3,p.Draw.length+p.Discard.length)",
-            "go",
-          ) + action("Skip", "p.Active.find(d=>d.now).now=false"),
-        )
-      );
+    const immediate = immediatePanel();
+    if (immediate) return immediate;
     let green = p.Active.findIndex(
         (d) => has(d, "Rock On") || has(d, "Up To11"),
       ),
@@ -1046,6 +1052,7 @@ function controls() {
       ) +
       row(
         btn("Push", "act(toss)", "go", !p.Roll.length) +
+          (g.newGuides ? pineappleChoices() : "") +
           (p.Roll.length &&
           p.Active.some((d) => has(d, "Pina Cubelada") && !d.used)
             ? btn("Protected push", "act(pushProtection)")
@@ -1065,7 +1072,12 @@ function controls() {
       note("All misses. Resolve any protection first.") +
       row(
         btn("Bust · gain fan", "act(bust)", "go") +
-          action("Prevented by ability", "p.state='Push'"),
+          (g.newGuides && p.Active.some((d) => has(d, "Keep On Rollin"))
+            ? action("Keep On Rollin · lose green", "keepRolling()")
+            : action(
+                "Prevented by ability · manual",
+                "p.state='Push';safePush()",
+              )),
       )
     );
   if (s == "Cull")
@@ -1095,13 +1107,7 @@ function controls() {
         btn("Use guided dice", "act(total)", "go") +
           btn("Lock swords · " + swords(p), "confirmLock()"),
       ) +
-      row(
-        p.Active.map((d, j) =>
-          !d.used && skill(d) && guided(g.set[d.c])
-            ? action("Use " + g.set[d.c], "use(p.Active[" + j + "])")
-            : "",
-        ).join(""),
-      )
+      individualRun()
     );
   if (s == "Move")
     return (
@@ -1190,6 +1196,7 @@ function controls() {
         )
       );
     }
+    if (beaverDue()) return beaverPanel();
     return (
       note(
         "Buy up to two different colours below. Money is spent first. Credits carry over.",
@@ -1447,6 +1454,16 @@ function render() {
         )
         .join(""),
     ) +
+    (!g.newGuides &&
+    vals(g.set).some((n) => thirdSet.includes(n) || fourthSet.includes(n))
+      ? note(
+          "Earlier save · finish this round with the previous card controls. The new guidance starts next round.",
+        )
+      : "") +
+    (all(p).some((d) => d.borrowed)
+      ? note("Dashed border · Cubasaurus die. Return it at round end.")
+      : "") +
+    mandatoryNote() +
     controls() +
     "</section><section>" +
     ["Active", "Roll"]
@@ -1478,7 +1495,7 @@ function render() {
           "<div>" +
           card(g.set[c]) +
           row(
-            (s == "Buy" && !p.pending && !(mapped() && p.bonus)
+            (s == "Buy" && !p.pending && !beaverDue() && !(mapped() && p.bonus)
               ? action(
                   "Buy " + cost(c),
                   "gain('" + c + "',true)",
@@ -1496,6 +1513,7 @@ function render() {
               " left · " +
               (initial.includes(g.set[c]) ||
               secondSet.includes(g.set[c]) ||
+              newCard(g.set[c]) ||
               guided(g.set[c])
                 ? "Guided"
                 : "Manual") +
@@ -1545,6 +1563,25 @@ function confirmLock() {
       );
   }
 
+  if (
+    g.newGuides &&
+    g.set.red === "Supah General" &&
+    swords(p) > 0 &&
+    p.Active.some((d) => has(d, "Llama Rama") && d.f === "Power" && !d.used)
+  )
+    return popup(
+      "<h2>Llama-Rama</h2>" +
+        note(
+          "The fan can increase your Supah General movement. Take the power bonus before comparison?",
+        ) +
+        row(
+          action(
+            "Use power and lock",
+            "for(const d of p.Active)if(has(d,'Llama Rama')&&d.f==='Power')use(d);lock()",
+            "go",
+          ) + action("Lock anyway", "lock()"),
+        ),
+    );
   const dogs = p.Active.filter((d) => has(d, "Rich Dog") && !d.used).length;
   if (!dogs) return act(lock);
   popup(
