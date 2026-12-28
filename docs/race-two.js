@@ -66,8 +66,23 @@ function useChoice(index, choice) {
       lose("Roll", choice);
       break;
     case "Captain Bark":
-      if (choice === "fan" && active("white") && active("red")) {
+      if (
+        choice === "fanOnly" &&
+        (d.barkFan || !active("white") || !active("red"))
+      )
+        return;
+      if (
+        ["fan", "fanOnly"].includes(choice) &&
+        !d.barkFan &&
+        active("white") &&
+        active("red")
+      ) {
         fan(false);
+        d.barkFan = true;
+        if (choice === "fanOnly") {
+          log("Captain Bark · fan");
+          return;
+        }
       }
       if (choice !== "decline") credits(2);
       lose("Active", index);
@@ -93,10 +108,11 @@ function chooseRun(index) {
       break;
     case "Captain Bark":
       choices =
-        (active("white") && active("red")
-          ? option("Gain fan and 2 credits", "fan")
+        (!p.Active[index].barkFan && active("white") && active("red")
+          ? option("Gain fan now · keep brown active", "fanOnly") +
+            option("Gain fan and 2 credits", "fan")
           : "") +
-        option("2 credits only", "credits") +
+        option("2 credits · return brown", "credits") +
         option("Lose die without credits", "decline");
       break;
     case "Cat Tastrophy":

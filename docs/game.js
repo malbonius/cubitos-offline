@@ -141,6 +141,7 @@ function applyPreset(market, boardIndex, laps = 1) {
   expanded = false;
   track = boardIndex;
   plannedLaps = laps;
+  plannedFinale = false;
 }
 function defaults() {
   applyPreset(initial, 2);
@@ -185,7 +186,7 @@ const extra = {
     if (d.f == "Power") p.hand++;
   },
   "The Cheese Stands Alone": () => (p.step += 3),
-  "Dope Cat": () => (p.coin += 2 * active("brown") + 3 * active("green")),
+  "Dope Cat": (d) => (p.coin += catValue(d)),
   "Mr Dog": (d) => {
     credits(2);
     lose("Active", p.Active.indexOf(d));
@@ -258,7 +259,7 @@ function guide() {
       ) +
       "<h3>3 · Compare</h3>" +
       note(
-        "Lock swords for every runner. Mr Soldier and Punch Guy apply automatically. Resolve Jacques Couteau, Champion, Crabby, El Bandito or Supah General when prompted. Other red cards need manual resolution. Use the runner tabs to complete outstanding effects.",
+        "Lock swords for every runner. Punch Guy applies automatically. With Mr. Soldier, choose which red die to return if you have more than one. Resolve Jacques Couteau, Champion, Crabby, El Bandito or Supah General when prompted. Other red cards need manual resolution. Use the runner tabs to complete outstanding effects.",
       ) +
       "<h3>4 · Move and buy</h3>" +
       note(
@@ -283,6 +284,13 @@ function guide() {
       note(
         "After a bust, Punk Fruit can keep active green and grey dice. Roll different colours during Run. Set a miss with Pinch Eater or roll misses twice with Chilly. Resolve immediate effects before continuing. Use Cheese Boy before giving up brown dice. If you lost a die, check Schmutz after rewards.",
       ) +
+      "<h3>Tour de Cube</h3>" +
+      note(
+        "Combotastic rewards using brown-dependent abilities before losing Captain Bark. In Such Much Fans, use Wikiwiki Dinosaur before returning dice if you want to count their colours.",
+      ) +
+      note(
+        "Grand Finale starts on Still Waters Run Deep. Stop at Finish, then spend one step to enter Testing the Waters. You may wait until next round. Tap Both tracks to see all runners together. Only the second Finish ends the race. Extra movement starts again on track one.",
+      ) +
       "<h3>Strategy tests</h3>" +
       note(
         "Undo restores dice randomness too. Export before a decision and reload through Setup to try another strategy. Use the same browser and file for autosave. The start die assumes one credit face, one two-money face, one step and three blanks.",
@@ -299,7 +307,7 @@ function lobby() {
         btn("Help", "guide()") +
         btn("Load save", "file.click()"),
     ) +
-    "</header><section><div class=tag>Local play · One controller</div><h2>Choose your race</h2>" +
+    '</header><section class="presets"><div class=tag>Local play · One controller</div><h2>Choose your race</h2>' +
     row(
       [2, 3]
         .map((n) =>
@@ -309,59 +317,76 @@ function lobby() {
             count == n ? "on" : "",
           ),
         )
-        .join("") +
-        btn("Race 1", "defaults();lobby()") +
-        btn("Race 2", "raceTwo();lobby()") +
-        btn("Race 3", "raceThree();lobby()") +
-        btn("Race 4", "raceFour();lobby()") +
-        btn("Race 5", "raceFive();lobby()") +
-        btn("Race 6", "raceSix();lobby()") +
-        btn("Race 7", "raceSeven();lobby()") +
-        btn("Race 2 cards · Testing the Waters", "raceTwo(5);lobby()") +
-        btn(
-          "Shuffle cards",
-          "for(let c in setup)setup[c]=pool(c)[rnd(pool(c).length)];lobby()",
-        ) +
+        .join("") + btn("Start race", "start()", "go"),
+    ) +
+    '<div class="tag">Champion Tours</div>' +
+    row(
+      presetButton("Race 1", "defaults()", initial, 2) +
+        presetButton("Race 2", "raceTwo()", secondSet, 0) +
+        presetButton("Race 3", "raceThree()", thirdSet, 5) +
+        presetButton("Race 4", "raceFour()", fourthSet, 4) +
+        presetButton("Race 5", "raceFive()", fifthSet, 0) +
+        presetButton("Race 6", "raceSix()", sixthSet, 5) +
+        presetButton("Race 7", "raceSeven()", seventhSet, 2, 2) +
+        presetButton(
+          "Race 2 cards · Testing the Waters",
+          "raceTwo(5)",
+          secondSet,
+          5,
+        ),
+    ) +
+    tourSetup() +
+    '<div class="tag">Customise</div>' +
+    row(
+      btn(
+        "Shuffle cards",
+        "for(let c in setup)setup[c]=pool(c)[rnd(pool(c).length)];lobby()",
+      ) +
         btn(
           "Fowl Play " + (expanded ? "on" : "off"),
           "toggleExp()",
           expanded ? "on" : "",
-        ) +
-        btn("Start race", "start()", "go"),
+        ),
     ) +
     note(
-      "Choose a preset or mix cards and tracks. All four base tracks guide movement, rewards and red lines. All seven Champion Tours races have guided abilities.",
+      "All ten presets have guided abilities. Choose a track below to change the course, or change individual cards in the market.",
     ) +
-    ([0, 2, 4, 5].includes(track)
-      ? row(
-          "<b>" +
-            tracksList[track] +
-            "</b>" +
-            [1, 2]
-              .map((n) =>
-                btn(
-                  n === 1 ? "1 lap" : "2 laps",
-                  "plannedLaps=" + n + ";lobby()",
-                  n === plannedLaps ? "on" : "",
-                ),
-              )
-              .join(""),
-        )
-      : note("Manual track · one lap")) +
+    (plannedFinale
+      ? finaleSetup()
+      : [0, 2, 4, 5].includes(track)
+        ? row(
+            "<b>" +
+              tracksList[track] +
+              "</b>" +
+              [1, 2]
+                .map((n) =>
+                  btn(
+                    n === 1 ? "1 lap" : "2 laps",
+                    "plannedLaps=" + n + ";lobby()",
+                    n === plannedLaps ? "on" : "",
+                  ),
+                )
+                .join(""),
+          )
+        : note("Manual track · one lap")) +
     "</section><div class=grid>" +
     tracksList
       .map(
         (t, j) =>
           '<button class="' +
-          (track == j ? "on" : "") +
-          '" onclick="track=' +
+          (track === j || (plannedFinale && j === 5) ? "on" : "") +
+          '" onclick="chooseTrack(' +
           j +
-          ';lobby()"><img src="' +
+          ')"><img src="' +
           tracks[t] +
           '">' +
           t +
           "<br><small>" +
-          ([0, 2, 4, 5].includes(j) ? "Mapped" : "Manual") +
+          (plannedFinale && [4, 5].includes(j)
+            ? "Track " + (j - 3) + " of 2"
+            : [0, 2, 4, 5].includes(j)
+              ? "Mapped"
+              : "Manual") +
           "</small>" +
           "</button>",
       )
@@ -400,6 +425,9 @@ const starts = [
   die = (c) => ({ c, f: "Blank" }),
   roll = (d) => {
     d.f = faces[d.c][diceRandom()] || "Blank";
+    delete d.catBrown;
+    delete d.catGreen;
+    delete d.barkFan;
     delete d.schmutzPaid;
     delete d.cheeseSteps;
     delete d.cheeseLoss;
@@ -415,6 +443,7 @@ const starts = [
     Roll: [],
     Active: [],
     Discard: [],
+    ...(plannedFinale ? { leg: 1 } : {}),
     pos: starts[track],
     id: "S",
     line: 0,
@@ -432,7 +461,8 @@ function start() {
     v: 1,
     lineVersion: 2,
     laps: [0, 2, 4, 5].includes(track) ? plannedLaps : 1,
-    watersMapped: track === 5,
+    finale: plannedFinale,
+    watersMapped: track === 5 || plannedFinale,
     curveMapped: track === 0,
     stillMapped: track === 4,
     seed: rnd(4294967296),
@@ -520,6 +550,7 @@ function round() {
       hasMoved: false,
       bought: [],
       origin: q.id,
+      ...(g.finale ? { originLeg: q.leg } : {}),
       bust: false,
       bonus: 0,
       delta: 0,
@@ -724,9 +755,8 @@ function lock() {
   if (w >= 0 && g.set.red == "Mr Soldier") {
     credits(3);
     p.step += 2;
-    let k = p.Active.findIndex((d) => d.c == "red" && skill(d));
-    if (k >= 0) lose("Active", k);
-    g.compare += " · +3 credits, +2 steps, lost red";
+    requireRedLoss();
+    g.compare += " · +3 credits, +2 steps";
   }
 }
 function beginMove() {
@@ -782,12 +812,21 @@ function keepsFinishMarker() {
   return mapped() && (g.track === 0 || g.track === 4);
 }
 function resumeAtStart(q) {
-  if (!keepsFinishMarker() || q.id !== "F" || !q.lap) return;
+  if (!keepsFinishMarker() || q.id !== "F" || !q.lap || atLink(q)) return;
+  if (g.finale) q.leg = 1;
   q.pos = starts[g.track];
   q.id = "S";
   q.line = 0;
 }
 function finish() {
+  if (g.finale && p.leg === 1) {
+    if (atLink()) return;
+    p.id = "F";
+    p.pos = stillWaters.grid.F;
+    p.line = stillWaters.band("F");
+    log("Reached the end of Still Waters Run Deep");
+    return;
+  }
   p.lap++;
   p.beyond = 0;
   p.pos = starts[g.track];
@@ -798,6 +837,7 @@ function finish() {
     p.pos = board().grid.F;
     p.line = board().band("F");
   }
+  if (g.finale && p.id === "S") enterLeg(1);
   log(
     finishedRace(p) ? "Crossed finish" : "Lap complete · continue from Start",
   );
@@ -894,11 +934,16 @@ function claim(v) {
     if (p.rewards?.length) resolveChoice();
   } else p.pending = v;
 }
+function destinationReward() {
+  if (!mapped() || (p.id === p.origin && (!g.finale || p.leg === p.originLeg)))
+    return;
+  return board().reward[p.id];
+}
 function endMove() {
   mode = "";
   p.state = "Buy";
-  if (mapped() && p.id != p.origin && board().reward[p.id])
-    claim(board().reward[p.id]);
+  const reward = destinationReward();
+  if (reward) claim(reward);
 }
 const gainCaps = { four: 4, five: 5, eight: 8 };
 function availableRewardDice() {
@@ -977,7 +1022,7 @@ function toolsPanel() {
         limit: "Draw this round",
         hand: "Hands",
         fan: "Fan position only",
-        lap: "Completed laps",
+        lap: g.finale ? "Completed courses" : "Completed laps",
         beyond: "Beyond start",
       })
         .map(
@@ -996,7 +1041,18 @@ function toolsPanel() {
       row(
         action("Gain fan & rewards", "fan()") +
           btn("Place runner", "mode='place';dlg.close();render()") +
-          action("Cross finish", "finish()") +
+          (g.finale
+            ? action(
+                p.leg === 1
+                  ? "Place at track 2 Start"
+                  : "Place at track 1 Start",
+                p.leg === 1 ? "enterLeg(2)" : "enterLeg(1)",
+              )
+            : "") +
+          action(
+            g.finale && p.leg === 1 ? "Place at crossing" : "Cross finish",
+            "finish()",
+          ) +
           action("Refill draw", "refill()"),
       ) +
       "<h3>Gain a die</h3><select id=dest>" +
@@ -1097,11 +1153,13 @@ function controls() {
   if (s == "Push") {
     if (p.instant)
       return (
+        linkControl() +
         note(
           "Reckless Cheese or immediate effect · tap the track now. " +
             p.instant +
             " steps left.",
-        ) + action("Forfeit steps", "p.instant=0")
+        ) +
+        action("Forfeit steps", "p.instant=0")
       );
     const immediate = immediatePanel();
     if (immediate) return immediate;
@@ -1205,8 +1263,8 @@ function controls() {
         ) +
           btn(
             "End move" +
-              (mapped() && p.id !== p.origin && board().reward[p.id]
-                ? " · " + rewardLabel(board().reward[p.id])
+              (destinationReward()
+                ? " · " + rewardLabel(destinationReward())
                 : ""),
             "act(endMove)",
             "go",
@@ -1328,6 +1386,19 @@ file.onchange = async () => {
       x.v != 1 ||
       !tracksList[x.track] ||
       !x.ps ||
+      (x.finale &&
+        (x.track !== 4 ||
+          x.laps !== 1 ||
+          !x.stillMapped ||
+          !x.watersMapped ||
+          !x.ps.every(
+            (q) =>
+              [1, 2].includes(q.leg) &&
+              Object.hasOwn(
+                (q.leg === 1 ? stillWaters : testingWaters).grid,
+                q.id,
+              ),
+          ))) ||
       !vals(x.set).every((n) => Object.hasOwn(cards, n)) ||
       /[<>&"']/.test(
         JSON.stringify(fields, (k, v) =>
@@ -1380,12 +1451,17 @@ function render() {
   if (p.state == "Draw" && !p.champion && need()) refill();
   if (p.Active.length >= 3 && g.stage == "Roll") p.risk = true;
   save();
-  let t = tracksList[g.track],
+  let t = tracksList[runnerTrack()],
     s = p.state,
     sc = $(".scroll"),
     x = sc?.scrollLeft || 0,
     y = sc?.scrollTop || 0,
     open = $("#zones")?.open;
+  if (g.finale && sc?.dataset.track !== String(runnerTrack())) {
+    zoom = 1;
+    x = 0;
+    y = 0;
+  }
   main.innerHTML =
     "<header><strong>CUBITOS <small> / " +
     g.round +
@@ -1428,8 +1504,9 @@ function render() {
         "</b>" +
         btn("−", "zoom=Math.max(1,zoom-1);render()") +
         btn("+", "zoom=Math.min(4,zoom+1);render()") +
+        (g.finale ? btn("Both tracks", "overview()") : "") +
         btn("Table controls", "toolsPanel()") +
-        (mapped() && s === "Move" && p.step > 1 && !mode
+        (mapped() && !atLink() && s === "Move" && p.step > 1 && !mode
           ? btn(
               "Plan route · " + p.step + " steps",
               "mode='route';render()",
@@ -1448,7 +1525,9 @@ function render() {
             (mode === "bob" ? "" : btn("Cancel", "mode='';render()")),
         )
       : "") +
-    '<div class=scroll><div class=map onclick="tap(event)" style="width:' +
+    '<div class=scroll data-track="' +
+    runnerTrack() +
+    '"><div class=map onclick="tap(event)" style="width:' +
     zoom * 100 +
     '%"><img draggable=false src="' +
     tracks[t] +
@@ -1477,32 +1556,13 @@ function render() {
           )
           .join("")
       : "") +
-    g.ps
-      .map((q, j) => {
-        const sharing = g.ps.filter((other) => other.id === q.id);
-        const offset = sharing.indexOf(q) - (sharing.length - 1) / 2;
-        const vertical = g.track === 0 && ["S", "F"].includes(q.id);
-        const x = q.pos[0] + (vertical ? 0 : offset * 3.2);
-        const y = q.pos[1] + (vertical ? offset * 10 : 0);
-        return (
-          '<div class="pin runner" style="background:' +
-          paint[j] +
-          ";left:" +
-          x +
-          "%;top:" +
-          y +
-          "%;z-index:" +
-          (i == j ? 4 : 1) +
-          '">' +
-          (j + 1) +
-          "</div>"
-        );
-      })
-      .join("") +
+    runnerPins(runnerTrack()) +
     "</div></div>" +
     note(
-      mapped()
-        ? "White dots show legal steps." +
+      g.finale
+        ? finaleStatus()
+        : mapped()
+          ? "White dots show legal steps." +
             (raceLaps() > 1 && !finishedRace(p)
               ? " Lap " +
                 (p.lap + 1) +
@@ -1521,9 +1581,9 @@ function render() {
                 : g.track === 5
                   ? " Stop on a shortcut or jet pack to use it."
                   : " Leave Start to the right. Enter from the left to complete a lap.")
-        : [0, 4, 5].includes(g.track)
-          ? "Legacy race · manual movement. Start a new race on this track for mapped movement."
-          : "Free placement · judge legal steps on the scan. Use Table controls for specials.",
+          : [0, 4, 5].includes(g.track)
+            ? "Legacy race · manual movement. Start a new race on this track for mapped movement."
+            : "Free placement · judge legal steps on the scan. Use Table controls for specials.",
     ) +
     "</section></div><div><section><div class=tag>" +
     g.stage +
@@ -1647,8 +1707,14 @@ try {
 g ? render() : lobby();
 
 function confirmLock() {
-  if (g.set.red === "Punch Guy" && active("red") && active("white")) {
-    const bark = p.Active.findIndex((d) => !d.used && has(d, "Captain Bark"));
+  if (
+    ["Punch Guy", "Mr Soldier"].includes(g.set.red) &&
+    active("red") &&
+    active("white")
+  ) {
+    const bark = p.Active.findIndex(
+      (d) => !d.used && !d.barkFan && has(d, "Captain Bark"),
+    );
     if (bark !== -1)
       return popup(
         "<h2>Captain Bark</h2>" +

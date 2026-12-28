@@ -225,24 +225,35 @@ function individualRun() {
   return row(
     p.Active.map((d, j) =>
       !d.used && skill(d) && guidedFace(d)
-        ? g.guidedFive && has(d, "You Bet Jurrasican")
-          ? btn(
-              "You Bet Jurassican · choose steps",
-              "chooseJurassican(" + j + ")",
-            )
-          : action(
-              "Use " +
-                cardTitle(g.set[d.c]) +
-                ((has(d, "Bad Cheese") || has(d, "The Babe")) && d.f === "Power"
-                  ? " · power"
-                  : ""),
-              "use(p.Active[" + j + "])",
-            )
+        ? has(d, "Dope Cat")
+          ? catChoices(j, d)
+          : g.guidedFive && has(d, "You Bet Jurrasican")
+            ? btn(
+                "You Bet Jurassican · choose steps",
+                "chooseJurassican(" + j + ")",
+              )
+            : action(
+                "Use " +
+                  cardTitle(g.set[d.c]) +
+                  ((has(d, "Bad Cheese") || has(d, "The Babe")) &&
+                  d.f === "Power"
+                    ? " · power"
+                    : ""),
+                "use(p.Active[" + j + "])",
+              )
         : "",
     ).join(""),
   );
 }
-function pendingRun(d) {
+function pendingRun(d, index, dice = p.Active) {
+  if (has(d, "Dope Cat"))
+    return (
+      !d.used &&
+      dice.some(
+        (v) =>
+          (v.c === "brown" && !d.catBrown) || (v.c === "green" && !d.catGreen),
+      )
+    );
   return (
     !d.used &&
     skill(d) &&

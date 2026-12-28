@@ -15,12 +15,12 @@ const rightMap = {
   finish: "S",
   specials: {},
 };
-const board = () =>
-  g.track === 0
+const board = (q = p) =>
+  runnerTrack(q) === 0
     ? aheadCurve
-    : g.track === 4
+    : runnerTrack(q) === 4
       ? stillWaters
-      : g.track === 5
+      : runnerTrack(q) === 5
         ? testingWaters
         : rightMap;
 const stepsInWater = () => (p.instant ? 0 : Math.min(p.step, p.swim || 0));
@@ -90,6 +90,7 @@ function trigger() {
   log(effect.label);
 }
 function movementOptions() {
+  if (atLink()) return linkControl();
   const effect = special();
   const map = mapped() && board();
   const advice = map && map.advice?.(p.id);
@@ -137,10 +138,13 @@ function lapLines() {
   return board() === rightMap ? linesToFinish("S") : board().band("F");
 }
 function raceProgress(q) {
+  if (g.finale) return finaleProgress(q);
   if (!mapped() || raceLaps() === 1) return q.line;
   return q.lap * lapLines() + (q.id === "F" && q.lap ? 0 : q.line);
 }
 function lapLabel(q) {
   if (finishedRace(q)) return "<br>Finish +" + q.beyond;
+  if (g.finale)
+    return atLink(q) ? "<br>Crossing" : "<br>Track " + q.leg + " of 2";
   return raceLaps() > 1 ? "<br>Lap " + (q.lap + 1) + " of " + raceLaps() : "";
 }
