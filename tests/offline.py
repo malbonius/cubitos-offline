@@ -1,3 +1,4 @@
+from cult_touch import cult_touch
 from fowl_touch import fowl_touch
 from tour_touch import tour_touch
 from seven_touch import race_seven_touch
@@ -47,12 +48,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  print(p.evaluate(Path('tests/seven.js').read_text()))
  print(p.evaluate(Path('tests/tour.js').read_text()))
  print(p.evaluate(Path('tests/fowl.js').read_text()))
+ print(p.evaluate(Path('tests/cult.js').read_text()))
  print(p.evaluate(Path('tests/presets.js').read_text()))
  race_five_touch(p,tmp)
  race_six_touch(p,tmp)
  race_seven_touch(p,tmp)
  tour_touch(p,tmp)
  fowl_touch(p,tmp)
+ cult_touch(p,tmp)
  # Exercise an actual export and import with a pending destination reward.
  p.evaluate("""() => {
    g=undefined; raceFour(); start(); beginMove();

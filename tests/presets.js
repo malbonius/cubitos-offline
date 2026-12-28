@@ -9,7 +9,14 @@
       const j = p.Active.findIndex((d) => d.now);
       if (p.free) freeRoll(p.freeGreys ? p.Draw.findIndex(grey) : 0);
       else if (j >= 0) {
-        if (fowlNow(p.Active[j])) {
+        if (cultNow(p.Active[j])) {
+          if (
+            has(p.Active[j], "Feathers McDoo") ||
+            (!p.Draw.length && !p.Discard.length)
+          )
+            chooseNow(j, false);
+          else useCultNow(j);
+        } else if (fowlNow(p.Active[j])) {
           const d = p.Active[j];
           if (has(d, "Fluffy")) {
             if (g.stock.aqua) useFowlNow(j, "aqua");
@@ -54,6 +61,9 @@
         useChoice(p.Active.indexOf(d), p.fan >= 4 ? "half" : "one");
     }
     total();
+    p.Active.forEach((d, j) => {
+      if (scrappy(d)) useScrappy(j, !!p.hand && d.c === "purple");
+    });
     p.Active.forEach((d, j) => {
       if (cheeseOptions(p, d).loss)
         cheeseBoy(
@@ -154,6 +164,14 @@
             (p.must || (n < 9 && (!risk() || p.Roll.length >= 6)));
             n++
           ) {
+            const guard = p.Active.findIndex((d, k) => canProtect(k));
+            if (guard !== -1) {
+              const target =
+                p.Active[guard].f === "Power" ? repeatTargets()[0] : undefined;
+              protectNext(guard, target);
+              effects();
+              if (!p.Roll.length) break;
+            }
             toss();
             while (rescues().length && all(p).some(grey)) rescueRoll(true);
             if (p.state === "Bust?") {
@@ -175,6 +193,18 @@
           lock();
         }
         check(g.stage === "Compare", "swords");
+        if (g.takeThat) {
+          chooseDonor(takeTargets()[0]);
+          if (g.takeThat) {
+            const z = zones.find((z) =>
+              p[z].some((d) => eligibleGift(p, z, d)),
+            );
+            giveToWinner(
+              z,
+              p[z].findIndex((d) => eligibleGift(p, z, d)),
+            );
+          }
+        }
         for (const j of order()) {
           select(j);
           if (p.crabby) {
