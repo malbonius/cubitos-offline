@@ -124,6 +124,8 @@ function inspectCard(n) {
       card(n) +
       note(
         initial.includes(n) ||
+          ((!g || !$(".map") || g.guidedWhatevs) &&
+            (whatevsCards.includes(n) || justiceCards.includes(n))) ||
           ((!g || !$(".map") || g.guidedNow) && doItCards.includes(n)) ||
           ((!g || !$(".map") || g.guidedCult) && cultCards.includes(n)) ||
           ((!g || !$(".map") || g.guidedFowl) && fowlGuided(n)) ||
@@ -241,6 +243,8 @@ function guided(n) {
       (["Schmutz", "Muggles"].includes(n) ||
         (n === "Pronto Bronto" && mapped()))) ||
     Object.hasOwn(extra, n) ||
+    (g?.guidedWhatevs &&
+      (n === "Decision Pigeon" || justiceCards.includes(n))) ||
     (g?.guidedNow && n === "Justice Flappy Pants") ||
     (g?.guidedCult && ["Feathers McDoo", "Smart Pup"].includes(n)) ||
     (g?.guidedFowl && ["Birdy McBirdface", "Mo Llama"].includes(n)) ||
@@ -299,7 +303,7 @@ function guide() {
       ) +
       "<h3>Fowl Play</h3>" +
       note(
-        "Victory Tours load ten colours. Follow manual cards using the die and table controls. Mark each pink power you use. Each costs one step at the start of Move, down to zero. Earlier movement is unaffected.",
+        "Victory Tours load ten colours. Each pink power you use costs one step at the start of Move, down to zero. Earlier movement is unaffected.",
       ) +
       note(
         "On Pits and Perils, end on a new pitfall to take a grey die into Discard. On Island Hopper, stop on a ring of stones to choose a shortcut. Check the cost of leaving the green island before entering.",
@@ -317,6 +321,20 @@ function guide() {
       ) +
       note(
         "Intoxicated Cheese counts active colours when you use it. Tap a route immediately. Pink power costs wait until Move. Resolve the free rolls from Chilly’s first roll before rolling the misses again.",
+      ) +
+      "<h3>Whatevs</h3>" +
+      note(
+        "Benjamin’s power can set a grey miss now. Either green symbol can join your next push. Adding it commits you to pushing and keeps any bust risk.",
+      ) +
+      note(
+        "After a safe push, each Vant symbol already active can set a white or grey miss. Using a pink power costs one step at Move, even if you use it on several pushes.",
+      ) +
+      note(
+        "Decision Pigeon gives three money during Run. During Move, choose a numbered space along the same side of the same red line. This costs no steps, even over water.",
+      ) +
+      "<h3>Custom markets</h3>" +
+      note(
+        "Justice Poopin Peggy requires a grey die if available. Tyrannical Justice Coo offers two immediate steps each time you use a Now effect. Both have separate Run money.",
       ) +
       "<h3>Strategy tests</h3>" +
       note(
@@ -465,6 +483,8 @@ const starts = [
     delete d.now;
     delete d.repeated;
     delete d.responses;
+    delete d.pigeonMoved;
+    delete d.vant;
     delete d.catMoney;
     delete d.catMove;
     return d.f != "Blank";
@@ -547,6 +567,7 @@ function round() {
   g.guidedFowl = true;
   g.guidedCult = true;
   g.guidedNow = true;
+  g.guidedWhatevs = true;
   delete g.takeThat;
   g.stage = "Roll";
   delete g.compare;
@@ -580,6 +601,8 @@ function round() {
       risk: false,
       free: 0,
       instant: 0,
+      cooMove: false,
+      peggyOwed: 0,
       feather: false,
       protectedNext: false,
       pinkCost: 0,
@@ -705,7 +728,10 @@ function ready() {
       })[0],
     );
   g.stage = "Run";
-  for (let q of g.ps) q.state = "Abilities";
+  for (let q of g.ps) {
+    q.state = "Abilities";
+    startPeggy(q);
+  }
   select(g.first);
 }
 function lose(z, j) {
@@ -727,6 +753,9 @@ function use(d) {
   else if (f == "1 step") p.step++;
   else if (skill(d)) {
     if (extra[n]) extra[n](d);
+    else if (g.guidedWhatevs && n === peggyKey) p.coin += 4;
+    else if (g.guidedWhatevs && (n === "Decision Pigeon" || n === cooKey))
+      p.coin += 3;
     else if (g.guidedNow && n === "Justice Flappy Pants") p.coin += 3;
     else if (g.guidedCult && n === "Feathers McDoo") p.coin += 3;
     else if (g.guidedCult && n === "Smart Pup") p.coin++;
@@ -953,6 +982,10 @@ function tap(e) {
     if (!id) return;
     at = board().grid[id];
   }
+  if (!mode && p.pigeonPicking) {
+    if (pigeonRoutes().has(id)) act(() => movePigeon(id));
+    return;
+  }
   if (!mode && waterTargets().includes(id)) {
     chooseWater(id);
     return;
@@ -1014,6 +1047,7 @@ function destinationReward() {
   return board().reward[p.id];
 }
 function endMove() {
+  delete p.pigeonPicking;
   mode = "";
   p.state = "Buy";
   if (pitDue()) {
@@ -1233,7 +1267,12 @@ function controls() {
       cowPanel() +
       runChoices() +
       individualRun() +
-      btn("Start movement", "checkMovement()", "go")
+      btn(
+        peggyDue(p) ? "Choose a grey die first" : "Start movement",
+        "checkMovement()",
+        "go",
+        peggyDue(p),
+      )
     );
   }
   if (draw) {
@@ -1380,6 +1419,7 @@ function controls() {
       ) +
       individualRun()
     );
+  if (s === "Move" && p.pigeonPicking) return pigeonMovePanel();
   if (s == "Move")
     return (
       (p.pinkLost
@@ -1389,6 +1429,7 @@ function controls() {
               (p.pinkLost === 1 ? " step deducted." : " steps deducted."),
           )
         : "") +
+      pigeonMovePanel() +
       movementOptions() +
       note(
         "Tap the track once per step. " +
@@ -1580,13 +1621,20 @@ function render() {
   )
     mode = "bob";
   else if (mode === "bob") mode = "";
+  if (p.pigeonPicking && !pigeonRoutes().size) delete p.pigeonPicking;
   const planned =
     mode === "route"
       ? legalRoutes(p.id, routeBudget(), stepsInWater())
       : new Map();
-  const wetTargets = mode ? [] : p.feather ? featherTargets() : waterTargets();
-  const targets = wetTargets.length
-    ? wetTargets
+  const numbered = mode
+    ? []
+    : p.pigeonPicking
+      ? [...pigeonRoutes().keys()]
+      : p.feather
+        ? featherTargets()
+        : waterTargets();
+  const targets = numbered.length
+    ? numbered
     : mode === "bob"
       ? nearbyRewards(p.id)
       : mode === "route"
@@ -1653,7 +1701,8 @@ function render() {
         btn("Table controls", "toolsPanel()") +
         (mapped() &&
         !atLink() &&
-        (s === "Move" || movingCheese(p)) &&
+        !p.pigeonPicking &&
+        (s === "Move" || planImmediate(p)) &&
         routeBudget() > 1 &&
         !mode
           ? btn(
@@ -1689,13 +1738,11 @@ function render() {
           "%;top:" +
           board().grid[k][1] +
           '%">' +
-          (mode === "bob" || wetTargets.length
-            ? j + 1
-            : planned.get(k).length) +
+          (mode === "bob" || numbered.length ? j + 1 : planned.get(k).length) +
           "</div>",
       )
       .join("") +
-    (mapped() && canMove() && !mode && !p.feather
+    (mapped() && canMove() && !mode && !p.feather && !p.pigeonPicking
       ? [...legalRoutes(p.id, 1, stepsInWater()).keys()]
           .map(
             (k) =>
@@ -1772,7 +1819,11 @@ function render() {
     (p.Active.some((d) => d.now && d.repeated)
       ? note("PiNOWple · resolve the copied Now ability before pushing.")
       : "") +
-    ((!g.guidedNow && vals(g.set).some((n) => doItCards.includes(n))) ||
+    ((!g.guidedWhatevs &&
+      vals(g.set).some(
+        (n) => whatevsCards.includes(n) || justiceCards.includes(n),
+      )) ||
+    (!g.guidedNow && vals(g.set).some((n) => doItCards.includes(n))) ||
     (!g.guidedCult && vals(g.set).some((n) => cultCards.includes(n))) ||
     (!g.newGuides &&
       vals(g.set).some((n) => thirdSet.includes(n) || fourthSet.includes(n))) ||
@@ -1808,7 +1859,7 @@ function render() {
     tray("Discard") +
     "</details>" +
     note(
-      "Tap a die to inspect or change it. Resolve manual Now and Active effects before continuing.",
+      "Tap a die to inspect or change it. Table controls let you override the rules.",
     ) +
     "</section></div></div><h3>Market · " +
     p.bought.length +

@@ -12,40 +12,55 @@ function raceSeven() {
   applyPreset(seventhSet, 2, 2);
 }
 
-// Cat Now! and Pinch Eater share a face picker. Only Cat excludes white dice.
+// These cards share one face picker, but differ in target and timing.
 function canSetFace(d, target) {
-  return !!(
-    d?.now &&
-    target &&
-    (has(d, "Pinch Eater") ||
-      (instantFace(d) && d.c === "white" && target.c !== "white"))
+  if (!d || !target) return false;
+  if (vantDue(d)) return vantTarget(target);
+  if (!d.now) return false;
+  if (benjaminNow(d)) return grey(target);
+  return (
+    has(d, "Pinch Eater") ||
+    (instantFace(d) && d.c === "white" && target.c !== "white")
   );
 }
 function pinchPanel(j) {
   const d = p.Active[j],
     cat = d.c === "white",
+    pink = vantDue(d),
+    green = benjaminNow(d),
     name = cardTitle(g.set[d.c]);
   const options = p.Roll.map((target, k) =>
     canSetFace(d, target)
       ? db(target, "Roll", k, "choosePinch(" + j + "," + k + ")")
       : "",
   ).join("");
+  const message = pink
+    ? "Safe push · choose a white or grey miss." +
+      (d.f === "Power" && !d.pinkPaid
+        ? " This power costs one step at Move."
+        : "")
+    : green
+      ? options
+        ? "Choose a grey miss. You can still add Benjamin to your next push."
+        : "No grey misses left."
+      : cat
+        ? options
+          ? "Or choose a non-white miss and set its active face."
+          : "No non-white misses left."
+        : options
+          ? "Choose a miss, then set its active face."
+          : "No dice left in Roll.";
   return (
     "<h3>" +
     name +
+    ((green || pink) && d.f === "Power" ? " · power" : "") +
     "</h3>" +
     (cat ? action("Gain 1 credit", "catCredit(" + j + ")") : "") +
-    note(
-      options
-        ? cat
-          ? "Or choose a non-white miss and set its active face."
-          : "Choose a miss, then set its active face."
-        : cat
-          ? "No non-white misses left."
-          : "No dice left in Roll.",
-    ) +
+    note(message) +
     (options ? row(options) : "") +
-    action("Skip " + name, "chooseNow(" + j + ",false)")
+    (pink
+      ? action("Skip Vant this push", "skipVant(" + j + ")")
+      : action("Skip " + name, "chooseNow(" + j + ",false)"))
   );
 }
 function choosePinch(j, k) {
@@ -83,8 +98,13 @@ function pinch(j, k, f) {
     ![...faces[target.c], "Blank"].includes(f)
   )
     return;
-  finishNow(d);
+  if (vantDue(d)) {
+    markPink(d, true);
+    delete d.vant;
+  } else finishNow(d);
   p.Roll.splice(k, 1);
+  if (g.guidedWhatevs && !p.Roll.some(vantTarget))
+    for (const member of p.Active) delete member.vant;
   target.f = f;
   delete target.used;
   activateDie(target);

@@ -107,7 +107,7 @@ function victorySetup() {
     ) +
     (expanded
       ? note(
-          "Ten colours · 12 dice each. Cult of the New, Flying High and the Birdy Cup have guided abilities. Check the market for manual effects in other sets.",
+          "Ten colours · 12 dice each. All five Victory Tours have guided abilities. You can also choose your own cards.",
         )
       : "")
   );
@@ -162,6 +162,7 @@ function pinkReminder() {
       d.f === "Power" &&
       !d.pinkPaid &&
       !fowlGuided(g.set.pink) &&
+      !(g.guidedWhatevs && g.set.pink === vantKey) &&
       !(g.guidedNow && g.set.pink === "Much Munch"),
   );
   if (!unpaid.length && !p.pinkCost) return "";

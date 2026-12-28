@@ -176,7 +176,7 @@ function protectNext(j, k) {
   p.protectedNext = true;
   if (k !== undefined) {
     // The power is itself labelled Now. The copied use is counted when resolved.
-    queueResponses("Justice Flappy Pants");
+    queueJustice();
     const target = p.Active[k];
     target.now = true;
     target.repeated = true;

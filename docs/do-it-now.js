@@ -17,7 +17,7 @@ function queueResponses(name, n = 1) {
 function finishNow(d, take = true) {
   delete d.now;
   delete d.repeated;
-  if (take) queueResponses("Justice Flappy Pants");
+  if (take) queueJustice();
 }
 // Hits from one group arrive together. Resolve red arrivals only after
 // the whole group is active, regardless of the order chosen in Draw.
@@ -35,13 +35,16 @@ function responding(d) {
   return (
     g.guidedNow &&
     d.responses > 0 &&
-    (has(d, "Much Munch") || has(d, "Justice Flappy Pants"))
+    (has(d, "Much Munch") ||
+      has(d, "Justice Flappy Pants") ||
+      (g.guidedWhatevs && has(d, cooKey)))
   );
 }
 function responsePanel() {
   if (!g.guidedNow) return "";
   return p.Active.map((d, j) => {
     if (!responding(d)) return "";
+    if (has(d, cooKey)) return cooPanel(j, d);
     const pink = d.c === "pink",
       cost = pink && d.f === "Power" && !d.pinkPaid,
       n = Math.min(pink ? 2 : 1, p.Draw.length + p.Discard.length),
@@ -77,11 +80,18 @@ function respondNow(j, take) {
   if (!d || !responding(d) || p.free || p.instant || p.pending) return;
   const pink = d.c === "pink",
     name = cardTitle(g.set[d.c]);
-  if (take && !pink && !p.Draw.length && !p.Discard.length) return;
+  if (take && !pink && !has(d, cooKey) && !p.Draw.length && !p.Discard.length)
+    return;
   d.responses--;
   if (!d.responses) delete d.responses;
   if (!take) {
     log(name + " · skipped one bonus");
+    return;
+  }
+  if (has(d, cooKey)) {
+    p.instant = 2;
+    p.cooMove = true;
+    log(name + " · 2 immediate steps");
     return;
   }
   if (pink) {
@@ -142,6 +152,7 @@ function moveCheese(j) {
   )
     return;
   finishNow(d);
+  p.cooMove = false;
   p.instant = cheeseColours().length;
   log("Intoxicated Cheese · " + p.instant + " immediate steps");
 }
@@ -154,18 +165,22 @@ function movingCheese(q) {
   );
 }
 function routeBudget() {
-  return movingCheese(p) ? p.instant : p.step;
+  return planImmediate(p) ? p.instant : p.step;
 }
 function immediateSteps() {
   return (
-    (movingCheese(p) ? "<h3>Intoxicated Cheese</h3>" : "") +
+    (movingCoo(p)
+      ? "<h3>Tyrannical Justice Coo</h3>"
+      : movingCheese(p)
+        ? "<h3>Intoxicated Cheese</h3>"
+        : "") +
     linkControl() +
     note(
       "Move now · " +
         p.instant +
         (p.instant === 1 ? " step left." : " steps left.") +
         (mapped() ? " Tap an adjacent land space." : " Tap the track.") +
-        (movingCheese(p)
+        (planImmediate(p)
           ? " Pink costs and destination rewards wait until Move."
           : ""),
     ) +

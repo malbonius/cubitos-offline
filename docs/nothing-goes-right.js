@@ -117,7 +117,7 @@ function rewardLabel(v) {
   return Array.isArray(v)
     ? v.map(rewardLabel).join(" + ")
     : typeof v === "number"
-      ? v + " credits"
+      ? v + (v === 1 ? " credit" : " credits")
       : {
           lose: "Lose a die",
           fan: "Gain a fan",

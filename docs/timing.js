@@ -2,6 +2,8 @@
 // them only on a fresh round, never part-way through an imported round.
 function newCard(n) {
   return (
+    (g.guidedWhatevs &&
+      (whatevsCards.includes(n) || justiceCards.includes(n))) ||
     (g.guidedNow && doItCards.includes(n)) ||
     (g.guidedCult && cultCards.includes(n)) ||
     (g.guidedFowl && fowlGuided(n)) ||
@@ -32,6 +34,7 @@ function zoneChoices(filter, fn, prefix = "", sources = zones) {
 }
 function nowFace(d) {
   return (
+    benjaminNow(d) ||
     instantFace(d) ||
     cultNow(d) ||
     fowlNow(d) ||
@@ -43,6 +46,12 @@ function nowFace(d) {
 }
 function activateDie(d, grouped = false) {
   p.Active.push(d);
+  if (
+    g.guidedWhatevs &&
+    has(d, peggyKey) &&
+    ["Run", "Compare"].includes(g.stage)
+  )
+    p.peggyOwed = (p.peggyOwed || 0) + 1;
   if (!grouped && d.c === "red") queueResponses("Much Munch");
   if (g.stage === "Roll" && has(d, "The Cheese Stands Alone")) p.must = true;
   if (nowFace(d)) d.now = true;
@@ -66,7 +75,11 @@ function chooseNow(j, take) {
     p.instant ||
     p.pending ||
     (take &&
-      (instantFace(d) || cultNow(d) || has(d, "Pinch Eater") || fowlNow(d)))
+      (benjaminNow(d) ||
+        instantFace(d) ||
+        cultNow(d) ||
+        has(d, "Pinch Eater") ||
+        fowlNow(d)))
   )
     return;
   finishNow(d, take);
@@ -89,7 +102,8 @@ function freeRoll(j) {
 }
 function hasImmediate(q) {
   return (
-    movingCheese(q) ||
+    planImmediate(q) ||
+    q.Active.some((d) => vantDue(d, q)) ||
     q.Active.some(responding) ||
     q.feather ||
     (q.pending && q.state !== "Buy") ||
@@ -133,7 +147,7 @@ function immediatePanel() {
       return d.c === "white" ? pinchPanel(j) : cheeseNowPanel(j);
     if (cultNow(d)) return cultNowPanel(j);
     if (fowlNow(d)) return fowlNowPanel(j);
-    if (has(d, "Pinch Eater")) return pinchPanel(j);
+    if (has(d, "Pinch Eater") || benjaminNow(d)) return pinchPanel(j);
     if (has(d, "Stogie")) return stogiePanel(j);
     const cube = has(d, "Cubeasaurus");
     const name = cube ? "Cubasaurus" : g.set[d.c];
@@ -157,7 +171,7 @@ function immediatePanel() {
       )
     );
   }).join("");
-  const responses = responsePanel();
+  const responses = responsePanel() + vantPanel();
   if (now || responses) return now + responses;
   if (p.chilly) return chillyPanel();
   if (p.wizard)
@@ -206,22 +220,23 @@ function returnRedDie(z, j) {
 }
 function comparePending() {
   if (g.takeThat) return takeActor();
-  return order().find((j) => {
-    const q = g.ps[j];
-    return (
-      q.bandito ||
-      q.crabby ||
-      q.jacques ||
-      q.general ||
-      q.returnRed ||
-      hasImmediate(q)
-    );
-  });
+  return (
+    order().find((j) => {
+      const q = g.ps[j];
+      return (
+        q.bandito ||
+        q.crabby ||
+        q.jacques ||
+        q.general ||
+        q.returnRed ||
+        hasImmediate(q)
+      );
+    }) ?? order().find((j) => peggyDue(g.ps[j]))
+  );
 }
 function comparePanel() {
   const now = immediatePanel();
-  const responses = responsePanel();
-  if (now || responses) return now + responses;
+  if (now) return now;
   if (g.takeThat) return takePanel();
   if (p.bandito) return banditoPanel();
   if (p.jacques) return jacquesPanel();
@@ -235,6 +250,7 @@ function comparePanel() {
     );
   if (p.general) return generalPanel();
   const next = comparePending();
+  if (next === i && peggyDue(p)) return "";
   if (next != null)
     return btn(
       "Resolve " + names[next] + "’s effects",
@@ -250,6 +266,7 @@ function extraRunChoices() {
     : [];
   return (
     (g.guidedFowl ? tradeChoices() : "") +
+    peggyPanel() +
     scrappyChoices() +
     sevenChoices() +
     p.Active.map((d, j) => {

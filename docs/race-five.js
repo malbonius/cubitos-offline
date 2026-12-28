@@ -136,6 +136,11 @@ function borrowCow(c, f) {
 }
 function greenPushChoices() {
   return p.Active.map((d, j) => {
+    if (benjamin(d))
+      return action(
+        d.f === "Power" ? "Add Benjamin power to push" : "Add Benjamin to push",
+        "pushGreen(" + j + ")",
+      );
     if (!has(d, "Rock On") && !has(d, "Up To11")) return "";
     const label =
       has(d, "Up To11") && d.f === "Power"
@@ -146,9 +151,16 @@ function greenPushChoices() {
 }
 function pushGreen(j) {
   const d = p.Active[j];
-  if (p.state !== "Push" || !d || (!has(d, "Up To11") && !has(d, "Rock On")))
+  if (
+    p.state !== "Push" ||
+    !d ||
+    hasImmediate(p) ||
+    p.instant ||
+    (!benjamin(d) && !has(d, "Up To11") && !has(d, "Rock On"))
+  )
     return;
   p.risk = !!risk();
+  if (benjamin(d)) log("Benjamin the Pineapple · added to next push");
   d.f = "Blank";
   p.Roll.push(p.Active.splice(j, 1)[0]);
   p.must = true;

@@ -18,12 +18,15 @@ function beforePush() {
     wizard: count("Wizard"),
     leder: count("Ledercheesen"),
     reckless: count("Reckless Cheese"),
+    vant: g.guidedWhatevs ? count(vantKey) : 0,
   };
 }
 function safePush() {
   const effects = p.pushEffects;
   delete p.pushEffects;
   if (!effects) return;
+  awardVant(effects.vant);
+  if (effects.reckless) p.cooMove = false;
   p.instant += effects.reckless;
   if (!g.newGuides) return;
   p.wizard = effects.wizard;
