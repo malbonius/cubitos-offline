@@ -1,6 +1,6 @@
 # Cubitos Offline development handover
 
-**Current release 0.5.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
+**Current release 0.6.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
 
 Read this document, README.md, CHANGELOG.md and the current source before starting work. Update this document in the same commit as each release. Keep it as a concise description of current behaviour, decisions, limitations and the next work. Move obsolete details to CHANGELOG.md. If the source and notes differ, investigate before changing behaviour.
 
@@ -26,6 +26,8 @@ Use the owner's Cubitos base and Fowl Play rulebooks, the selected card text and
 | docs/nothing-goes-right.js | Mapped land and water, line bands, rewards, staggered coordinates and adjacency. Load before game.js. |
 | docs/testing-the-waters.js | Second board, terrain, rewards, red lines and movement effects |
 | docs/ahead-of-the-curve.js | Race 2 track, endpoint tap areas and legacy start correction |
+| docs/still-waters-run-deep.js | Still Waters terrain, red lines, island, endpoints and save migration |
+| tests/still.js | Route lengths, island access, shortcuts, jet pack, rewards, saves and finish |
 | tests/curve.js | Terrain, rewards, shortcuts, start migration, ties and overrun |
 | docs/movement.js | Shared legal routes, water budget, tap handling and special spaces |
 | docs/race-two.js | Race 2 setup, optional effects and draw exemptions |
@@ -50,9 +52,9 @@ Static classic scripts run without a build step. Keep paths relative and add eve
 
 ## Current coverage and open work
 
-Race 1 and Race 2 have guided effects. Other sets mix guided and manual resolution. Check extra, guided, use, hit, toss and lock in game.js for the actual coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Ahead of the Curve uses mapped movement for new games and eligible saves. Three boards still use free placement. One lap only. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
+Race 1 and Race 2 have guided effects. Other sets mix guided and manual resolution. Check extra, guided, use, hit, toss and lock in game.js for the actual coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Ahead of the Curve uses mapped movement for new games and eligible saves. Still Waters Run Deep completes the four base boards. The two expansion tracks still use free placement. One lap only. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
 
-The route planner uses the existing staggered coordinates. Keep the 132 mapped positions and 17 water cells distinct. Start and finish share S with directional entry and exit. Paired loss icons are interpreted as two optional losses. The flag plus loss grants a fan then offers a loss. Check those interpretations against physical play. Pending rewards and frozen sword totals are optional schema 1 fields. Bob counts water and stays on the current space.
+On Nothing Goes Right the route planner uses staggered coordinates. Keep the 132 mapped positions and 17 water cells distinct. Start and finish share S with directional entry and exit. Paired loss icons are interpreted as two optional losses. The flag plus loss grants a fan then offers a loss. Check those interpretations against physical play. Pending rewards and frozen sword totals are optional schema 1 fields. Bob counts water and stays on the current space.
  
 Testing the Waters uses track index 5. Only games created with watersMapped use its coordinates. Keep older manual races playable. Use separate S and F positions, 131 land positions including both endpoints, 54 water spaces and ten red lines. A shortest dry route costs 42 steps without specials. Route searches keep alternatives with more water steps remaining. Stop at shortcuts or the jet pack, then resolve explicitly. The swim counter is part of total movement. The effects list resets every round. Pink and yellow take 8 and 5 purchasing power respectively. Blue takes 7 movement. Combined symbols mean both rewards. Verify against physical play.
 
@@ -60,7 +62,11 @@ Race 2 uses Ahead of the Curve (track 0) as printed. The second preset uses thos
 
 Ahead of the Curve uses index 0. In landscape orientation S is on the left at [7, 50] and F is in the bottom middle at [40, 86]. There are 144 land positions including both endpoints and 17 water spaces. Four exits, three entrances, nine lines and 36 steps by the shortest dry route without shortcuts. Pink uses 13 purchasing power and blue uses 6 movement. Free gains respect the printed limits of 4, 5 and 8. Positions with multiple icons resolve both effects. An exact finish stays on F until overrun or a tied extra round. Old saves used [40, 87] for S. Only correct markers with the old S identity. Never approximate free taps by snapping to a nearby mapped cell. The curveMapped flag stays false after migrating an in-progress manual race.
 
-Suggested next work is Still Waters Run Deep, the remaining base track. Continue to separate map definitions and ability logic. Physical Android Brave, tablet and desktop Firefox checks remain outstanding. Keep an explicit list of any owner-approved changes to these priorities.
+Still Waters Run Deep is index 4. Read the grid with the title upright. Coordinates rotate back into landscape percentages for display. S is at the bottom left and F at the top right. There are 100 land positions including both endpoints and 69 water spaces. Five spaces border S and four border F. The shortest dry route costs 41 steps and unlimited water reduces that to 23, without specials. Ten lines separate start from finish. The isolated island consists of 0,13 and 2,13 and 1,14. Blue costs 8 to enter and yellow costs 15 to leave. Both accept money and credits. The jet pack doubles remaining steps once. Repeated loss icons resolve as separate optional losses. The stillMapped flag is true for new races and for old races with every runner at the original S [19, 92], no lines or laps and S as origin. Preserve all free taps in other old races.
+
+Schema 1 stores the literal stage name Move & buy. Exempt that exact field value from the importer's ampersand check. Preserve all other text validation. The offline regression imports an actual export in this phase with a pending triple loss.
+
+The Race 4 preset uses the eight cards listed on page 8. Bahama Llama, Dope Cat and Wikiwiki Dinosaur are guided. Jacques Couteau counts power faces as two swords but the player resolves the rolls manually. Suggested next work is to guide the five remaining Race 4 effects, including timing and choices for Pineapple Rocks, Batter Beaver, Jacques Couteau, Dapper Doggie and Stinky Cheese. Continue to separate map definitions and ability logic. Physical Android Brave, tablet and desktop Firefox checks remain outstanding. Keep an explicit list of any owner-approved changes to these priorities.
 
 ## Release procedure
 
@@ -73,4 +79,4 @@ Suggested next work is Still Waters Run Deep, the remaining base track. Continue
 
 ## Latest verification
 
-0.5.0 passed the Chromium regression suite for all three mapped boards. Tests cover every cell centre on Ahead of the Curve, connectivity, movement limits, both shortcuts, red-line progression, reward caps, exact finishes, overrun and ties. A separate local upgrade from 0.4.0 verified the original start bug and its correction without changing the race seed. Three starting markers were checked at widths of 375, 820 and 1366 pixels. Offline phone-width taps reached Finish, survived a mid-race reload and exercised the pink shortcut. Live Pages and physical devices remain unverified.
+0.6.0 passed JavaScript syntax checks and the Chromium regression suite for all four base tracks. Still Waters checks cover every cell centre, land and water connectivity, island access, both shortcut costs, jet pack limits, combined rewards, red lines, catch-up draws, undo, legacy saves, exact finishes, overrun and ties. A separate local update from 0.5.0 retained the seed and packs. Starting markers were checked at widths of 375, 820 and 1366 pixels. Offline touch tests at 375 pixels covered a reload after the first step, route planning, finishing, both shortcut payments and export and reimport. Live Pages and physical devices remain unverified.

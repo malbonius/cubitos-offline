@@ -1,20 +1,21 @@
 # Cubitos Offline
 
-**v0.5.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.6.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.5.0
+## Current update · 0.6.0
 
-- **Ahead of the Curve** now starts in the grey area on the left and finishes at the bottom centre. Race 2 selects it automatically. Runners sharing the start or finish are stacked vertically.
-- **Movement** now covers the full track, including 17 water spaces, nine red lines, both shortcuts and all reward spaces. The route planner shows movement costs and respects the available water steps.
-- **Old saves** move untouched start markers to the left. A race still at its original start gains mapped movement. If a runner has already moved manually, the race remains manual and the runner keeps that position. Start a new Race 2 to use the map in that case.
-- **Setup** labels each track Mapped or Manual.
+- **Still Waters Run Deep** completes guided movement on all four base tracks. Start at the bottom left and finish at the top right. The game tracks ten red lines, 69 water spaces, 19 reward spaces, both shortcuts and the jet pack.
+- **Race 4** selects the suggested track and eight cards. Bahama Llama, Dope Cat and Wikiwiki Dinosaur have guided effects. Five cards still need manual decisions.
+- **Water warnings** explain how to leave the island before you pay for the blue shortcut. On any mapped track, the game tells you when every exit requires a water step.
+- **Save imports** now accept races exported during Move & buy. You can retry an older export that failed at that stage. Older Still Waters races gain mapped movement if everyone is at the original start. A race with manually placed runners keeps its positions and manual controls.
 
-**Updating from 0.4.0** — Export the race for backup, merge all repository files including `docs/ahead-of-the-curve.js`, then check for updates. Close all game tabs when prompted and reopen. Keep both existing artwork packs. No files need deleting.
+**Updating from 0.5.0** — Export your race, merge the repository files including the new `docs/still-waters-run-deep.js`, then use **Check for updates** after Pages deploys. Close all game tabs when prompted and reopen. Keep both existing private packs. No files need deleting.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.5.0 | Corrected the start and finish on Ahead of the Curve, mapped the track and added movement labels to setup. |
 | 0.4.0 | Added mapped movement on Testing the Waters, water allowances and all eight Race 2 abilities. |
 | 0.3.0 | Corrected red lines and catch-up draws, migrated old saves and added original die faces via a private pack. |
 | 0.2.0 | Added shortest routes and Bob reward selection on Nothing Goes Right. Corrected land spaces, combined rewards, sword totals, Rich Dog and forced pushes. |
@@ -33,7 +34,7 @@ Pages serves everything in docs. Treat the published site as public. No scans ar
 
 Start with **Race 1** and **Nothing Goes Right**. Use **Fill & roll everyone** for automatic draws, or select each runner's dice separately. Switch tabs during rolling, then pass or resolve a bust for each runner. Use guided dice, lock swords for everyone and check the comparison before moving. Tap adjacent spaces and buy up to two different colours. **Help** explains the phase sequence.
 
-The catalogue contains 86 cards and six tracks. Some effects require manual resolution, including most Fowl Play abilities. Tap a die to change it and use **Table controls** for exceptions. Ahead of the Curve, Nothing Goes Right and Testing the Waters have mapped movement and automatic rewards. Count red lines and resolve terrain, rewards and finish entry yourself elsewhere. The game supports a single lap. Manual controls can override the rules.
+The catalogue contains 86 cards and six tracks. Some effects require manual resolution, including most Fowl Play abilities. Tap a die to change it and use **Table controls** for exceptions. Ahead of the Curve, Nothing Goes Right, Still Waters Run Deep and Testing the Waters have mapped movement and automatic rewards. Count red lines and resolve terrain, rewards and finish entry yourself elsewhere. The game supports a single lap. Manual controls can override the rules.
 
 **Undo** restores the dice sequence. Export a save before branching to compare alternative decisions. A fresh game replaces your current race.
 
@@ -45,7 +46,21 @@ The catalogue contains 86 cards and six tracks. Some effects require manual reso
 - **The Big Cheese**, **Reliever Beaver** and **Cat Tastrophy** have individual buttons. Choose how many steps to take, which miss to lose or which affordable die to gain. Your current fan count affects your options.
 - **Dancing Dino** and **Undercover Fish** work with **Use guided dice**. Resolve Dancing Dino before losing a red die if you want its red bonus.
 
+## Race 4 decisions
+
+Choose **Race 4** to load Still Waters Run Deep. Select **Use guided dice** for Bahama Llama, Dope Cat and Wikiwiki Dinosaur. If you need the brown die for Dope Cat, use that ability before returning Dapper Doggie.
+
+| Card | What to resolve manually |
+| --- | --- |
+| Pineapple Rocks | Before pushing, choose whether to return the green die to Roll. On a power face, return another active die too if possible. |
+| Batter Beaver | When rolled, you may roll two dice from Draw for free. After movement and rewards, lose a die if you gained a credit this round and the ability is active. |
+| Jacques Couteau | Use the frozen sword totals. Each eligible runner may roll two non-red dice from any zones per opponent with fewer swords. The game counts the power face as two swords. |
+| Dapper Doggie | You may collect the active grey dice’s money and steps again. Return the brown die even if you decline. |
+| Stinky Cheese | Add two steps. On a power face, exclude grey dice from the next draw count using the table controls. |
+
 ## Mapped movement
+
+On **Still Waters Run Deep**, the shortest route over land takes 41 steps without shortcuts. You can also leave Start through water with an appropriate ability. The jet pack near the top left doubles remaining steps, including unused water steps. The blue shortcut costs 8 money or credits and takes you to the island. From there you can stop on the free die space or head to the yellow shortcut. Budget another 15 to use it, or plan a water crossing. Stop on each entrance and use its button. The route planner never spends money for you.
 
 On **Ahead of the Curve**, leave the left-hand Start using one of four spaces. Enter the bottom-centre Finish from one of the three spaces touching its right edge. Landing exactly on Finish leaves the marker there. Extra steps continue from Start and count towards the tie-break. A route using only land and no shortcuts takes at least 36 steps.
 

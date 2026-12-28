@@ -1,5 +1,16 @@
 # Release history
 
+## 0.6.0 — Still Waters Run Deep
+
+- **Still Waters Run Deep** completes guided movement on all four base tracks. Start at the bottom left and finish at the top right. The game tracks ten red lines, 69 water spaces, 19 reward spaces, both shortcuts and the jet pack.
+- **Race 4** selects the suggested track and eight cards. Bahama Llama, Dope Cat and Wikiwiki Dinosaur have guided effects. Five cards still need manual decisions.
+- **Water warnings** explain how to leave the island before you pay for the blue shortcut. On any mapped track, the game tells you when every exit requires a water step.
+- **Save imports** now accept races exported during Move & buy. You can retry an older export that failed at that stage. Older Still Waters races gain mapped movement if everyone is at the original start. A race with manually placed runners keeps its positions and manual controls.
+
+**Updating from 0.5.0** — Export your race, merge the repository files including the new `docs/still-waters-run-deep.js`, then use **Check for updates** after Pages deploys. Close all game tabs when prompted and reopen. Keep both existing private packs. No files need deleting.
+
+**Checks** — All four board suites passed in Chromium. A local upgrade from 0.5.0 retained the seed and both packs. Touch tests covered a mid-move reload, an exact finish and both shortcuts. Export and import preserved the Move & buy stage and pending die losses.
+
 ## 0.5.0 — Ahead of the Curve
 
 - **Ahead of the Curve** now starts in the grey area on the left and finishes at the bottom centre. Race 2 selects it automatically. Runners sharing the start or finish are stacked vertically.
