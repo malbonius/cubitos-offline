@@ -35,6 +35,24 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  print('Mapped spaces',p.evaluate(Path('tests/race.js').read_text()))
  print(p.evaluate(Path('tests/waters.js').read_text()))
  print(p.evaluate(Path('tests/curve.js').read_text()))
+ print(p.evaluate(Path('tests/still.js').read_text()))
+ # Exercise an actual export and import with a pending destination reward.
+ p.evaluate("""() => {
+   g=undefined; raceFour(); start(); beginMove();
+   p.id="5,18"; p.pos=board().grid[p.id]; p.line=board().band(p.id);
+   endMove(); render();
+ }""")
+ with p.expect_download() as save:
+  p.get_by_role('button',name='Export').click()
+ exported=Path(tmp)/'move.json'
+ save.value.save_as(exported)
+ p.evaluate("resolveChoice();lobby()")
+ p.locator('#file').set_input_files(exported)
+ p.wait_for_selector('.map img')
+ assert p.evaluate("JSON.stringify(g)")==exported.read_text()
+ assert p.evaluate("p.pending==='lose' && p.rewards.length===2 && g.stage==='Move & buy'")
+ print('Move & buy import OK')
+ p.evaluate("(state)=>{g=JSON.parse(state);defaults();render()}",state)
  c.set_offline(False)
  v=path/'version.js';v.write_text('const VERSION="test-update";')
  p.locator('#check').click();p.get_by_text('Update downloaded',exact=False).wait_for()
