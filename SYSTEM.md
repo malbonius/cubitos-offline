@@ -1,6 +1,6 @@
 # Cubitos Offline development handover
 
-**Current release 0.11.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
+**Current release 0.12.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
 
 Read this document, README.md, CHANGELOG.md and the current source before starting work. Update this document in the same commit as each release. Keep it as a concise description of current behaviour, decisions, limitations and the next work. Move obsolete details to CHANGELOG.md. If the source and notes differ, investigate before changing behaviour.
 
@@ -41,6 +41,10 @@ Use the owner's Cubitos base and Fowl Play rulebooks, the selected card text and
 | tests/seven.js and tests/seven_touch.py | Race 7 effects, two-lap movement, saved selections and touch tests |
 | docs/tour.js | Tour de Cube markets, preset highlighting, linked boards, independent runner pins, overview and Dope Cat |
 | tests/tour.js and tests/tour_touch.py | Mixed markets, transitions, split positions, cross-board draws, scoring and offline touch flows |
+| docs/fowl-tracks.js | Upright column coordinates, terrain, line bands, pitfalls, independent islands and shortcuts |
+| docs/victory.js | Victory Tours setups, pitfall choice and pink power ledger |
+| docs/flying-high.js | Fowl Play timing, free rolls, trade picker, start die checks, grey conversion and Birdy Cup effects |
+| tests/fowl.js and tests/fowl_touch.py | Fowl Play rules, board reachability, card interactions, saved choices and offline touch flows |
 | docs/timing.js | Shared Now choices, group rolls, comparison gates, Run effects and mandatory returns |
 | tests/abilities.js | Ability timing, choices, interactions, undo and legacy round checks |
 | tests/presets.js | Seeded two- and three-runner simulations and checks on dice totals |
@@ -65,7 +69,7 @@ Static classic scripts run without a build step. Keep paths relative and add eve
 
 ## Current coverage and open work
 
-All seven Champion Tours and three Tour de Cube presets have guided effects. Other sets mix guided and manual resolution. Check game.js, timing.js and the individual race modules for coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Ahead of the Curve uses mapped movement for new games and eligible saves. Still Waters Run Deep completes the four base boards. The two expansion tracks still use free placement. Choose one or two laps on mapped base tracks. Manual tracks use one lap. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
+All seven Champion Tours and three Tour de Cube presets have guided effects. Flying High and the Birdy Cup also have guided effects. Other sets mix guided and manual resolution. Check game.js, timing.js and the individual race modules for coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Ahead of the Curve uses mapped movement for new games and eligible saves. Still Waters Run Deep completes the four base boards. New games on both Fowl Play tracks are mapped. Choose one or two laps on any single board. Legacy manual races use one lap. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
 
 On Nothing Goes Right the route planner uses staggered coordinates. Keep the 132 mapped positions and 17 water cells distinct. Start and finish share S with directional entry and exit. Paired loss icons are interpreted as two optional losses. The flag plus loss grants a fan then offers a loss. Check those interpretations against physical play. Pending rewards and frozen sword totals are optional schema 1 fields. Bob counts water and stays on the current space.
  
@@ -109,7 +113,7 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 
 ### Race 7 and lap counting
 
-- applyPreset resets the board, cards and plannedLaps together. Race 7 defaults to two laps on Nothing Goes Right. Only the four mapped base tracks offer two laps. The optional schema 1 field g.laps defaults to one. Enable g.guidedSeven on round initialisation. Treat keys such as Chilly Mc Chillster as immutable.
+- applyPreset resets the board, cards and plannedLaps together. Race 7 defaults to two laps on Nothing Goes Right. Single tracks offer two laps. The optional schema 1 field g.laps defaults to one. Enable g.guidedSeven on round initialisation. Treat keys such as Chilly Mc Chillster as immutable.
 - Keep q.line local to the board and q.lap as the number of completed laps. For two laps raceProgress adds the lines on completed laps for draw bonuses. This is the interpretation used for catch-up between laps. The four lap lengths in red lines are 8 for Nothing Goes Right, 9 for Ahead of the Curve and 10 each for Testing the Waters and Still Waters Run Deep. Avoid double-counting an exact finish on F.
 - A first crossing in a two-lap race returns the runner to Start with unspent steps. Only finishedRace qualifies a runner for scoring or counting overrun. Settle the whole round before choosing a winner. Equal leaders trigger another round for all runners. Pronto Bronto counts remaining local lines in groups of three. It gives no steps in a tie-break round. Manual tracks still require manual counts.
 - The printed prices of Wizard, Muggles and Pinch Eater are 3, 3 and 2. Earlier purchases are untouched. Check all 56 base prices against the fixtures in tests/presets.js before altering the catalogue.
@@ -122,10 +126,19 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 - Base rulebook page 8 supplies all three markets. Combotastic uses track 5, Such Much Fans uses 0 and Grand Finale links 4 to 5. Check presetButton against cards, board, plannedLaps and plannedFinale. applyPreset clears the link. Changing individual cards preserves it. chooseTrack leaves the linked course. Keep the existing catalogue keys.
 - Grand Finale uses optional schema 1 fields. With g.finale true, store g.track as 4, both mapped flags true and g.laps as 1. Track each runner with q.leg (1 or 2), q.id, q.pos, q.line and q.originLeg. Missing finale means ordinary racing. Use board(q) and runnerTrack(q) for movement, pins and artwork. Compare the board and cell when checking a destination. The same coordinates on two boards represent different spaces.
 - Pause at F on track 4. linkTracks spends exactly one regular or instant step to enter S on track 5. Reset local effects and lines. Retain unused movement and water allowance. Never force a transfer. The two dry routes cost 41 and 42 steps plus the crossing. Only F on track 5 completes a course. Finish the current round before scoring.
-- Interpret the general finish rule on page 12 as returning to the first board’s Start for overrun or a tied extra round. For catch-up, finaleProgress counts ten lines per completed board with no extra line for the crossing. Avoid counting an exact finish twice. Verify these interpretations against any future clarifications.
+- Interpret the general finish rule on page 12 as returning to the first board’s Start for overrun or a tied extra round. For catch-up, finaleProgress reads band("F") for each board. Both Grand Finale boards have ten lines. The crossing adds none. Avoid counting an exact finish twice. Verify these interpretations against any future clarifications.
 - Captain Bark can advance the fan without fan-track credits, then remain active for brown bonuses. Store barkFan on the die. Take or decline two credits and return the die before movement. Warn before a red loss in comparison. Mr. Soldier uses requireRedLoss after awarding three credits and two steps. Dope Cat tracks catBrown and catGreen separately. The guided action takes only outstanding bonuses.
 
-Suggested next work is Fowl Play. Check the supplied expansion rulebook and private scans for its setup, dice, abilities and tracks before extending guided play. The expansion tracks still require free placement. Physical Android Brave, tablet and desktop Firefox checks remain outstanding.
+### Victory Tours and Fowl Play
+
+- Use the supplied expansion booklet pages 1–4 and the card faces in the private pack. Preserve all catalogue keys and the two sheet layouts. The printed Fowl Being card takes precedence over the spelling in the setup list. victory loads page 3 sets in the standard colour order plus pink and aqua. Supply per colour is 12. Light grey starts at 42 and dark grey at 16 before allocating starting hands. Changing the board alone leaves the market and supply choice intact.
+- Use g.fowlMapped for new games on Island Hopper (1) and Pits and Perils (3). Leave previous free placements alone even at Start. Convert upright locations to landscape only at grid construction. Use strip group membership to prevent false adjacency across gaps. Check red line bands and all edges against the physical boards when possible. Scan interpretations are covered by fixtures, not independently verified rulings.
+- Pits and Perils has 141 positions including S and F, 49 water spaces, ten pits and 15 lines. A shortest dry route costs 63 steps. Only check pitDue at endMove against the round origin. Block buying until a grey die is taken into Discard. If both supplies are empty, log it and continue. Pitfalls are hazards, excluded from Bob rewards. Apply each printed loss on a triple space separately.
+- Island Hopper has 102 positions including S and F, 18 water spaces and nine lines. Pink offers two exits. A movement effect can offer an array of choices. Charge once per entrance and do not claim a landing reward until endMove. Green costs 12 steps directly or two separate payments of 13 via an isolated island. The marathon reuses g.finale with g.track 1, g.curveMapped and g.fowlMapped true. secondTrack(1) is 0. Do not treat 0 as missing. Check both boards on import. The tested dry route via black and yellow takes 41 steps, followed by one crossing and 36 more steps on Ahead of the Curve.
+- Set g.guidedFowl only at round initialisation. Track used pink power faces once each via markPink, including a die surrendered to Count Flapula. Deduct from available steps after cleanupRun at the start of Move. Prior immediate movement is exempt. Manual pink powers use Mark used. Water Lover requires an adjacent water cell for the extra credits. Multiple active Water Lovers offer a choice of die when tapping the map.
+- Birdy McBirdface separates Now credits from Run money. Count Flapula commits loss and gain together, from any zone except the start die. Interpret the pink die itself as eligible. Group Mo’ Llama by symbols. MINE! MINE! checks the start die even in Discard, grants four times the hit and calls requireRedLoss. Fluffy keeps the gained die and returns brown during Run. Pink Undead borrows red until end of round. Nom Nom keeps the gained brown.
+- One-Two-Munch filters grey selection with freeGreys. Use the same grouped roll as other free rolls and refill only if Draw empties. Fowl Being offers its conversion on activation. Interpret the effect as applying to Dapper Doggie’s extra grey payout too. Pigeoty-Wigeoty grants credits per active red. Its three money are independent. Reset the per-die choices on roll.
+- Suggested next work is Cult of the New, then Do it NOW! and Whatevs. Cover PiNOWple repeats, Take That! gifts, draw token spending, the remaining Now and Active triggers, immediate rewards and Decision Pigeon. Keep manual guidance visible until each interaction is supported. Physical Android Brave, tablet and desktop Firefox checks remain outstanding.
 
 ## Release procedure
 
@@ -138,7 +151,7 @@ Suggested next work is Fowl Play. Check the supplied expansion rulebook and priv
 
 ## Latest verification
 
-0.11.0 passed JavaScript syntax checks, the four board suites, ability tests, all 56 base prices and 20 seeded simulations in Chromium. Each simulation checks the stock of every colour, one start die and the return of temporary dice. These deterministic runs exercise the rules and do not measure balance.
+0.12.0 passed JavaScript syntax checks, all six boards, ability tests, all 56 base prices, Victory Tours price fixtures and 32 seeded simulations in Chromium. Simulations skip manual effects and use the black branch on Island Hopper. Each simulation checks the stock of every colour, one start die and the return of temporary dice. These deterministic runs exercise the rules and do not measure balance.
 
 | Race | Two runners, rounds | Three runners, rounds |
 | --- | ---: | ---: |
@@ -152,5 +165,11 @@ Suggested next work is Fowl Play. Check the supplied expansion rulebook and priv
 | Combotastic | 35 | 28 |
 | Such Much Fans | 20 | 26 |
 | Grand Finale | 23 | 27 |
+| Cult of the New | 24 | 24 |
+| Do it NOW! | 38 | 35 |
+| Flying High | 16 | 18 |
+| Whatevs | 45 | 41 |
+| The Grand Birdy Cup Off! | 22 | 21 |
+| Birdy Cup marathon | 25 | 27 |
 
-Offline touch tests covered Races 5 to 7 and all three Tour de Cube setups. Checks included a partial Punk Fruit selection, Captain Bark and Dope Cat, a saved crossing, undo, multiple maps, import with runners on separate boards and an exact finish. Width checks covered 320, 375, 820 and 1366 pixels. A local upgrade from 0.10.0 preserved an in-progress three-runner Race 7. Live Pages and physical devices remain unverified.
+Offline Chromium touch tests covered Races 5 to 7, Tour de Cube and Victory Tours. Cases included choosing a Water Lover, undoing a pitfall, cancelling and completing a Count Flapula trade, resuming a partial grey selection, both pink exits and a marathon export with runners on separate boards. Width checks covered 320, 375, 820 and 1366 pixels. A local upgrade from 0.11.0 preserved an in-progress three-runner Grand Finale. Live Pages and physical devices remain unverified.

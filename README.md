@@ -1,20 +1,24 @@
 # Cubitos Offline
 
-**v0.11.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.12.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.11.0
+## Current update · 0.12.0
 
-- **Tour de Cube** adds Combotastic, Such Much Fans and Grand Finale. Setup highlights the preset that matches your cards, track and lap count. All ten printed base-game presets now have guided abilities.
-- **Grand Finale** links Still Waters Run Deep to Testing the Waters. Spend one step to change tracks or wait at the crossing for the next round. The map follows the selected runner. Tap **Both tracks** to see everyone at once.
-- **Combotastic** lets you take Captain Bark’s fan while keeping the brown die active for other abilities. You can take Dope Cat’s two bonuses separately. The game warns you before locking swords if you could lose the red die needed for Captain Bark.
-- **Mr. Soldier** awards the winner three credits and two steps. If you have more than one red die, choose which one to lose from any zone before moving.
+- **Victory Tours** adds all five recommended Fowl Play markets and the optional Birdy Cup marathon. Each loads ten colours with twelve ability dice per colour. The Fowl Play switch now refreshes the market immediately.
+- **Pits and Perils** and **Island Hopper** have mapped movement, water, rewards, red lines, route planning and finishes. Stop on a pitfall to choose a grey die. Choose either pink exit on Island Hopper and check the price of leaving the green island.
+- **Flying High** and **The Grand Birdy Cup Off!** have guided abilities. The marathon connects Island Hopper to Ahead of the Curve. Spend one step to change tracks. Use **Both tracks** to see all runners.
+- **Pink power** costs one step per used power face at the start of Move, down to zero. Earlier movement stays intact. For a manual card, tap the power die and select **Mark used** when you use it.
+- **Other card updates** include Water Lover, Pink Undead, Nom Nom and Fluffy. Pigeoty-Wigeoty now gives credits for active red dice. Cult of the New, Do it NOW! and Whatevs still include manual cards.
 
-**Updating from 0.10.0** — Export your race, then merge the complete repository, including the new `docs/tour.js`. Once Pages has deployed, choose **Check for updates**. When prompted, close all game tabs and reopen. Check the footer for **0.11.0**. Keep both existing private packs. No files need deleting. Existing races keep their original tracks and lap counts.
+**Updating from 0.11.0** — Export the race before updating. Merge all files, including `docs/fowl-tracks.js`, `docs/victory.js` and `docs/flying-high.js`. After Pages deploys, choose **Check for updates**. When prompted, close every game tab and reopen. Check for **0.12.0** in the footer. Keep your existing artwork and die packs. No files need deleting.
+
+Older races on the expansion boards keep their manual positions. Start a new race to use the maps. New ability prompts begin next round in older saves.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.11.0 | Added all three Tour de Cube presets, linked boards in Grand Finale and separate choices for Captain Bark, Dope Cat and Mr. Soldier. |
 | 0.10.0 | Added Race 7, two-lap racing and catch-up dice across laps. Completed guidance for all 56 base cards and corrected three prices. |
 | 0.9.0 | Added Race 6, chained free rolls, Rolling Stoned rescue odds, compulsory pushes and Crabby gifts. |
 | 0.8.0 | Added Race 5, Champion draws, Broken Cow borrowing and optional sword doubling. Corrected the order of colour bonuses and die returns. |
@@ -39,7 +43,7 @@ Pages serves everything in docs. Treat the published site as public. No scans ar
 
 Start with **Race 1** and **Nothing Goes Right**. Use **Fill & roll everyone** for automatic draws, or select each runner's dice separately. Switch tabs during rolling, then pass or resolve a bust for each runner. Use guided dice, lock swords for everyone and check the comparison before moving. Tap adjacent spaces and buy up to two different colours. **Help** explains the phase sequence.
 
-The catalogue contains 86 cards and six tracks. Some effects require manual resolution, including most Fowl Play abilities. Tap a die to change it and use **Table controls** for exceptions. Ahead of the Curve, Nothing Goes Right, Still Waters Run Deep and Testing the Waters have mapped movement and automatic rewards. Count red lines and resolve terrain, rewards and finish entry yourself elsewhere. You can choose one or two laps on the four mapped tracks. Manual tracks use one lap. Manual controls can override the rules.
+The catalogue contains 86 cards and six mapped tracks. Choose one or two laps on any single board. Linked courses have one crossing between boards. For a card marked **Manual**, use the face shown on the card, tap the die to make changes and use **Table controls** for other effects. Manual controls can override the rules.
 
 **Undo** restores the dice sequence. Export a save before branching to compare alternative decisions. A fresh game replaces your current race.
 
@@ -147,6 +151,46 @@ In **Grand Finale**, reach the top-right Finish on the first board. Choose **Ent
 **Both tracks** shows each runner on their own board. Close it and use the runner tabs to switch maps. You can change the market in setup and keep the two-board course. Choosing a single track keeps the cards and switches back to ordinary racing.
 
 Two interpretations apply to this course. Catch-up dice count red lines across both boards. For example, Fox has passed two lines on the second track and Turtle has passed eight on the first. Fox has passed twelve in total, so Turtle gets four extra dice. The crossing itself adds no red line. After the second Finish, extra steps continue from Start on the first board for tie-breaking. Finish the round before comparing the runners. If the leaders are still tied, everyone plays another round.
+
+## Fowl Play
+
+Choose a **Victory Tours** button to load the cards and track together. For a custom race, turn on **Fowl Play** to add pink and aqua dice to the market. Selecting a single board keeps the current cards.
+
+| Preset | Track | Guidance |
+| --- | --- | --- |
+| Flying High | Island Hopper | All ten cards guided |
+| The Grand Birdy Cup Off! | Island Hopper | All ten cards guided |
+| Birdy Cup marathon | Island Hopper → Ahead of the Curve | Same cards, two boards |
+| Cult of the New | Pits and Perils | Mixed, including guided Water Lover |
+| Do it NOW! | Pits and Perils | Mixed, including guided Pinch Eater and Chilly |
+| Whatevs | Pits and Perils | Mixed, including guided Fluffy and Crabby |
+
+**Pits and Perils** starts at the top left and finishes at the top right in landscape view. Ending Move on a pitfall other than your starting space for that round adds one light or dark grey die to Discard. Passing through is safe. Choose before buying. The die uses no purchase slot. If neither tray has a die, the game records the shortage and continues.
+
+**Island Hopper** starts at the bottom left and finishes at the top right. Tap the stones and use the shortcut button to cross a gap. The route planner stops at gaps. It never spends your money or chooses an exit for you.
+
+| Shortcut | Cost and destination |
+| --- | --- |
+| Pink | Spend two steps to reach the one-credit or two-credit exit. Collect credits only if you end movement there. |
+| Black or blue | Spend two steps to reach the next island on your chosen branch. |
+| Yellow | Spend two or three steps, depending on the entrance. Both lead to the same island. |
+| Green | Spend twelve steps for a direct crossing, or pay thirteen money or credits to reach the small island and another thirteen to leave. You can wait there between rounds. |
+
+### Flying High decisions
+
+- **Count Flapula** lets you lose one die from any zone, including the pink die itself. Choose a replacement costing at most three more. The start die is excluded. The replacement goes into Discard. You may still buy that colour this round. Closing the picker before choosing a replacement cancels the exchange.
+- **Mo’ Llama** resolves the group once. One symbol gives two money. Two give three credits and two steps. Three give six credits and four steps. Four or more give nothing. Ordinary two-money faces still pay separately.
+- **MINE! MINE!** uses the actual start die result even if the start player busted. A miss means no reward or red loss. A hit gives four times the printed reward and costs one red die. The power symbol counts as two swords.
+- **Birdy McBirdface** offers two credits immediately and two money during Run. Credits gained now can trigger Batter Beaver later.
+
+### Birdy Cup decisions
+
+- **One-Two-Munch** gives a choice of one free roll of any colour or up to two grey dice. Select the whole group before seeing results. Draw must run out before Discard refills it.
+- **Fowl Being** lets grey money faces pay credits this round. This includes the additional result from Dapper Doggie. The pink power also rolls up to two dice immediately. Use the extra dice before deciding whether to push.
+- **Pigeoty-Wigeoty** offers three money and one credit per active red die. Take the credits before returning a red die for Champion if you want to count it.
+- **Marathon** uses the same crossing and tie-break rules as Grand Finale. The first Finish is a stopping point. Only the Finish at the bottom centre of Ahead of the Curve counts for victory.
+
+**Strategy test** — Export before taking the first pink shortcut. Compare the black and blue branches with the same dice sequence. On the next run, try saving credits for the two green payments.
 
 ## Mapped movement
 

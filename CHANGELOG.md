@@ -1,5 +1,17 @@
 # Release history
 
+## 0.12.0 — Fowl Play tracks and Victory Tours
+
+- **Victory Tours** adds all five recommended Fowl Play markets and the optional Birdy Cup marathon. Each loads ten colours with twelve ability dice per colour. The Fowl Play switch now refreshes the market immediately.
+- **Pits and Perils** and **Island Hopper** have mapped movement, water, rewards, red lines, route planning and finishes. Stop on a pitfall to choose a grey die. Choose either pink exit on Island Hopper and check the price of leaving the green island.
+- **Flying High** and **The Grand Birdy Cup Off!** have guided abilities. The marathon connects Island Hopper to Ahead of the Curve. Spend one step to change tracks. Use **Both tracks** to see all runners.
+- **Pink power** costs one step per used power face at the start of Move, down to zero. Earlier movement stays intact. For a manual card, tap the power die and select **Mark used** when you use it.
+- **Other card updates** include Water Lover, Pink Undead, Nom Nom and Fluffy. Pigeoty-Wigeoty now gives credits for active red dice. Cult of the New, Do it NOW! and Whatevs still include manual cards.
+
+The race and artwork formats remain at version 1. Old free-placement races stay manual. New Fowl Play prompts start with the next round. No new private packs are required.
+
+Checked the six boards, pitfall and shortcut decisions, both linked courses, pink power timing, grey-only draws, Flapula exchanges, start die results after busts, 32 seeded simulations, offline touch flows and an upgrade from 0.11.0. Simulations skip manual card effects. Live Pages and physical devices were outside the checks.
+
 ## 0.11.0 — Tour de Cube
 
 - **Tour de Cube** adds Combotastic, Such Much Fans and Grand Finale. Setup highlights the preset that matches your cards, track and lap count. All ten printed base-game presets now have guided abilities.
