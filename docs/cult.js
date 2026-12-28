@@ -111,7 +111,10 @@ function earlyReward() {
 // of the pink die, nor does it spend the original card's Run ability.
 function repeatTargets() {
   return p.Active.flatMap((d, k) =>
-    nowFace(d) && !(has(d, "Fowl Being") && d.f !== "Power") ? [k] : [],
+    (nowFace(d) && !(has(d, "Fowl Being") && d.f !== "Power")) ||
+    has(d, "The Cheese Stands Alone")
+      ? [k]
+      : [],
   );
 }
 function canProtect(j) {
@@ -178,8 +181,11 @@ function protectNext(j, k) {
     // The power is itself labelled Now. The copied use is counted when resolved.
     queueJustice();
     const target = p.Active[k];
-    target.now = true;
-    target.repeated = true;
+    if (has(target, "The Cheese Stands Alone")) forceCheese(1);
+    else {
+      target.now = true;
+      target.repeated = true;
+    }
     log("PiNOWple · repeat " + cardTitle(g.set[target.c]));
   }
   log("PiNOWple · next push protected");

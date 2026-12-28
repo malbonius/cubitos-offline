@@ -227,12 +227,6 @@ function overview() {
 
 // Dope Cat has two independent Run sections. The bulk action takes all
 // available money. An individual action can leave the other section open.
-function catValue(d) {
-  return (
-    (d.catBrown ? 0 : 2 * active("brown")) +
-    (d.catGreen ? 0 : 3 * active("green"))
-  );
-}
 function useDopeCat(j, c) {
   const d = p.Active[j];
   if (

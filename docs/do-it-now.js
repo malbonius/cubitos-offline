@@ -24,6 +24,11 @@ function finishNow(d, take = true) {
 function rollGroup(dice) {
   const first = p.Active.length;
   for (const d of dice) hit(d, true);
+  if (g.set.yellow === "The Cheese Stands Alone")
+    forceCheese(
+      p.Active.slice(first).filter((d) => has(d, "The Cheese Stands Alone"))
+        .length,
+    );
   if (g.guidedNow && g.set.pink === "Much Munch")
     queueResponses(
       "Much Munch",

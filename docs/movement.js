@@ -63,7 +63,13 @@ function nearbyRewards(id) {
   return [...legalRoutes(id, 2, 2).keys()].filter((k) => board().reward[k]);
 }
 function special() {
-  if (!mapped() || p.state !== "Move" || p.effects?.includes(p.id)) return;
+  if (
+    reviewing() ||
+    !mapped() ||
+    p.state !== "Move" ||
+    p.effects?.includes(p.id)
+  )
+    return;
   return board().specials[p.id];
 }
 function canPay(effect) {

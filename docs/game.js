@@ -157,6 +157,32 @@ function diceRandom() {
   x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
   return Math.floor((((x ^ (x >>> 14)) >>> 0) * 6) / 4294967296);
 }
+// Roll priority is advisory for independent hands. Ties follow Start clockwise.
+function rollPriority() {
+  const runners = order().filter((j) => g.ps[j].state === "Push");
+  if (
+    runners.length < 2 ||
+    g.ps.some((q) => !["Ready", "Push"].includes(q.state) || hasImmediate(q))
+  )
+    return;
+  return runners.sort((a, b) => g.ps[b].Roll.length - g.ps[a].Roll.length)[0];
+}
+function rollPriorityPanel() {
+  const j = rollPriority();
+  if (j == null) return "";
+  return (
+    note(
+      "If waiting on each other, " +
+        names[j] +
+        " acts first · " +
+        g.ps[j].Roll.length +
+        " in Roll.",
+    ) +
+    (i === j
+      ? ""
+      : btn("Switch to " + names[j], "mode='';select(" + j + ");render()"))
+  );
+}
 function together() {
   for (let j of order()) {
     select(j);
@@ -191,7 +217,11 @@ const extra = {
     if (d.f == "Power") p.hand++;
   },
   "The Cheese Stands Alone": () => (p.step += 3),
-  "Dope Cat": (d) => (p.coin += catValue(d)),
+  "Dope Cat": (d) => {
+    const j = p.Active.indexOf(d);
+    useDopeCat(j, "brown");
+    useDopeCat(j, "green");
+  },
   "Mr Dog": (d) => {
     credits(2);
     lose("Active", p.Active.indexOf(d));
@@ -229,8 +259,9 @@ const extra = {
     grantSteps(1, true);
   },
   "Pigeoty-Wigeoty": (d) => {
-    if (!d.pigeonMoney) p.coin += 3;
-    if (!d.pigeonCredit) credits(p.Active.filter((v) => v.c == "red").length);
+    const j = p.Active.indexOf(d);
+    pigeon(j, false);
+    pigeon(j, true);
   },
 };
 function active(c) {
@@ -269,7 +300,7 @@ function guide() {
       ) +
       "<h3>3 · Compare</h3>" +
       note(
-        "Lock swords for every runner. Punch Guy applies automatically. With Mr. Soldier, choose which red die to return if you have more than one. Resolve Jacques Couteau, Champion, Crabby, El Bandito, MINE! MINE! or Supah General when prompted. With Take That!, choose an opponent, then give a die from that runner’s zones. Use the runner tabs to complete outstanding effects.",
+        "Lock swords for every runner. Choose whether to take the comparison reward. For Punch Guy and Mr. Soldier, return a red die from any zone even if you decline. Resolve Jacques Couteau, Champion, Crabby, El Bandito, MINE! MINE! or Supah General when prompted. With Take That!, choose an opponent, then give a die from that runner’s zones. Use the runner tabs to complete outstanding effects.",
       ) +
       "<h3>4 · Move and buy</h3>" +
       note(
@@ -470,6 +501,7 @@ const starts = [
   roll = (d) => {
     d.f = faces[d.c][diceRandom()] || "Blank";
     delete d.pinkPaid;
+    delete d.undeadSwords;
     delete d.pigeonCredit;
     delete d.pigeonMoney;
     delete d.catBrown;
@@ -575,6 +607,7 @@ function round() {
   for (const runner of g.ps) resumeAtStart(runner);
   let lead = Math.max(...g.ps.map(raceProgress));
   g.ps.forEach((q, j) => {
+    delete q.redOffer;
     for (let z of zones) q[z] = q[z].filter((d) => d.c != "start");
     if (j == g.first) q.Roll.push(die("start"));
     q.Roll.forEach((d) => (d.f = "Blank"));
@@ -599,6 +632,8 @@ function round() {
       coin: 0,
       step: 0,
       risk: false,
+      must: false,
+      cheesePushes: 0,
       free: 0,
       instant: 0,
       cooMove: false,
@@ -674,12 +709,15 @@ function hit(d, grouped = false) {
   return true;
 }
 function toss(protectedPush = false) {
-  if (p.state === "Push" && hasImmediate(p)) return;
-  delete p.rescueResult;
-  p.must = false;
   const push = p.state === "Push";
+  if (push && (hasImmediate(p) || !p.Roll.length)) return;
+  delete p.rescueResult;
+  // A committed green die joins the next push. Free rolls never pay a push.
+  if (push) {
+    p.cheesePushes = Math.max(0, pushesDue() - 1);
+    p.must = p.cheesePushes > 0;
+  }
   if (push && p.protectedNext) {
-    if (hasImmediate(p) || !p.Roll.length) return;
     protectedPush = true;
     p.protectedNext = false;
     log("PiNOWple · protected push");
@@ -714,6 +752,7 @@ function ready() {
   if (p.state === "Push" && ((p.must && p.Roll.length) || hasImmediate(p)))
     return;
   p.must = false;
+  p.cheesePushes = 0;
   delete p.rescueResult;
   p.state = "Ready";
   log(p.bust ? "Settled bust" : "Passed");
@@ -746,6 +785,9 @@ function use(d) {
   if (d.used) return;
   let n = g.set[d.c],
     f = d.f;
+  // These two cards can still earn a second effect from a late Active die.
+  if (skill(d) && ["Dope Cat", "Pigeoty-Wigeoty"].includes(n))
+    return extra[n](d);
   d.used = true;
   if (grey(d) && f === "1 coin") greyMoney();
   else if (f.endsWith("coin") || f.endsWith("coins")) p.coin += parseInt(f);
@@ -787,29 +829,40 @@ function total() {
   for (const d of dice) if (!skill(d) || guidedFace(d)) use(d);
 }
 function swords(q) {
-  return (
-    q.delta +
-    (g.set.green == "Up To11"
-      ? 2 **
-        q.Active.filter((d) => d.c == "green" && d.f == "Power" && !d.declined)
-          .length
-      : 1) *
-      q.Active.filter((d) => d.c == "red" && skill(d)).reduce(
-        (s, d) =>
-          s +
-          (d.f == "Power" &&
-          ["Crabby", "El Bandito", "Jacques Couteau", "Mine Mine"].includes(
-            g.set.red,
-          )
-            ? 2
-            : 1),
-        0,
-      )
-  );
+  // Base p. 13 counts only active swords. Keep manual adjustments separate
+  // from Up to 11, including old saves where the source of delta is unknown.
+  let points = 0,
+    multiplier = 1;
+  for (const d of q.Active) {
+    if (!skill(d)) continue;
+    if (d.c === "red") {
+      const double =
+        d.f === "Power" &&
+        ["Crabby", "El Bandito", "Jacques Couteau", "Mine Mine"].includes(
+          g.set.red,
+        );
+      points += double ? 2 : 1;
+    }
+    if (has(d, "Pink Undead") && d.f === "Power") points += d.undeadSwords || 0;
+    if (has(d, "Up To11") && d.f === "Power" && !d.declined) multiplier *= 2;
+  }
+  return q.delta + points * multiplier;
 }
 function lock() {
   if (hasImmediate(p) || p.state === "Locked") return;
-  for (let d of [...p.Active]) if (!skill(d)) use(d);
+  // An unused grey coin can become a credit after a late Fowl Being.
+  // Use guided dice still lets the player cash it in before comparison.
+  for (const d of p.Active) {
+    if (
+      g.guidedFowl &&
+      g.set.pink === "Fowl Being" &&
+      !p.greyCredits &&
+      grey(d) &&
+      d.f === "1 coin"
+    )
+      continue;
+    if (!skill(d)) use(d);
+  }
   for (let j = p.Active.length - 1; j >= 0; j--)
     if (returnAtLock(p.Active[j])) lose("Active", j);
   p.state = "Locked";
@@ -836,14 +889,7 @@ function lock() {
   if (g.guidedCult && w >= 0 && g.set.red === "Take That") startTakeThat();
   if (g.guidedSeven && g.set.red === "El Bandito") compareBandito();
   log(g.compare);
-  if (g.guidedFowl && w >= 0 && g.set.red === "Mine Mine") mineMine();
-  if (w >= 0 && g.set.red === "Punch Guy") punchReward();
-  if (w >= 0 && g.set.red == "Mr Soldier") {
-    credits(3);
-    p.step += 2;
-    requireRedLoss();
-    g.compare += " · +3 credits, +2 steps";
-  }
+  if (w >= 0) offerRedReward();
 }
 function beginMove() {
   if (g.stage === "Compare" && comparePending() != null) return;
@@ -858,9 +904,38 @@ function pay(n) {
   p.coin -= a;
   p.credit -= n - a;
 }
+// Viewing another runner must not transfer the right to take the last die.
+// Derive the current hand from the saved round, including older partial turns.
+function moveActor() {
+  if (g.stage === "Move & buy")
+    return order().find((j) => g.ps[j].state !== "Done");
+}
+function reviewing() {
+  return g.stage === "Move & buy" && i !== moveActor();
+}
+function buyWindow() {
+  return (
+    g.stage === "Move & buy" &&
+    !reviewing() &&
+    p.state === "Buy" &&
+    !p.pending &&
+    !(mapped() && p.bonus) &&
+    !beaverDue() &&
+    !schmutzDue()
+  );
+}
+function canBuy(c) {
+  return (
+    buyWindow() &&
+    Object.hasOwn(g.set, c) &&
+    g.stock[c] > 0 &&
+    p.bought.length < 2 &&
+    !p.bought.includes(c) &&
+    p.coin + p.credit >= cost(c)
+  );
+}
 function gain(c, buy = false, z = "Discard") {
-  if (!g.stock[c] || (buy && (p.pending || beaverDue() || schmutzDue())))
-    return;
+  if (!(g.stock[c] > 0) || (buy && !canBuy(c))) return;
   if (buy) {
     pay(cost(c));
     p.bought.push(c);
@@ -871,7 +946,8 @@ function gain(c, buy = false, z = "Discard") {
   if (buy && g.guidedCult) returnPups();
 }
 function done() {
-  if (p.pending || beaverDue() || schmutzDue()) return;
+  if (p.state === "Move") endMove();
+  if (!buyWindow()) return;
   discard();
   p.state = "Done";
   p.step = p.coin = 0;
@@ -896,7 +972,8 @@ const mapped = () =>
     (g.track === 0 && g.curveMapped) ||
     (g.track === 4 && g.stillMapped) ||
     ([1, 3].includes(g.track) && g.fowlMapped),
-  canMove = () => p.instant || (p.state == "Move" && p.step > 0),
+  canMove = () =>
+    !reviewing() && (p.instant || (p.state == "Move" && p.step > 0)),
   dist = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * 0.49);
 function keepsFinishMarker() {
   return mapped() && [0, 1, 3, 4].includes(g.track);
@@ -935,6 +1012,7 @@ function finish() {
 let mode = "";
 function applyBob(id) {
   if (
+    reviewing() ||
     !p.bonus ||
     p.pending ||
     p.state !== "Buy" ||
@@ -971,6 +1049,7 @@ function walk(path) {
   }
 }
 function tap(e) {
+  if (reviewing() && mode !== "place") return;
   let b = e.currentTarget.getBoundingClientRect(),
     at = [
       (100 * (e.clientX - b.left)) / b.width,
@@ -1047,6 +1126,7 @@ function destinationReward() {
   return board().reward[p.id];
 }
 function endMove() {
+  if (reviewing() || p.state !== "Move") return;
   delete p.pigeonPicking;
   mode = "";
   p.state = "Buy";
@@ -1246,6 +1326,23 @@ function rewardPanel() {
 function controls() {
   const s = p.state,
     draw = s === "Draw";
+  if (reviewing()) {
+    const current = moveActor();
+    return (
+      note(
+        "Viewing " +
+          names[i] +
+          ". " +
+          names[current] +
+          " must finish moving, buying and discarding first.",
+      ) +
+      btn(
+        "Return to " + names[current],
+        "mode='';select(" + current + ");render()",
+        "go",
+      )
+    );
+  }
   if (g.stage == "Finished")
     return (
       "<h2>" + names[g.turn] + " wins</h2>" + note("The round is complete.")
@@ -1336,6 +1433,7 @@ function controls() {
     return (
       rescueResult() +
       pushReminder() +
+      rollPriorityPanel() +
       note(
         p.protectedNext
           ? "PiNOWple · your next push cannot bust."
@@ -1400,7 +1498,7 @@ function controls() {
       row(
         action(
           "Discard all misses",
-          "p.Discard.push(...p.Roll.splice(0).filter(d=>d.c!='start'))",
+          "p.Discard.push(...takeGroup(['Roll'],d=>d.c!=='start'))",
         ) + btn("Ready", "act(ready)", "go"),
       )
     );
@@ -1613,6 +1711,7 @@ function render() {
   select(g.turn);
   if (canMove()) resumeAtStart(p);
   if (
+    !reviewing() &&
     mode !== "place" &&
     mapped() &&
     p.state === "Buy" &&
@@ -1621,7 +1720,8 @@ function render() {
   )
     mode = "bob";
   else if (mode === "bob") mode = "";
-  if (p.pigeonPicking && !pigeonRoutes().size) delete p.pigeonPicking;
+  if (!reviewing() && p.pigeonPicking && !pigeonRoutes().size)
+    delete p.pigeonPicking;
   const planned =
     mode === "route"
       ? legalRoutes(p.id, routeBudget(), stepsInWater())
@@ -1702,6 +1802,7 @@ function render() {
         (mapped() &&
         !atLink() &&
         !p.pigeonPicking &&
+        !reviewing() &&
         (s === "Move" || planImmediate(p)) &&
         routeBudget() > 1 &&
         !mode
@@ -1816,6 +1917,14 @@ function render() {
             " · Keep for future draws or spend on a Scrappy ability.",
         )
       : "") +
+    (g.stage === "Compare" &&
+    g.set.pink === "Fowl Being" &&
+    !p.greyCredits &&
+    p.Active.some((d) => grey(d) && !d.used && d.f === "1 coin")
+      ? note(
+          "Grey money waits for Fowl Being. Use the dice now or collect the result when movement starts.",
+        )
+      : "") +
     (p.Active.some((d) => d.now && d.repeated)
       ? note("PiNOWple · resolve the copied Now ability before pushing.")
       : "") +
@@ -1871,19 +1980,12 @@ function render() {
           "<div>" +
           card(g.set[c]) +
           row(
-            (s == "Buy" &&
-            !p.pending &&
-            !beaverDue() &&
-            !schmutzDue() &&
-            !(mapped() && p.bonus)
+            (buyWindow()
               ? action(
                   "Buy " + cost(c),
                   "gain('" + c + "',true)",
                   "go",
-                  p.bought.length >= 2 ||
-                    p.bought.includes(c) ||
-                    !g.stock[c] ||
-                    p.coin + p.credit < cost(c),
+                  !canBuy(c),
                 )
               : "") +
               "<small>" +
@@ -1929,7 +2031,15 @@ g ? render() : lobby();
 
 function confirmLock() {
   if (
-    ["Punch Guy", "Mr Soldier"].includes(g.set.red) &&
+    [
+      "Punch Guy",
+      "Mr Soldier",
+      "Take That",
+      "Mine Mine",
+      "Champion",
+      "Supah General",
+      "Crabby",
+    ].includes(g.set.red) &&
     active("red") &&
     active("white")
   ) {
@@ -1968,6 +2078,7 @@ function confirmLock() {
           ) + action("Lock anyway", "lock()"),
         ),
     );
+  if (g.newGuides) return act(lock);
   const dogs = p.Active.filter((d) => has(d, "Rich Dog") && !d.used).length;
   if (!dogs) return act(lock);
   popup(

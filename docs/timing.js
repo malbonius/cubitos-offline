@@ -53,7 +53,7 @@ function activateDie(d, grouped = false) {
   )
     p.peggyOwed = (p.peggyOwed || 0) + 1;
   if (!grouped && d.c === "red") queueResponses("Much Munch");
-  if (g.stage === "Roll" && has(d, "The Cheese Stands Alone")) p.must = true;
+  if (!grouped && has(d, "The Cheese Stands Alone")) forceCheese(1);
   if (nowFace(d)) d.now = true;
   if (p.Active.length >= 3) p.risk = true;
 }
@@ -102,7 +102,7 @@ function freeRoll(j) {
 }
 function hasImmediate(q) {
   return (
-    planImmediate(q) ||
+    q.instant > 0 ||
     q.Active.some((d) => vantDue(d, q)) ||
     q.Active.some(responding) ||
     q.feather ||
@@ -200,7 +200,58 @@ function immediatePanel() {
     );
   return "";
 }
-// Crabby, Champion and Supah General require a red loss from any zone.
+// A comparison benefit is optional. Its specified loss is compulsory (pp. 9, 13).
+// Save the start face now so switching hands or resuming cannot change the offer.
+function offerRedReward() {
+  const name = g.set.red;
+  if (name === "Punch Guy" || name === "Mr Soldier") p.redOffer = true;
+  if (g.guidedFowl && name === "Mine Mine") {
+    const face = all(g.ps[g.first]).find((d) => d.c === "start")?.f;
+    if (!face || face === "Blank")
+      g.compare += " · Start die missed. No red loss.";
+    else p.redOffer = face;
+  }
+}
+function redRewardLabel() {
+  if (g.set.red === "Punch Guy")
+    return "White and green dice are free next draw";
+  if (g.set.red === "Mr Soldier") return "3 credits and 2 steps";
+  return { "1 step": "4 steps", "1 credit": "4 credits", "2 coins": "8 money" }[
+    p.redOffer
+  ];
+}
+function resolveRedOffer(take) {
+  if (!p.redOffer || g.stage !== "Compare") return;
+  const label = redRewardLabel();
+  if (take) {
+    if (g.set.red === "Punch Guy") p.punchNext = true;
+    else if (g.set.red === "Mr Soldier") {
+      credits(3);
+      p.step += 2;
+    } else if (p.redOffer === "1 step") p.step += 4;
+    else if (p.redOffer === "1 credit") credits(4);
+    else if (p.redOffer === "2 coins") p.coin += 8;
+  }
+  delete p.redOffer;
+  const result =
+    cardTitle(g.set.red) + " · " + (take ? label : "declined reward");
+  g.compare += " · " + result;
+  log(result);
+  requireRedLoss();
+}
+function redOfferPanel() {
+  return (
+    "<h3>" +
+    cardTitle(g.set.red) +
+    "</h3>" +
+    note("Return one red die from any zone even if you decline the reward.") +
+    row(
+      action(redRewardLabel(), "resolveRedOffer(true)", "go") +
+        action("Decline reward", "resolveRedOffer(false)"),
+    )
+  );
+}
+// Choose a red die from any zone when more than one is available.
 // A temporary red is eligible. Removing it here also settles its later return.
 function requireRedLoss() {
   const count = all(p).filter((d) => d.c === "red").length;
@@ -228,6 +279,7 @@ function comparePending() {
         q.crabby ||
         q.jacques ||
         q.general ||
+        q.redOffer ||
         q.returnRed ||
         hasImmediate(q)
       );
@@ -241,6 +293,7 @@ function comparePanel() {
   if (p.bandito) return banditoPanel();
   if (p.jacques) return jacquesPanel();
   if (p.crabby) return crabbyPanel();
+  if (p.redOffer) return redOfferPanel();
   if (p.returnRed)
     return (
       "<h3>" +
@@ -357,6 +410,7 @@ function mustReturn(d) {
       (g.guidedSeven && has(d, "Muggles")) ||
       [
         "Dapper Doggie",
+        "Captain Bark",
         "Wizard",
         "Cubeasaurus",
         "Rich Dog",
@@ -371,7 +425,7 @@ function returnAtLock(d) {
   const n = g.set[d.c];
   if (["Mr Dog", "The Babe"].includes(n)) return !g.guidedSix;
   if (["Dr Livingstone", "Bad Cheese"].includes(n)) return !g.guidedFive;
-  return n === "Rich Dog";
+  return n === "Rich Dog" && !g.newGuides;
 }
 function cleanupRun() {
   const previous = i;

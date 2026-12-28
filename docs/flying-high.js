@@ -163,7 +163,7 @@ function useFowlNow(j, choice = "") {
     const next = die(choice);
     if (n === "Pink Undead") {
       next.borrowed = true;
-      if (d.f === "Power") p.delta++;
+      if (d.f === "Power") d.undeadSwords = (d.undeadSwords || 0) + 1;
     }
     // Count Justice dice already active before the new die lands.
     finishNow(d);
@@ -186,25 +186,6 @@ function moLlama() {
     p.step += 2 * n;
   }
   log("Mo’ Llama · " + herd.length + " symbols");
-}
-function mineMine() {
-  // A hit remains visible in Discard even when its owner busts.
-  const face = all(g.ps[g.first]).find((d) => d.c === "start")?.f;
-  if (!face || face === "Blank") {
-    g.compare += " · Start die missed. No red loss.";
-    return;
-  }
-  const result = {
-    "1 step": "4 steps",
-    "1 credit": "4 credits",
-    "2 coins": "8 money",
-  }[face];
-  if (!result) return;
-  if (face === "1 step") p.step += 4;
-  else if (face === "1 credit") credits(4);
-  else p.coin += 8;
-  g.compare += " · MINE! MINE! · " + result;
-  requireRedLoss();
 }
 function canTrade(j) {
   const d = p.Active[j];

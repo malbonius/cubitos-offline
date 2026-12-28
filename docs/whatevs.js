@@ -83,7 +83,12 @@ function pigeonExits(map, origin) {
   return options;
 }
 function availablePigeons() {
-  if (!g.guidedWhatevs || p.state !== "Move" || g.stage !== "Move & buy")
+  if (
+    reviewing() ||
+    !g.guidedWhatevs ||
+    p.state !== "Move" ||
+    g.stage !== "Move & buy"
+  )
     return [];
   return p.Active.filter((d) => has(d, "Decision Pigeon") && !d.pigeonMoved);
 }

@@ -26,15 +26,6 @@ function pushProtection() {
   log("Piña Cubelada · protected push");
   toss(true);
 }
-function punchReward() {
-  p.punchNext = true;
-  const index = p.Active.findIndex((d) => d.c === "red" && skill(d));
-  if (index !== -1) lose("Active", index);
-  g.compare +=
-    " · " +
-    names[i] +
-    " loses a red die. White and green dice are free next draw.";
-}
 function choiceDice() {
   return p.Active.flatMap((d, j) =>
     !d.used &&

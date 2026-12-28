@@ -47,17 +47,31 @@ function stogiePanel(j) {
     )
   );
 }
+// One push per roll, regardless of how many yellows hit together (base, p. 15).
+// Older saves remember only whether a push was required.
+function pushesDue() {
+  return (
+    p.cheesePushes ??
+    Number(!!p.must && p.Active.some((d) => has(d, "The Cheese Stands Alone")))
+  );
+}
+function forceCheese(hits) {
+  if (g.stage !== "Roll" || !hits) return;
+  p.cheesePushes = pushesDue() + 1;
+  p.must = true;
+  // Each mandatory Now ability is used, even where one push satisfies both.
+  for (let n = 0; n < hits; n++) queueJustice();
+}
 function pushReminder() {
-  if (
-    !g.guidedSix ||
-    !p.must ||
-    !p.Active.some((d) => has(d, "The Cheese Stands Alone"))
-  )
-    return "";
+  const n = pushesDue();
+  if (!g.guidedSix || !n) return "";
   return note(
-    p.Roll.length
-      ? "The Cheese Stands Alone · push once more before passing."
-      : "The Cheese Stands Alone · no dice left to push. You may pass.",
+    "The Cheese Stands Alone · " +
+      (!p.Roll.length
+        ? "no dice left to push. You may pass."
+        : n === 1
+          ? "push once more before passing."
+          : n + " pushes still required while dice remain."),
   );
 }
 
