@@ -1,194 +1,285 @@
-// Do it NOW! (Fowl Play, pp. 1, 3–4). Count each response on the die
-// that earned it, so a later arrival cannot claim an earlier event.
-const doItCards = [
-  "Cat Now",
-  "Intoxicated Cheese",
-  "Much Munch",
-  "Justice Flappy Pants",
-];
-function instantFace(d) {
-  return g.guidedNow && (has(d, "Cat Now") || has(d, "Intoxicated Cheese"));
-}
-function queueResponses(name, n = 1) {
-  if (!g.guidedNow || !n) return;
-  for (const d of p.Active)
-    if (has(d, name)) d.responses = (d.responses || 0) + n;
-}
-function finishNow(d, take = true) {
-  delete d.now;
-  delete d.repeated;
-  if (take) queueJustice();
-}
-// Hits from one group arrive together. Resolve red arrivals only after
-// the whole group is active, regardless of the order chosen in Draw.
-function rollGroup(dice) {
-  const first = p.Active.length;
-  for (const d of dice) hit(d, true);
-  if (g.set.yellow === "The Cheese Stands Alone")
-    forceCheese(
-      p.Active.slice(first).filter((d) => has(d, "The Cheese Stands Alone"))
-        .length,
-    );
-  if (g.guidedNow && g.set.pink === "Much Munch")
-    queueResponses(
-      "Much Munch",
-      p.Active.slice(first).filter((d) => d.c === "red").length,
-    );
-  return p.Active.length - first;
-}
-function responding(d) {
-  return (
-    g.guidedNow &&
-    d.responses > 0 &&
-    (has(d, "Much Munch") ||
-      has(d, "Justice Flappy Pants") ||
-      (g.guidedWhatevs && has(d, cooKey)))
-  );
-}
-function responsePanel() {
-  if (!g.guidedNow) return "";
-  return p.Active.map((d, j) => {
-    if (!responding(d)) return "";
-    if (has(d, cooKey)) return cooPanel(j, d);
-    const pink = d.c === "pink",
-      cost = pink && d.f === "Power" && !d.pinkPaid,
-      n = Math.min(pink ? 2 : 1, p.Draw.length + p.Discard.length),
-      label = pink
-        ? "Gain 1 credit" +
-          (n === 2 ? " and roll 2 dice" : n ? " and roll 1 die" : "")
-        : n
-          ? "Free roll · 1 die"
-          : "No dice available";
-    return (
-      "<h3>" +
-      cardTitle(g.set[d.c]) +
-      (pink && d.f === "Power" ? " · power" : "") +
-      " · " +
-      d.responses +
-      " left</h3>" +
-      note(
-        (pink ? "A red die entered Active." : "You used a Now ability.") +
-          (cost
-            ? " Using this power costs one step at Move, if available."
-            : "") +
-          (!n ? " No dice left to roll." : ""),
-      ) +
-      row(
-        action(label, "respondNow(" + j + ",true)", "go", !pink && !n) +
-          action("Skip this bonus", "respondNow(" + j + ",false)"),
-      )
-    );
-  }).join("");
-}
-function respondNow(j, take) {
-  const d = p.Active[j];
-  if (!d || !responding(d) || p.free || p.instant || p.pending) return;
-  const pink = d.c === "pink",
-    name = cardTitle(g.set[d.c]);
-  if (take && !pink && !has(d, cooKey) && !p.Draw.length && !p.Discard.length)
-    return;
-  d.responses--;
-  if (!d.responses) delete d.responses;
-  if (!take) {
-    log(name + " · skipped one bonus");
-    return;
+() => {
+  const saved = copy(g);
+  function ok(v, label) {
+    if (!v) throw Error(label);
   }
-  if (has(d, cooKey)) {
-    p.instant = 2;
-    p.cooMove = true;
-    log(name + " · 2 immediate steps");
-    return;
+  function reset(run = false) {
+    g = undefined;
+    count = 3;
+    victory(1);
+    start();
+    g.first = 0;
+    select(0);
+    for (const q of g.ps) {
+      for (const z of zones) q[z] = [];
+      q.state = run ? "Abilities" : "Push";
+    }
+    g.stage = run ? "Run" : "Roll";
+    g.seed = 7;
   }
-  if (pink) {
-    credits(1);
-    markPink(d, true);
+  function add(c, f = "Skill") {
+    const d = { c, f };
+    activateDie(d);
+    return d;
   }
-  const n = Math.min(pink ? 2 : 1, p.Draw.length + p.Discard.length);
-  if (n) startFree(name, n);
-  log(name + (pink ? " · gained 1 credit" : "") + " · free rolls " + n);
-}
-function catCredit(j) {
-  const d = p.Active[j];
-  if (
-    !d?.now ||
-    !instantFace(d) ||
-    d.c !== "white" ||
-    p.free ||
-    p.instant ||
-    p.pending
-  )
-    return;
-  finishNow(d);
-  credits(1);
-  log("Cat Now! · gained 1 credit");
-}
-function cheeseColours() {
-  return [...new Set(p.Active.map(punkColour))];
-}
-function cheeseNowPanel(j) {
-  const colours = cheeseColours();
-  return (
-    "<h3>Intoxicated Cheese · Now</h3>" +
-    note(
-      "Active colours · " +
-        colours.join(", ") +
-        ". Move immediately. No destination reward until the end of Move.",
-    ) +
-    row(
-      action(
-        "Move " +
-          colours.length +
-          (colours.length === 1 ? " step now" : " steps now"),
-        "moveCheese(" + j + ")",
-        "go",
-      ) + action("Skip Intoxicated Cheese", "chooseNow(" + j + ",false)"),
-    )
+  reset();
+  ok(
+    vals(g.set).every((n) => newCard(n) || initial.includes(n)),
+    "ten cards guided",
   );
-}
-function moveCheese(j) {
-  const d = p.Active[j];
-  if (
-    !d?.now ||
-    !instantFace(d) ||
-    d.c !== "yellow" ||
-    p.free ||
-    p.instant ||
-    p.pending
-  )
-    return;
-  finishNow(d);
-  p.cooMove = false;
-  p.instant = cheeseColours().length;
-  log("Intoxicated Cheese · " + p.instant + " immediate steps");
-}
-function movingCheese(q) {
-  return (
-    g.guidedNow &&
-    g.set.yellow === "Intoxicated Cheese" &&
-    !q.feather &&
-    q.instant > 0
+  add("white");
+  p.Roll = [die("white"), die("orange"), die("yellow")];
+  pinch(0, 0, "Skill");
+  pinch(0, 1, "1 step");
+  ok(
+    p.Roll.length === 3 && p.Active[0].now,
+    "white and invalid faces excluded",
   );
-}
-function routeBudget() {
-  return planImmediate(p) ? p.instant : p.step;
-}
-function immediateSteps() {
-  return (
-    (movingCoo(p)
-      ? "<h3>Tyrannical Justice Coo</h3>"
-      : movingCheese(p)
-        ? "<h3>Intoxicated Cheese</h3>"
-        : "") +
-    linkControl() +
-    note(
-      "Move now · " +
-        p.instant +
-        (p.instant === 1 ? " step left." : " steps left.") +
-        (mapped() ? " Tap an adjacent land space." : " Tap the track.") +
-        (planImmediate(p)
-          ? " Pink costs and destination rewards wait until Move."
-          : ""),
-    ) +
-    action("Forfeit steps", "mode='';p.instant=0")
+  pinch(0, 1, "Skill");
+  pinch(1, 1, "Power");
+  ok(
+    p.Active[2].now && !p.Active[1].now && p.Roll[0].c === "white",
+    "Cat to Pinch to Cheese",
   );
-}
+  add("dark", "1 step");
+  add("light", "1 coin");
+  add("start", "Blank");
+  add("orange", "Blank");
+  ok(cheeseColours().length === 5, "one grey, unique start, duplicates");
+  moveCheese(2);
+  ok(
+    p.instant === 5 && routeBudget() === 5 && hasImmediate(p),
+    "immediate steps",
+  );
+  ready();
+  toss();
+  walk(["8,1"]);
+  ok(
+    p.state === "Push" && p.id === "S" && p.instant === 5 && g.seed === 7,
+    "no pass, push or water",
+  );
+  act(() => walk(["9,1", "9,2"]));
+  ok(p.instant === 3 && !p.credit, "no instant reward");
+  undo();
+  ok(p.id === "S" && p.instant === 5, "undo route");
+  walk(legalRoutes("S", 100).get("F").slice(0, 5));
+  ok(!hasImmediate(p) && !p.step, "spent immediately");
+  reset();
+  add("yellow");
+  moveCheese(0);
+  walk(["9,1"]);
+  ok(!p.credit, "deferred credits");
+  beginMove();
+  endMove();
+  ok(p.credit === 2, "normal reward");
+  reset();
+  add("yellow");
+  p.id = "8,15";
+  moveCheese(0);
+  walk(["F"]);
+  ok(
+    p.id === "F" && finishedRace(p) && g.stage === "Roll",
+    "finish waits for other runners",
+  );
+  reset();
+  add("aqua");
+  add("white");
+  chooseNow(1, false);
+  ok(!hasImmediate(p), "decline gives nothing");
+  add("white");
+  catCredit(2);
+  catCredit(2);
+  ok(p.credit === 1 && p.Active[0].responses === 1, "used only once");
+  respondNow(0, false);
+  ok(!hasImmediate(p), "decline empty deck");
+  reset();
+  add("purple");
+  borrowDie(0, "aqua", "Skill");
+  ok(!hasImmediate(p) && p.Active[1].borrowed, "no retroactive trigger");
+  add("orange");
+  p.Roll = [die("aqua")];
+  pinch(2, 0, "Skill");
+  ok(
+    p.Active[1].responses === 1 && !p.Active[3].responses,
+    "only earlier Justice",
+  );
+  add("white");
+  catCredit(4);
+  ok(
+    p.Active[1].responses === 2 && p.Active[3].responses === 1,
+    "independent bonuses",
+  );
+  p.Draw = [die("white")];
+  respondNow(3, true);
+  freeRoll(0);
+  ok(p.Active[5].now && p.Active[1].responses === 2, "roll into Cat");
+  catCredit(5);
+  ok(
+    p.Active[1].responses === 3 && p.Active[3].responses === 1,
+    "nested responses",
+  );
+  reset();
+  add("green", "Power");
+  add("aqua");
+  add("white");
+  chooseNow(2, false);
+  p.Roll = [die("light")];
+  protectNext(0, 2);
+  catCredit(2);
+  ok(p.Active[1].responses === 2 && p.protectedNext, "PiNOWple and copied Now");
+  p.Draw = [die("light")];
+  respondNow(1, true);
+  freeRoll(0);
+  respondNow(1, false);
+  ok(!hasImmediate(p) && p.protectedNext, "protected through the free roll");
+  reset();
+  for (const colours of [
+    ["red", "pink"],
+    ["pink", "red"],
+  ]) {
+    reset();
+    p.Roll = colours.map((c) => die(c));
+    toss();
+    ok(
+      p.Active.find((d) => d.c === "pink").responses === 1,
+      "simultaneous in either order",
+    );
+  }
+  reset();
+  add("red");
+  add("pink", "Power");
+  ok(!hasImmediate(p), "no earlier red");
+  add("pink");
+  add("red");
+  add("red", "Power");
+  ok(
+    p.Active[1].responses === 2 && p.Active[2].responses === 2,
+    "all combinations",
+  );
+  respondNow(2, false);
+  respondNow(1, true);
+  respondNow(1, true);
+  respondNow(2, true);
+  ok(
+    !hasImmediate(p) && p.credit === 3 && p.pinkCost === 1,
+    "power paid once without draw",
+  );
+  p.step = 4;
+  beginMove();
+  ok(p.step === 3 && p.pinkLost === 1, "pay once during Move");
+  reset();
+  add("pink", "Power");
+  add("purple");
+  borrowDie(1, "red", "Blank");
+  ok(!swords(p) && p.Active[0].responses === 1, "temporary blank red");
+  p.Draw = [die("red")];
+  p.Discard = [die("yellow")];
+  respondNow(0, true);
+  freeRoll(0);
+  ok(
+    p.batch.length === 1 && p.free === 1 && p.Draw[0].c === "yellow",
+    "partial selection",
+  );
+  const before = JSON.stringify(g);
+  act(() => freeRoll(0));
+  const after = JSON.stringify(g);
+  ok(
+    p.Active[0].responses === 1 && p.Active.at(-1).now && p.state === "Push",
+    "group activates red and yellow",
+  );
+  undo();
+  ok(before === JSON.stringify(g), "undo restores partial group");
+  freeRoll(0);
+  ok(after === JSON.stringify(g), "same dice on replay");
+  respondNow(0, false);
+  moveCheese(4);
+  ok(
+    p.instant === 4 && p.pinkCost === 1,
+    "prior pink cost does not reduce instant move",
+  );
+  walk(legalRoutes("S", 100).get("F").slice(0, 4));
+  p.step = 2;
+  total();
+  beginMove();
+  ok(
+    p.step === 5 && p.pinkLost === 1,
+    "four from purple less pink cost plus original steps",
+  );
+  reset(true);
+  add("blue");
+  add("aqua");
+  p.Roll = [die("yellow"), die("light")];
+  g.seed = 8;
+  chilly(0);
+  ok(p.chilly && p.Active[2].now && p.Roll.length === 1, "first roll");
+  moveCheese(2);
+  chillySecond();
+  lock();
+  ok(
+    p.chilly && p.instant === 3 && p.state === "Abilities",
+    "no lock while moving",
+  );
+  walk(legalRoutes("S", 100).get("F").slice(0, 3));
+  chillySecond();
+  ok(p.chilly, "resolve bonus before second roll");
+  p.Draw = [die("light")];
+  respondNow(1, true);
+  freeRoll(0);
+  ok(p.Roll.length === 2 && p.chilly, "new miss joins original miss");
+  chillySecond();
+  total();
+  ok(
+    !p.chilly && p.coin === 5 && p.Roll.length === 2,
+    "two misses and independent Run money",
+  );
+  reset(true);
+  add("pink");
+  add("aqua");
+  add("white");
+  p.Roll = [die("red")];
+  pinch(2, 0, "Power");
+  lock();
+  ok(i === 0 && p.state === "Abilities", "both responses before swords");
+  respondNow(0, true);
+  respondNow(1, false);
+  lock();
+  lock();
+  lock();
+  resolveRedOffer(true);
+  ok(
+    g.swordTotals.join() === "1,0,0" &&
+      p.credit === 4 &&
+      p.step === 2 &&
+      !active("red"),
+    "Soldier now counts set face",
+  );
+  reset(true);
+  add("blue");
+  add("pink");
+  p.Roll = [die("red")];
+  lock();
+  lock();
+  lock();
+  chilly(0);
+  ok(
+    comparePending() === 0 && g.swordTotals.join() === "0,0,0",
+    "frozen totals",
+  );
+  respondNow(1, false);
+  chillySecond();
+  ok(comparePending() == null && !p.credit, "finish after comparison");
+  reset();
+  delete g.guidedNow;
+  add("white");
+  add("yellow");
+  add("pink");
+  add("red");
+  ok(!hasImmediate(p) && !newCard("Cat Now"), "old round");
+  round();
+  ok(g.guidedNow && newCard("Cat Now"), "next round");
+  g = saved;
+  defaults();
+  historyList = [];
+  render();
+  return "Do it NOW! cards, immediate routes, chains, sword timing and old saves passed";
+};

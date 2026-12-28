@@ -1,286 +1,339 @@
-// Cult of the New, Fowl Play pp. 3–4. Keep Now and Run uses independent.
-const cultCards = [
-  "Smart Pup",
-  "This Is ABeaver",
-  "Feathers McDoo",
-  "Pi NOWple",
-  "Take That",
-  "Scrappy Cat",
-  "Scrappy Dino",
-];
-function cultNow(d) {
-  return (
-    g.guidedCult &&
-    skill(d) &&
-    ["Smart Pup", "This Is ABeaver", "Feathers McDoo"].includes(g.set[d.c])
-  );
-}
-function beaverRolls() {
-  return mapped() && board().reward[p.id] ? 3 : 1;
-}
-function cultNowPanel(j) {
-  const d = p.Active[j],
-    name = cardTitle(g.set[d.c]),
-    move = has(d, "Feathers McDoo");
-  const count = has(d, "This Is ABeaver") ? beaverRolls() : 1;
-  const n = Math.min(count, p.Draw.length + p.Discard.length);
-  const canStep = !mapped() || atLink() || legalRoutes(p.id, 1).size > 0;
-  return (
-    "<h3>" +
-    name +
-    " · Now</h3>" +
-    (has(d, "This Is ABeaver")
-      ? note(
-          !mapped()
-            ? "Manual board · use Table controls for extra rolls on a reward."
-            : count === 3
-              ? "On a reward space · two extra rolls."
-              : "Move onto a reward before using this die for two extra rolls.",
-        )
-      : "") +
-    row(
-      action(
-        move ? "Move 1 step now" : "Free rolls · " + n,
-        "useCultNow(" + j + ")",
-        "go",
-        move ? !canStep : !n,
-      ) + action("Skip " + name, "chooseNow(" + j + ",false)"),
-    )
-  );
-}
-function useCultNow(j) {
-  const d = p.Active[j];
-  if (!d?.now || !cultNow(d) || p.free || p.instant || p.pending) return;
-  const name = cardTitle(g.set[d.c]);
-  if (has(d, "Feathers McDoo")) {
-    if (mapped() && !atLink() && !legalRoutes(p.id, 1).size) return;
-    p.feather = true;
-    p.instant = 1;
-  } else {
-    if (!p.Draw.length && !p.Discard.length) return;
-    startFree(name, has(d, "This Is ABeaver") ? beaverRolls() : 1);
+() => {
+  const saved = copy(g);
+  function ok(value, msg) {
+    if (!value) throw Error(msg);
   }
-  finishNow(d);
-  log(name + " · Now");
-}
-function featherTargets() {
-  return p.feather && mapped() && !atLink()
-    ? [...legalRoutes(p.id, 1).keys()]
-    : [];
-}
-function featherPanel() {
-  const options = featherTargets();
-  return (
-    "<h3>Feathers McDoo · 1 step</h3>" +
-    (atLink()
-      ? action("Enter track 2 · 1 step", "linkTracks()", "go")
-      : !mapped()
-        ? note("Tap one adjacent land space. Apply its reward manually.")
-        : note(
-            "Tap a numbered space or choose below. Collect its reward now. Ending Move there can earn it again.",
-          ) +
-          row(
-            options
-              .map((id, j) => {
-                const m = board(),
-                  label = m.reward[id]
-                    ? rewardLabel(m.reward[id])
-                    : id === m.finish
-                      ? "Finish"
-                      : m.pits?.has(id)
-                        ? "Pitfall"
-                        : m.specials[id]
-                          ? "Movement effect"
-                          : "Open space";
-                return action(j + 1 + " · " + label, "walk(['" + id + "'])");
-              })
-              .join(""),
-          ))
-  );
-}
-function finishFeather() {
-  if (!p.feather) return;
-  delete p.feather;
-  const reward = mapped() && board().reward[p.id];
-  if (reward) claim(reward);
-}
-function earlyReward() {
-  return p.pending && p.state !== "Buy";
-}
-// Resolve the copy through the original Now picker. It is not a second use
-// of the pink die, nor does it spend the original card's Run ability.
-function repeatTargets() {
-  return p.Active.flatMap((d, k) =>
-    (nowFace(d) && !(has(d, "Fowl Being") && d.f !== "Power")) ||
-    has(d, "The Cheese Stands Alone")
-      ? [k]
-      : [],
-  );
-}
-function canProtect(j) {
-  const d = p.Active[j];
-  return (
-    g.guidedCult &&
-    p.state === "Push" &&
-    !p.instant &&
-    !p.protectedNext &&
-    !hasImmediate(p) &&
-    d &&
-    !d.used &&
-    has(d, "Pi NOWple") &&
-    (p.Roll.length > 0 || (d.f === "Power" && repeatTargets().length > 0))
-  );
-}
-function piChoices() {
-  if (!g.guidedCult || g.set.green !== "Pi NOWple") return "";
-  const indices = p.Active.flatMap((d, j) => (canProtect(j) ? [j] : []));
-  const regular = indices.find((j) => p.Active[j].f !== "Power"),
-    power = indices.find((j) => p.Active[j].f === "Power");
-  return (
-    (regular !== undefined
-      ? action("PiNOWple · protect next push", "protectNext(" + regular + ")")
-      : "") +
-    (power !== undefined
-      ? btn("PiNOWple power · repeat", "chooseRepeat(" + power + ")")
-      : "")
-  );
-}
-function chooseRepeat(j) {
-  if (!canProtect(j)) return;
-  const targets = repeatTargets();
-  popup(
-    "<h2>PiNOWple power</h2>" +
-      note(
-        targets.length
-          ? "Repeat one active Now ability before your next protected push. The original die stays active."
-          : "No other guided Now ability is available. You can still protect the next push.",
-      ) +
-      row(
-        targets.length
-          ? targets
-              .map((k) =>
-                action(
-                  cardTitle(g.set[p.Active[k].c]) +
-                    (p.Active[k].f === "Power" ? " · power" : ""),
-                  "protectNext(" + j + "," + k + ")",
-                ),
-              )
-              .join("")
-          : action("Protect next push", "protectNext(" + j + ")"),
-      ),
-  );
-}
-function protectNext(j, k) {
-  if (!canProtect(j)) return;
-  const d = p.Active[j],
-    choices = d.f === "Power" ? repeatTargets() : [];
-  if (choices.length ? !choices.includes(k) : k !== undefined) return;
-  d.used = true;
-  p.protectedNext = true;
-  if (k !== undefined) {
-    // The power is itself labelled Now. The copied use is counted when resolved.
-    queueJustice();
-    const target = p.Active[k];
-    if (has(target, "The Cheese Stands Alone")) forceCheese(1);
-    else {
-      target.now = true;
-      target.repeated = true;
+  const face = (c, f = "Skill") => ({ c, f });
+  function reset(n = 3) {
+    g = undefined;
+    count = n;
+    victory(0);
+    start();
+    g.first = 0;
+    g.seed = 7;
+    select(0);
+    for (const q of g.ps) {
+      for (const z of zones) q[z] = [];
+      q.state = "Push";
     }
-    log("PiNOWple · repeat " + cardTitle(g.set[target.c]));
   }
-  log("PiNOWple · next push protected");
-}
-
-function scrappy(d) {
-  return (
-    g.guidedCult && !d.used && (has(d, "Scrappy Cat") || has(d, "Scrappy Dino"))
+  function run() {
+    g.stage = "Run";
+    for (const q of g.ps) q.state = "Abilities";
+    select(g.first);
+  }
+  function compare() {
+    run();
+    for (const q of g.ps) lock();
+    ok(g.stage === "Compare", "locked");
+  }
+  function place(id) {
+    p.id = id;
+    p.pos = board().grid[id];
+    p.line = board().band(id);
+  }
+  reset();
+  ok(
+    vals(g.set).every((n) => newCard(n) || guided(n)),
+    "market coverage",
   );
-}
-function scrappyChoices() {
-  if (!g.guidedCult) return "";
-  return p.Active.map((d, j) => {
-    if (!scrappy(d)) return "";
-    const cat = has(d, "Scrappy Cat");
-    return row(
-      action(
-        cat ? "Scrappy Cat · 1 step" : "Scrappy Dino · 3 steps",
-        "useScrappy(" + j + ")",
-      ) +
-        (cat
-          ? btn(
-              "Spend 1 token · gain a die",
-              "chooseScrappy(" + j + ")",
-              "",
-              !p.hand,
-            )
-          : action(
-              "Spend 1 token · 6 steps",
-              "useScrappy(" + j + ",true)",
-              "",
-              !p.hand,
-            )),
-    );
-  }).join("");
-}
-function chooseScrappy(j) {
-  if (
-    !p.hand ||
-    !p.Active[j] ||
-    !scrappy(p.Active[j]) ||
-    p.Active[j].c !== "white"
-  )
-    return;
-  popup(
-    "<h2>Scrappy Cat</h2>" +
-      note(
-        "Spend one draw token. The free die goes to Discard. You can still buy this colour.",
-      ) +
-      row(
-        keys(g.stock)
-          .map((c) =>
-            action(
-              c + " · " + g.stock[c] + " left",
-              "useScrappy(" + j + ",true,'" + c + "')",
-              "",
-              !g.stock[c],
-            ),
-          )
-          .join(""),
-      ),
+  p.Draw = [die("light")];
+  p.Discard = [die("dark"), die("light")];
+  activateDie(face("orange"));
+  activateDie(face("aqua"));
+  ok(beaverRolls() === 1, "start is not reward");
+  useCultNow(1);
+  ok(featherTargets().length === 2 && hasImmediate(p), "Feathers exits");
+  walk(["8,1"]);
+  ok(p.id === "S" && p.instant === 1, "no water");
+  act(() => walk(["9,1"]));
+  ok(
+    p.credit === 2 && !p.instant && !p.feather && beaverRolls() === 3,
+    "reward before beaver",
   );
-}
-function useScrappy(j, spend = false, c) {
-  const d = p.Active[j];
-  if (
-    !d ||
-    !scrappy(d) ||
-    hasImmediate(p) ||
-    !(p.state === "Abilities" || g.stage === "Compare")
-  )
-    return;
-  const cat = has(d, "Scrappy Cat");
-  if (spend && (!p.hand || (cat && !g.stock[c]))) return;
-  d.used = true;
-  if (spend) p.hand--;
-  if (spend && cat) gain(c);
-  else p.step += cat ? 1 : spend ? 6 : 3;
-  log(g.set[d.c] + (spend ? " · spent 1 draw token" : " · kept draw tokens"));
-}
-function smartPups() {
-  return g.guidedCult ? p.Active.filter((d) => has(d, "Smart Pup")) : [];
-}
-function returnPups() {
-  if (p.bought.length !== 2) return;
-  for (const d of smartPups()) lose("Active", p.Active.indexOf(d));
-}
-function pupNote() {
-  const n = smartPups().length;
-  if (!n || p.state !== "Buy" || p.bought.length >= 2) return "";
-  return note(
-    "A second purchase returns " +
-      n +
-      " active Smart Pup " +
-      (n === 1 ? "die" : "dice") +
-      " to the tray, even if you skipped the money.",
+  undo();
+  ok(p.id === "S" && !p.credit && p.feather, "undo feather move");
+  walk(["9,1"]);
+  useCultNow(0);
+  ok(p.free === 3, "3 dice");
+  freeRoll(0);
+  freeRoll(0);
+  ok(p.free === 1 && p.batch.length === 2 && p.Draw.length === 1, "refill");
+  const seed = g.seed;
+  act(() => freeRoll(0));
+  const after = JSON.stringify(g);
+  undo();
+  ok(g.seed === seed && p.batch.length === 2, "restore batch");
+  freeRoll(0);
+  ok(JSON.stringify(g) === after, "same dice");
+  run();
+  use(p.Active[1]);
+  ok(p.coin === 3, "Feathers Run independent");
+  beginMove();
+  endMove();
+  ok(p.credit === 4, "second reward");
+  reset();
+  activateDie(face("aqua"));
+  useCultNow(0);
+  walk(["7,1"]);
+  ok(earlyReward() && p.pending === "lose" && hasImmediate(p), "early loss");
+  ready();
+  ok(p.state === "Push", "loss blocks pass");
+  resolveChoice();
+  ok(!hasImmediate(p), "decline loss");
+  reset();
+  place("0,4");
+  activateDie(face("aqua"));
+  useCultNow(0);
+  walk(["0,5"]);
+  ok(p.pending === "lose" && p.rewards.length === 2, "triple pending");
+  for (let j = 0; j < 3; j++) resolveChoice();
+  ok(!earlyReward(), "all resolved");
+  reset();
+  place("7,11");
+  activateDie(face("aqua"));
+  useCultNow(0);
+  walk(["8,11"]);
+  ok(!p.pending, "no instant pit");
+  beginMove();
+  endMove();
+  ok(p.pending === "pit", "pit at move end");
+  reset();
+  place("8,15");
+  activateDie(face("aqua"));
+  useCultNow(0);
+  walk(["F"]);
+  ok(
+    finishedRace(p) && !p.feather && g.stage === "Roll",
+    "early finish still plays round",
   );
-}
+  reset();
+  p.Roll = [die("light")];
+  p.Draw = [die("light"), die("light")];
+  activateDie(face("green", "Power"));
+  activateDie(face("brown"));
+  activateDie(face("green"));
+  ok(!canProtect(0), "resolve Now first");
+  useCultNow(1);
+  freeRoll(0);
+  ok(!p.Active[1].used && canProtect(0), "Pup can be copied");
+  const prior = g.seed;
+  act(() => protectNext(0, 1));
+  ok(p.protectedNext && p.Active[1].now && hasImmediate(p), "queued repeat");
+  toss();
+  ok(g.seed === prior && p.protectedNext, "cannot roll mid-repeat");
+  undo();
+  ok(!p.protectedNext && !p.Active[0].used, "undo power");
+  protectNext(0, 1);
+  useCultNow(1);
+  freeRoll(0);
+  ok(
+    p.protectedNext && !p.free && !p.Active[1].used,
+    "free roll preserves protection",
+  );
+  protectNext(2);
+  ok(!p.Active[2].used, "cannot stack");
+  p.Roll = [die("light")];
+  g.seed = 1;
+  toss();
+  ok(
+    p.state === "Push" && !p.protectedNext && p.Roll.length === 1 && risk(),
+    "protected miss",
+  );
+  g.seed = 1;
+  toss();
+  ok(p.state === "Bust?", "next push unsafe");
+  reset();
+  p.Roll = [die("light")];
+  activateDie(face("green", "Power"));
+  protectNext(0);
+  ok(p.protectedNext, "power without other Now");
+  reset();
+  activateDie(face("green", "Power"));
+  activateDie(face("brown"));
+  chooseNow(1, false);
+  p.Draw = [die("light")];
+  protectNext(0, 1);
+  useCultNow(1);
+  g.seed = 1;
+  freeRoll(0);
+  ok(p.Roll.length === 1 && p.protectedNext, "repeat creates first miss");
+  reset();
+  p.Roll = [die("light")];
+  activateDie(face("green", "Power"));
+  activateDie(face("pink", "Power"));
+  useFowlNow(1);
+  protectNext(0, 1);
+  useFowlNow(1, "8,1");
+  ok(
+    p.pinkCost === 1 && p.id === "8,1" && p.credit === 4,
+    "copied Water Lover no double charge",
+  );
+  reset();
+  p.Roll = [die("dark")];
+  activateDie(face("green", "Power"));
+  activateDie(face("aqua"));
+  useCultNow(1);
+  walk(["9,1"]);
+  protectNext(0, 1);
+  useCultNow(1);
+  walk(["9,2"]);
+  ok(
+    p.id === "9,2" && p.credit === 2 && p.protectedNext,
+    "repeated Feathers moves",
+  );
+  reset();
+  run();
+  p.Active = [
+    face("purple"),
+    face("white"),
+    face("yellow", "Power"),
+    face("purple"),
+    face("white"),
+    face("blue"),
+    face("light", "1 coin"),
+    face("start", "1 step"),
+  ];
+  useScrappy(0, true);
+  ok(!p.Active[0].used && !p.step, "no token");
+  total();
+  ok(
+    p.hand === 1 && p.step === 2 && p.coin === 5,
+    "Mucheesem, colour and money",
+  );
+  useScrappy(0, true);
+  useScrappy(0, true);
+  useScrappy(1);
+  useScrappy(3);
+  ok(p.step === 12 && !p.hand, "six plus one plus three");
+  p.hand = 2;
+  g.stock.blue = 0;
+  useScrappy(4, true, "blue");
+  ok(p.hand === 2 && !p.Active[4].used, "empty tray");
+  useScrappy(4, true, "red");
+  ok(p.hand === 1 && p.Discard[0].c === "red" && !p.bought.length, "free gain");
+  beginMove();
+  endMove();
+  p.coin = cost("red");
+  gain("red", true);
+  ok(p.bought.length === 1 && p.Discard.length === 2, "same colour bought");
+  round();
+  ok(g.ps[0].limit === 10, "only unspent token next draw");
+  reset();
+  run();
+  p.Active = [face("brown"), face("brown"), face("brown", "3 coins")];
+  use(p.Active[0]);
+  beginMove();
+  endMove();
+  p.coin = 30;
+  gain("blue", true);
+  ok(smartPups().length === 2, "one buy no loss");
+  const stock = g.stock.brown;
+  act(() => gain("pink", true));
+  ok(
+    g.stock.brown === stock + 2 &&
+      p.Active.length === 1 &&
+      p.Active[0].f === "3 coins",
+    "all symbols returned",
+  );
+  undo();
+  ok(
+    smartPups().length === 2 &&
+      p.bought.length === 1 &&
+      g.stock.brown === stock,
+    "undo purchase",
+  );
+  reset();
+  g.first = 2;
+  g.ps[0].Active = [
+    face("red", "Power"),
+    face("aqua"),
+    face("start", "1 step"),
+  ];
+  g.ps[1].Draw = [die("light")];
+  g.ps[2].Active = [face("red"), face("purple")];
+  compare();
+  ok(
+    i === 2 && g.swordTotals.join() === "1,0,1" && comparePending() === 2,
+    "clockwise tie",
+  );
+  chooseDonor(2);
+  ok(!p.hand, "cannot target self");
+  chooseDonor(0);
+  ok(
+    i === 0 &&
+      g.ps[2].hand === 1 &&
+      g.ps[2].credit === 3 &&
+      comparePending() === 0,
+    "donor chosen",
+  );
+  beginMove();
+  ok(g.stage === "Compare", "transfer blocks movement");
+  giveToWinner("Active", 2);
+  ok(g.takeThat, "start exempt");
+  total();
+  ok(p.coin === 3, "use before giving");
+  const supply = g.stock.aqua;
+  act(() => giveToWinner("Active", 1));
+  ok(
+    i === 2 &&
+      !g.takeThat &&
+      !active("red") &&
+      g.stock.aqua === supply &&
+      p.Discard[0].used &&
+      g.ps[0].coin === 3 &&
+      !p.bought.length,
+    "gift without purchase",
+  );
+  undo();
+  ok(i === 0 && p.Active[1].used && g.ps[2].hand === 1, "restore donor");
+  giveToWinner("Active", 0);
+  ok(
+    p.returnRed && g.swordTotals[0] === 1 && p.Discard[0].c === "red",
+    "frozen totals",
+  );
+  returnRedDie("Discard", 0);
+  useScrappy(1, true);
+  ok(
+    !p.hand && p.step === 6 && active("red"),
+    "use comparison token and keep red",
+  );
+  reset(2);
+  p.Active = [face("red")];
+  g.ps[1].Draw = [die("light")];
+  compare();
+  chooseDonor(null);
+  ok(
+    !p.hand && !p.credit && !active("red") && !g.takeThat,
+    "declined but compulsory loss",
+  );
+  reset(2);
+  p.Active = [face("red")];
+  g.ps[1].Roll = [die("start")];
+  compare();
+  chooseDonor();
+  ok(!g.takeThat && p.hand === 1, "no legal donor");
+  reset();
+  compare();
+  ok(!g.takeThat && comparePending() == null, "no swords");
+  for (const z of zones) {
+    reset(2);
+    p.Active = [face("red")];
+    g.ps[1][z] = [die("dark")];
+    compare();
+    chooseDonor(1);
+    giveToWinner(z, 0);
+    ok(p.Discard[0]?.c === "dark" && !g.ps[1][z].length, "transfer from " + z);
+  }
+  reset();
+  delete g.guidedCult;
+  activateDie(face("aqua"));
+  ok(!hasImmediate(p) && !newCard("Take That"), "legacy round");
+  round();
+  ok(g.guidedCult && newCard("Take That"), "new round");
+  g = saved;
+  defaults();
+  historyList = [];
+  render();
+  return "Cult of the New, immediate rewards, protected repeats, tokens and Take That! passed";
+};

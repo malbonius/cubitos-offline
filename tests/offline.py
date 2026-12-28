@@ -1,3 +1,4 @@
+from interface_touch import interface_touch
 from audit_touch import audit_touch
 from whatevs_touch import whatevs_touch
 from now_touch import now_touch
@@ -66,6 +67,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  now_touch(p,tmp)
  whatevs_touch(p,tmp)
  audit_touch(p,tmp)
+ interface_touch(p,tmp)
  # Exercise an actual export and import with a pending destination reward.
  p.evaluate("""() => {
    g=undefined; raceFour(); start(); beginMove();
