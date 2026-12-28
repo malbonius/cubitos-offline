@@ -8,15 +8,20 @@
     for (let n = 0; n < 100; n++) {
       const j = p.Active.findIndex((d) => d.now);
       const r = p.Active.findIndex(responding);
-      if (p.instant && !movingCheese(p)) p.instant = 0;
-      if (movingCheese(p)) {
+      const vant = p.Active.findIndex((d) => vantDue(d));
+      if (p.instant && !planImmediate(p)) p.instant = 0;
+      if (planImmediate(p)) {
         if (p.id === "F") resumeAtStart(p);
         const route = legalRoutes(p.id, 100).get("F");
-        check(route, "cheese route");
+        check(route, "immediate route");
         walk(route.slice(0, p.instant));
       } else if (p.free) freeRoll(p.freeGreys ? p.Draw.findIndex(grey) : 0);
       else if (j >= 0) {
-        if (instantFace(p.Active[j])) {
+        if (benjaminNow(p.Active[j])) {
+          const k = p.Roll.findIndex(grey);
+          if (k < 0) chooseNow(j, false);
+          else pinch(j, k, p.Roll[k].c === "dark" ? "1 step" : "1 coin");
+        } else if (instantFace(p.Active[j])) {
           if (p.Active[j].c === "white") {
             const k = p.Roll.findIndex((d) => d.c !== "white");
             if (k < 0) catCredit(j);
@@ -44,10 +49,15 @@
         } else if (has(p.Active[j], "Cubeasaurus") && g.stock.white)
           borrowDie(j, "white", "Skill");
         else chooseNow(j, !has(p.Active[j], "Cubeasaurus"));
+      } else if (vant >= 0) {
+        const k = p.Roll.findIndex(vantTarget);
+        pinch(vant, k, p.Roll[k].c === "light" ? "1 coin" : "1 step");
       } else if (r >= 0)
         respondNow(
           r,
-          p.Active[r].c === "pink" || !!(p.Draw.length + p.Discard.length),
+          has(p.Active[r], cooKey) ||
+            p.Active[r].c === "pink" ||
+            !!(p.Draw.length + p.Discard.length),
         );
       else if (p.chilly) chillySecond();
       else if (p.wizard) wizardBonus(true);
@@ -79,6 +89,11 @@
         useChoice(p.Active.indexOf(d), p.fan >= 4 ? "half" : "one");
     }
     total();
+    while (peggyDue(p)) {
+      const owed = p.peggyOwed;
+      takePeggy(g.stock.dark ? "dark" : "light");
+      check(p.peggyOwed < owed, "grey choice stalled");
+    }
     p.Active.forEach((d, j) => {
       if (scrappy(d)) useScrappy(j, !!p.hand && d.c === "purple");
     });
@@ -147,6 +162,14 @@
     function marathon() {
       victory(4, true);
     },
+    function customPeggy() {
+      victory(3);
+      setup.aqua = peggyKey;
+    },
+    function customCoo() {
+      victory(1);
+      setup.aqua = cooKey;
+    },
   ])
     for (const size of [2, 3]) {
       g = undefined;
@@ -182,6 +205,8 @@
             (p.must || (n < 9 && (!risk() || p.Roll.length >= 6)));
             n++
           ) {
+            const green = p.Active.findIndex(benjamin);
+            if (green >= 0) pushGreen(green);
             const guard = p.Active.findIndex((d, k) => canProtect(k));
             if (guard !== -1) {
               const target =
@@ -249,6 +274,16 @@
         beginMove();
         for (let j = 0; j < size; j++) {
           check(p.state === "Move", "wrong movement order");
+          if (g.set.aqua === "Decision Pigeon") {
+            const to = [...pigeonRoutes().keys()].find(
+              (id) => path.indexOf(id) > path.indexOf(p.id),
+            );
+            if (to) {
+              p.pigeonPicking = true;
+              movePigeon(to);
+              check(p.id === to, "pigeon move");
+            }
+          }
           if (g.track === 1) {
             // Follow the black branch and then the dry route. Optional manual card effects are skipped.
             for (let k = 0; p.step > 0 && k < 20; k++) {
