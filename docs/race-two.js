@@ -143,7 +143,7 @@ function checkMovement() {
     return;
   }
   const players = g.ps.flatMap((q, j) =>
-    q.Active.some(pendingRun) ? [names[j]] : [],
+    q.Active.some(pendingRun) || cowPairs(q) ? [names[j]] : [],
   );
   if (players.length)
     return popup(

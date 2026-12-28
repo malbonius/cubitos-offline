@@ -66,9 +66,16 @@ function borrowDie(j, c, f) {
   log("Cubasaurus · borrowed " + c + " · " + f);
 }
 function chooseBorrow(j) {
-  const choices = keys(g.stock).filter((c) => c !== "purple" && g.stock[c] > 0);
+  borrowPicker("Cubasaurus", "borrowDie(" + j + ",", "purple");
+}
+function borrowPicker(title, callback, excluded) {
+  const choices = keys(g.stock).filter(
+    (c) => c !== "start" && c !== excluded && g.stock[c] > 0,
+  );
   popup(
-    "<h2>Cubasaurus</h2>" +
+    "<h2>" +
+      title +
+      "</h2>" +
       note(
         "Choose a die and face. Return the die at the end of the round, even if you bust.",
       ) +
@@ -87,7 +94,7 @@ function chooseBorrow(j) {
                     { c, f },
                     "Active",
                     0,
-                    "act(()=>borrowDie(" + j + ",'" + c + "','" + f + "'))",
+                    "act(()=>" + callback + "'" + c + "','" + f + "'))",
                   ),
                 )
                 .join(""),
@@ -176,31 +183,14 @@ function generalReward(take) {
   if (!p.general) return;
   p.general = false;
   if (take) p.step += p.fan;
-  p.returnRed = all(p).some((d) => d.c === "red");
-  if (all(p).filter((d) => d.c === "red").length === 1) {
-    const z = zones.find((z) => p[z].some((d) => d.c === "red"));
-    returnGeneral(
-      z,
-      p[z].findIndex((d) => d.c === "red"),
-    );
-  }
+  requireRedLoss();
   log(
     take
       ? "Supah General · " + p.fan + " steps"
       : "Supah General · declined steps",
   );
 }
-function returnGeneral(z, j) {
-  if (!p.returnRed || p[z][j]?.c !== "red") return;
-  p.returnRed = false;
-  lose(z, j);
-}
 function generalPanel() {
-  if (p.returnRed)
-    return (
-      "<h3>Supah General · return one red die</h3>" +
-      zoneChoices((d) => d.c === "red", "returnGeneral")
-    );
   return (
     "<h3>Supah General</h3>" +
     note("Return one red die even if you decline the steps.") +

@@ -13,6 +13,7 @@ const files = [
   "race-two.js",
   "race-three.js",
   "race-four.js",
+  "race-five.js",
   "timing.js",
   "style.css",
   "game.js",

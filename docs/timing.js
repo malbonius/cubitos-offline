@@ -1,10 +1,13 @@
 // The previous release left these decisions to the table. Start tracking
 // them only on a fresh round, never part-way through an imported round.
 function newCard(n) {
-  return g.newGuides && (thirdSet.includes(n) || fourthSet.includes(n));
+  return (
+    (g.newGuides && (thirdSet.includes(n) || fourthSet.includes(n))) ||
+    (g.guidedFive && fifthSet.includes(n))
+  );
 }
-function zoneChoices(filter, fn, prefix = "") {
-  return zones
+function zoneChoices(filter, fn, prefix = "", sources = zones) {
+  return sources
     .map((z) => {
       const choices = p[z]
         .map((d, j) =>
@@ -24,7 +27,7 @@ function zoneChoices(filter, fn, prefix = "") {
 }
 function activateDie(d) {
   p.Active.push(d);
-  if (has(d, "The Cheese Stands Alone")) p.must = true;
+  if (g.stage === "Roll" && has(d, "The Cheese Stands Alone")) p.must = true;
   if (
     has(d, "Dugout") ||
     (g.newGuides && (has(d, "Batter Beaver") || has(d, "Cubeasaurus")))
@@ -124,6 +127,24 @@ function immediatePanel() {
     );
   return "";
 }
+// Champion and Supah General both require a red loss from any zone.
+// A temporary red is eligible. Removing it here also settles its later return.
+function requireRedLoss() {
+  const count = all(p).filter((d) => d.c === "red").length;
+  p.returnRed = count > 0;
+  if (count === 1) {
+    const z = zones.find((z) => p[z].some((d) => d.c === "red"));
+    returnRedDie(
+      z,
+      p[z].findIndex((d) => d.c === "red"),
+    );
+  }
+}
+function returnRedDie(z, j) {
+  if (!p.returnRed || p[z][j]?.c !== "red") return;
+  p.returnRed = false;
+  lose(z, j);
+}
 function comparePending() {
   return order().find((j) => {
     const q = g.ps[j];
@@ -134,7 +155,14 @@ function comparePanel() {
   const now = immediatePanel();
   if (now) return now;
   if (p.jacques) return jacquesPanel();
-  if (p.general || p.returnRed) return generalPanel();
+  if (p.returnRed)
+    return (
+      "<h3>" +
+      cardTitle(g.set.red) +
+      " · return one red die</h3>" +
+      zoneChoices((d) => d.c === "red", "returnRedDie")
+    );
+  if (p.general) return generalPanel();
   const next = comparePending();
   if (next != null)
     return btn(
@@ -146,8 +174,12 @@ function comparePanel() {
 }
 function extraRunChoices() {
   if (!g.newGuides) return "";
+  const oranges = g.guidedFive
+    ? p.Active.filter((d) => has(d, "Mr Bats") && !d.used)
+    : [];
   return p.Active.map((d, j) => {
     if (d.used) return "";
+    if (oranges[0] === d) return batsPanel(j, oranges.length);
     if (has(d, "Fat Cat")) return catPanel(j, d);
     if (has(d, "Benchwarmer"))
       return btn("Benchwarmer", "benchPanel(" + j + ")");
@@ -161,10 +193,17 @@ function individualRun() {
   return row(
     p.Active.map((d, j) =>
       !d.used && skill(d) && guidedFace(d)
-        ? action(
-            "Use " + (has(d, "Cubeasaurus") ? "Cubasaurus" : g.set[d.c]),
-            "use(p.Active[" + j + "])",
-          )
+        ? g.guidedFive && has(d, "You Bet Jurrasican")
+          ? btn(
+              "You Bet Jurassican · choose steps",
+              "chooseJurassican(" + j + ")",
+            )
+          : action(
+              "Use " +
+                cardTitle(g.set[d.c]) +
+                (has(d, "Bad Cheese") && d.f === "Power" ? " · power" : ""),
+              "use(p.Active[" + j + "])",
+            )
         : "",
     ).join(""),
   );
@@ -174,6 +213,7 @@ function pendingRun(d) {
     !d.used &&
     skill(d) &&
     (guidedFace(d) ||
+      (g.guidedFive && has(d, "Mr Bats")) ||
       ["Cat Tastrophy", "The Big Cheese", "Reliever Beaver"].includes(
         g.set[d.c],
       ) ||
@@ -219,6 +259,10 @@ function cleanupRun() {
 function cardTitle(n) {
   return (
     {
+      "Mr Bats": "Mr. Bats",
+      "Dr Livingstone": "Dr. Livingstone",
+      "You Bet Jurrasican": "You Bet Jurassican",
+      "Up To11": "Up to 11",
       Cubeasaurus: "Cubasaurus",
       "Llama Rama": "Llama-Rama",
       "Supah General": "Supah General!",
@@ -232,6 +276,12 @@ function mandatoryNote() {
   const names = ["Dapper Doggie", "Cubeasaurus", "Wizard"].filter((n) =>
     p.Active.some((d) => has(d, n)),
   );
+  if (g.guidedFive) {
+    if (p.Active.some((d) => has(d, "Dr Livingstone")))
+      names.push("Dr Livingstone");
+    if (p.Active.some((d) => has(d, "Bad Cheese") && d.f === "Power"))
+      names.push("Bad Cheese power");
+  }
   if (!names.length) return "";
   return note(
     "Return before moving · " +
