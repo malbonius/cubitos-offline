@@ -1,3 +1,4 @@
+from six_touch import race_six_touch
 from five_touch import race_five_touch
 from playwright.sync_api import sync_playwright
 from pathlib import Path
@@ -39,8 +40,10 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  print(p.evaluate(Path('tests/still.js').read_text()))
  print(p.evaluate(Path('tests/abilities.js').read_text()))
  print(p.evaluate(Path('tests/five.js').read_text()))
+ print(p.evaluate(Path('tests/six.js').read_text()))
  print(p.evaluate(Path('tests/presets.js').read_text()))
  race_five_touch(p,tmp)
+ race_six_touch(p,tmp)
  # Exercise an actual export and import with a pending destination reward.
  p.evaluate("""() => {
    g=undefined; raceFour(); start(); beginMove();

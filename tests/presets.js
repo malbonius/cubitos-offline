@@ -29,7 +29,7 @@
         fatCat(j, g.stock.dark ? "dark" : g.stock.light ? "light" : "none");
       }
   }
-  for (const preset of [raceThree, raceFour, raceFive])
+  for (const preset of [raceThree, raceFour, raceFive, raceSix])
     for (const size of [2, 3]) {
       g = undefined;
       count = size;
@@ -49,10 +49,13 @@
           effects();
           for (
             let n = 0;
-            n < 9 && p.Roll.length && (!risk() || p.Roll.length >= 6);
+            n < 100 &&
+            p.Roll.length &&
+            (p.must || (n < 9 && (!risk() || p.Roll.length >= 6)));
             n++
           ) {
             toss();
+            while (rescues().length && all(p).some(grey)) rescueRoll(true);
             if (p.state === "Bust?") {
               if (p.Active.some((d) => has(d, "Keep On Rollin"))) keepRolling();
               else {
@@ -72,6 +75,14 @@
         check(g.stage === "Compare", "swords");
         for (const j of order()) {
           select(j);
+          if (p.crabby) {
+            targetCrabby(crabbyTargets()[0]);
+            const z = zones.find((z) =>
+              p[z].some((d) => grey(d) && canGive(d)),
+            );
+            if (z) resolveCrabby(z, p[z].findIndex(grey));
+            else resolveCrabby();
+          }
           if (p.general) generalReward(true);
           if (p.returnRed && p.Active.some((d) => d.c === "red"))
             returnRedDie(
