@@ -9,9 +9,7 @@ const secondSet = [
   "The Big Cheese",
 ];
 function raceTwo(index = 0) {
-  setup = Object.fromEntries(secondSet.map((n) => [col(n), n]));
-  expanded = false;
-  track = index;
+  applyPreset(secondSet, index);
 }
 function drawCount(q) {
   return q.Roll.filter((d) => d.c !== "start" && !freeColour(q, d)).length;
@@ -143,7 +141,9 @@ function checkMovement() {
     return;
   }
   const players = g.ps.flatMap((q, j) =>
-    q.Active.some(pendingRun) || cowPairs(q) ? [names[j]] : [],
+    q.Active.some(pendingRun) || cowPairs(q) || sevenPending(q)
+      ? [names[j]]
+      : [],
   );
   if (players.length)
     return popup(

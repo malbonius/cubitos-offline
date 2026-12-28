@@ -61,6 +61,7 @@ let g,
   zoom = 1,
   setup = {},
   track = 2,
+  plannedLaps = 1,
   count = 2,
   expanded = false,
   storage = true;
@@ -128,16 +129,21 @@ function inspectCard(n) {
             (thirdSet.includes(n) || fourthSet.includes(n))) ||
           ((!g || !$(".map") || g.guidedFive) && fifthSet.includes(n)) ||
           ((!g || !$(".map") || g.guidedSix) && sixthSet.includes(n)) ||
+          ((!g || !$(".map") || g.guidedSeven) && seventhSet.includes(n)) ||
           guided(n)
           ? "Guided effect • check the printed conditions and handle any additional timing or terrain manually."
           : "Apply the printed effect using dice and table controls.",
       ),
   );
 }
-function defaults() {
-  setup = Object.fromEntries(initial.map((n) => [col(n), n]));
+function applyPreset(market, boardIndex, laps = 1) {
+  setup = Object.fromEntries(market.map((n) => [col(n), n]));
   expanded = false;
-  track = 2;
+  track = boardIndex;
+  plannedLaps = laps;
+}
+function defaults() {
+  applyPreset(initial, 2);
 }
 function diceRandom() {
   let x = (g.seed = (g.seed + 0x6d2b79f5) >>> 0);
@@ -227,6 +233,9 @@ function active(c) {
 function guided(n) {
   return (
     ["Rich Dog", "Smelly Cat", "Rollosaurus", "Bob"].includes(n) ||
+    (g?.guidedSeven &&
+      (["Schmutz", "Muggles"].includes(n) ||
+        (n === "Pronto Bronto" && mapped()))) ||
     Object.hasOwn(extra, n) ||
     (g?.newGuides &&
       [
@@ -249,7 +258,7 @@ function guide() {
       ) +
       "<h3>3 · Compare</h3>" +
       note(
-        "Lock swords for every runner. Mr Soldier and Punch Guy apply automatically. Resolve Jacques Couteau, Champion, Crabby or Supah General when prompted. Other red cards need manual resolution. Use the runner tabs to complete outstanding effects.",
+        "Lock swords for every runner. Mr Soldier and Punch Guy apply automatically. Resolve Jacques Couteau, Champion, Crabby, El Bandito or Supah General when prompted. Other red cards need manual resolution. Use the runner tabs to complete outstanding effects.",
       ) +
       "<h3>4 · Move and buy</h3>" +
       note(
@@ -266,6 +275,13 @@ function guide() {
       "<h3>Race 6 choices</h3>" +
       note(
         "Choose the order of Fast Cat and Stogie. Neither free roll satisfies a compulsory push. Rolling Stoned lets you reroll grey dice to prevent a bust. For Crabby, choose an opponent tied for fewest swords, then tap a die to give it away or skip the gift. You must still return a red die.",
+      ) +
+      "<h3>Race 7 · two laps</h3>" +
+      note(
+        "Cross the shared Start and Finish from the left to complete a lap. Continue to the right with any steps left. Catch-up dice include completed laps. Pronto Bronto only counts lines remaining this lap.",
+      ) +
+      note(
+        "After a bust, Punk Fruit can keep active green and grey dice. Roll different colours during Run. Set a miss with Pinch Eater or roll misses twice with Chilly. Resolve immediate effects before continuing. Use Cheese Boy before giving up brown dice. If you lost a die, check Schmutz after rewards.",
       ) +
       "<h3>Strategy tests</h3>" +
       note(
@@ -300,6 +316,7 @@ function lobby() {
         btn("Race 4", "raceFour();lobby()") +
         btn("Race 5", "raceFive();lobby()") +
         btn("Race 6", "raceSix();lobby()") +
+        btn("Race 7", "raceSeven();lobby()") +
         btn("Race 2 cards · Testing the Waters", "raceTwo(5);lobby()") +
         btn(
           "Shuffle cards",
@@ -313,8 +330,24 @@ function lobby() {
         btn("Start race", "start()", "go"),
     ) +
     note(
-      "Choose a preset or mix cards and tracks. All four base tracks guide movement, rewards and red lines. Races 1 to 6 have guided abilities.",
+      "Choose a preset or mix cards and tracks. All four base tracks guide movement, rewards and red lines. All seven Champion Tours races have guided abilities.",
     ) +
+    ([0, 2, 4, 5].includes(track)
+      ? row(
+          "<b>" +
+            tracksList[track] +
+            "</b>" +
+            [1, 2]
+              .map((n) =>
+                btn(
+                  n === 1 ? "1 lap" : "2 laps",
+                  "plannedLaps=" + n + ";lobby()",
+                  n === plannedLaps ? "on" : "",
+                ),
+              )
+              .join(""),
+        )
+      : note("Manual track · one lap")) +
     "</section><div class=grid>" +
     tracksList
       .map(
@@ -367,6 +400,9 @@ const starts = [
   die = (c) => ({ c, f: "Blank" }),
   roll = (d) => {
     d.f = faces[d.c][diceRandom()] || "Blank";
+    delete d.schmutzPaid;
+    delete d.cheeseSteps;
+    delete d.cheeseLoss;
     delete d.declined;
     delete d.used;
     delete d.now;
@@ -395,6 +431,7 @@ function start() {
   g = {
     v: 1,
     lineVersion: 2,
+    laps: [0, 2, 4, 5].includes(track) ? plannedLaps : 1,
     watersMapped: track === 5,
     curveMapped: track === 0,
     stillMapped: track === 4,
@@ -444,11 +481,12 @@ function round() {
   g.newGuides = true;
   g.guidedFive = true;
   g.guidedSix = true;
+  g.guidedSeven = true;
   g.stage = "Roll";
   delete g.compare;
   delete g.swordTotals;
   for (const runner of g.ps) resumeAtStart(runner);
-  let lead = Math.max(...g.ps.map((q) => q.line));
+  let lead = Math.max(...g.ps.map(raceProgress));
   g.ps.forEach((q, j) => {
     for (let z of zones) q[z] = q[z].filter((d) => d.c != "start");
     if (j == g.first) q.Roll.push(die("start"));
@@ -469,7 +507,8 @@ function round() {
       general: false,
       returnRed: false,
       jacques: 0,
-      limit: 9 + q.hand + lead - q.line,
+      lostDie: false,
+      limit: 9 + q.hand + lead - raceProgress(q),
       coin: 0,
       step: 0,
       risk: false,
@@ -594,6 +633,7 @@ function lose(z, j) {
   if (d.c == "start") return;
   p[z].splice(j, 1);
   g.stock[d.c]++;
+  if (g.guidedSeven) p.lostDie = true;
   log("Lost " + d.c);
 }
 function use(d) {
@@ -620,6 +660,11 @@ function use(d) {
   log("Used " + d.c + " · " + f);
 }
 function total() {
+  if (hasImmediate(p)) return;
+  if (g.guidedSeven)
+    p.Active.forEach((d, j) => {
+      if (cheeseOptions(p, d).steps) cheeseBoy(j);
+    });
   // Count colours and active dice before returning dice to their trays.
   const dice = [...p.Active].sort(
     (a, b) => Number(mustReturn(a)) - Number(mustReturn(b)),
@@ -673,6 +718,7 @@ function lock() {
   if (g.newGuides && w >= 0 && g.set.red === "Supah General") p.general = true;
   if (g.guidedFive && w >= 0 && g.set.red === "Champion") awardChampion();
   if (g.guidedSix && w >= 0 && g.set.red === "Crabby") startCrabby();
+  if (g.guidedSeven && g.set.red === "El Bandito") compareBandito();
   log(g.compare);
   if (w >= 0 && g.set.red === "Punch Guy") punchReward();
   if (w >= 0 && g.set.red == "Mr Soldier") {
@@ -696,7 +742,7 @@ function pay(n) {
   p.credit -= n - a;
 }
 function gain(c, buy = false, z = "Discard") {
-  if (!g.stock[c] || (buy && beaverDue())) return;
+  if (!g.stock[c] || (buy && (beaverDue() || schmutzDue()))) return;
   if (buy) {
     pay(cost(c));
     p.bought.push(c);
@@ -706,14 +752,14 @@ function gain(c, buy = false, z = "Discard") {
   log((buy ? "Bought " : "Gained ") + c);
 }
 function done() {
-  if (beaverDue()) return;
+  if (beaverDue() || schmutzDue()) return;
   discard();
   p.state = "Done";
   p.step = p.coin = 0;
   let j = order().find((j) => g.ps[j].state != "Done");
   if (j != null) return select(j);
   if (g.newGuides) returnBorrowed();
-  let score = g.ps.map((q) => (q.lap ? 10000 * q.lap + q.beyond : 0)),
+  let score = g.ps.map((q) => (finishedRace(q) ? 10000 * q.lap + q.beyond : 0)),
     best = Math.max(...score);
   if (best && score.filter((x) => x == best).length == 1) {
     g.stage = "Finished";
@@ -747,12 +793,14 @@ function finish() {
   p.pos = starts[g.track];
   p.id = "S";
   p.line = 0;
-  if (keepsFinishMarker() && !canMove()) {
+  if (finishedRace(p) && keepsFinishMarker() && !canMove()) {
     p.id = "F";
     p.pos = board().grid.F;
     p.line = board().band("F");
   }
-  log("Crossed finish");
+  log(
+    finishedRace(p) ? "Crossed finish" : "Lap complete · continue from Start",
+  );
 }
 let mode = "";
 function applyBob(id) {
@@ -776,7 +824,7 @@ function walk(path) {
     p.hasMoved = true;
     if (p.instant) p.instant--;
     else spendSteps(1, wet);
-    if (p.lap) p.beyond++;
+    if (finishedRace(p)) p.beyond++;
     if (id === board().finish) return finish();
     p.id = id;
     p.pos = board().grid[id];
@@ -814,7 +862,7 @@ function tap(e) {
     if (mode !== "place") {
       if (p.instant) p.instant--;
       else spendSteps(1);
-      if (p.lap) p.beyond++;
+      if (finishedRace(p)) p.beyond++;
     } else {
       mode = "";
       if (mapped()) {
@@ -929,7 +977,7 @@ function toolsPanel() {
         limit: "Draw this round",
         hand: "Hands",
         fan: "Fan position only",
-        lap: "Finishes",
+        lap: "Completed laps",
         beyond: "Beyond start",
       })
         .map(
@@ -1082,6 +1130,16 @@ function controls() {
       )
     );
   }
+  if (s === "Bust?" && g.guidedSeven && p.Active.some(unusedPunk))
+    return (
+      note(
+        "You busted. Keep all active green and grey dice with Punk Fruit or discard everything active. Both options advance one fan.",
+      ) +
+      row(
+        btn("Punk Fruit · keep green and grey", "act(punkBust)", "go") +
+          btn("Discard all active dice", "act(bust)"),
+      )
+    );
   if (s === "Bust?" && g.guidedSix && g.set.green === "Rolling Stoned")
     return rescuePanel();
   if (s == "Bust?")
@@ -1216,6 +1274,7 @@ function controls() {
         )
       );
     }
+    if (schmutzDue()) return schmutzPanel();
     if (beaverDue()) return beaverPanel();
     return (
       note(
@@ -1355,7 +1414,7 @@ function render() {
             " · " +
             (g.swordTotals?.[j] ?? swords(q)) +
             " swords" +
-            (q.lap ? "<br>Finish +" + q.beyond : ""),
+            lapLabel(q),
           "mode='';select(" + j + ");render()",
           i == j ? "on" : "",
           g.stage == "Finished",
@@ -1444,13 +1503,24 @@ function render() {
     note(
       mapped()
         ? "White dots show legal steps." +
+            (raceLaps() > 1 && !finishedRace(p)
+              ? " Lap " +
+                (p.lap + 1) +
+                " of 2 · " +
+                p.line +
+                " of " +
+                lapLines() +
+                " red lines this lap · " +
+                raceProgress(p) +
+                " overall."
+              : "") +
             (g.track === 0
               ? " Start on the left. Finish at the bottom centre. Stop on a shortcut to use it."
               : g.track === 4
                 ? " Start at the bottom left. Finish at the top right. Stop on a shortcut or jet pack to use it."
                 : g.track === 5
                   ? " Stop on a shortcut or jet pack to use it."
-                  : "")
+                  : " Leave Start to the right. Enter from the left to complete a lap.")
         : [0, 4, 5].includes(g.track)
           ? "Legacy race · manual movement. Start a new race on this track for mapped movement."
           : "Free placement · judge legal steps on the scan. Use Table controls for specials.",
@@ -1477,7 +1547,8 @@ function render() {
     ((!g.newGuides &&
       vals(g.set).some((n) => thirdSet.includes(n) || fourthSet.includes(n))) ||
     (!g.guidedFive && vals(g.set).some((n) => fifthSet.includes(n))) ||
-    (!g.guidedSix && vals(g.set).some((n) => sixthSet.includes(n)))
+    (!g.guidedSix && vals(g.set).some((n) => sixthSet.includes(n))) ||
+    (!g.guidedSeven && vals(g.set).some((n) => seventhSet.includes(n)))
       ? note(
           "Earlier save · finish this round with the previous card controls. The new guidance starts next round.",
         )
@@ -1519,7 +1590,11 @@ function render() {
           "<div>" +
           card(g.set[c]) +
           row(
-            (s == "Buy" && !p.pending && !beaverDue() && !(mapped() && p.bonus)
+            (s == "Buy" &&
+            !p.pending &&
+            !beaverDue() &&
+            !schmutzDue() &&
+            !(mapped() && p.bonus)
               ? action(
                   "Buy " + cost(c),
                   "gain('" + c + "',true)",

@@ -10,9 +10,7 @@ const fifthSet = [
   "Bad Cheese",
 ];
 function raceFive() {
-  setup = Object.fromEntries(fifthSet.map((n) => [col(n), n]));
-  expanded = false;
-  track = 0;
+  applyPreset(fifthSet, 0);
 }
 
 function awardChampion() {

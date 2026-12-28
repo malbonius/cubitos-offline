@@ -10,9 +10,7 @@ const thirdSet = [
   "Ledercheesen",
 ];
 function raceThree() {
-  setup = Object.fromEntries(thirdSet.map((n) => [col(n), n]));
-  expanded = false;
-  track = 5;
+  applyPreset(thirdSet, 5);
 }
 function beforePush() {
   const count = (n) => p.Active.filter((d) => has(d, n)).length;

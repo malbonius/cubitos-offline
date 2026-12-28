@@ -9,9 +9,7 @@ const fourthSet = [
   "Stinky Cheese",
 ];
 function raceFour() {
-  setup = Object.fromEntries(fourthSet.map((n) => [col(n), n]));
-  expanded = false;
-  track = 4;
+  applyPreset(fourthSet, 4);
 }
 const grey = (d) => d.c === "light" || d.c === "dark";
 function dapper(d) {

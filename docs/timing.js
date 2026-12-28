@@ -4,7 +4,8 @@ function newCard(n) {
   return (
     (g.newGuides && (thirdSet.includes(n) || fourthSet.includes(n))) ||
     (g.guidedFive && fifthSet.includes(n)) ||
-    (g.guidedSix && sixthSet.includes(n))
+    (g.guidedSix && sixthSet.includes(n)) ||
+    (g.guidedSeven && seventhSet.includes(n))
   );
 }
 function zoneChoices(filter, fn, prefix = "", sources = zones) {
@@ -31,6 +32,7 @@ function activateDie(d) {
   if (g.stage === "Roll" && has(d, "The Cheese Stands Alone")) p.must = true;
   if (
     has(d, "Dugout") ||
+    (g.guidedSeven && (has(d, "Muggles") || has(d, "Pinch Eater"))) ||
     (g.guidedSix && (has(d, "Stogie") || has(d, "Fast Cat"))) ||
     (g.newGuides && (has(d, "Batter Beaver") || has(d, "Cubeasaurus")))
   )
@@ -48,7 +50,7 @@ function startFree(name, n) {
 }
 function chooseNow(j, take) {
   const d = p.Active[j];
-  if (!d?.now || p.free) return;
+  if (!d?.now || p.free || (take && has(d, "Pinch Eater"))) return;
   delete d.now;
   const n = g.set[d.c];
   if (take && n === "Stogie") rollBonus(takeGroup(stogieZones, stogieDie), n);
@@ -67,9 +69,17 @@ function freeRoll(j) {
   rollBonus(dice, p.freeName || "Dugout");
 }
 function hasImmediate(q) {
-  return q.free || q.Active.some((d) => d.now) || q.wizard || q.leder;
+  return (
+    q.punk ||
+    q.chilly ||
+    q.free ||
+    q.Active.some((d) => d.now) ||
+    q.wizard ||
+    q.leder
+  );
 }
 function immediatePanel() {
+  if (p.punk) return punkPanel();
   if (p.free && p.Draw.length)
     return (
       "<h3>" +
@@ -85,6 +95,7 @@ function immediatePanel() {
     );
   const now = p.Active.map((d, j) => {
     if (!d.now) return "";
+    if (has(d, "Pinch Eater")) return pinchPanel(j);
     if (has(d, "Stogie")) return stogiePanel(j);
     const cube = has(d, "Cubeasaurus");
     const name = cube ? "Cubasaurus" : g.set[d.c];
@@ -109,6 +120,7 @@ function immediatePanel() {
     );
   }).join("");
   if (now) return now;
+  if (p.chilly) return chillyPanel();
   if (p.wizard)
     return (
       "<h3>Wizard · " +
@@ -156,12 +168,20 @@ function returnRedDie(z, j) {
 function comparePending() {
   return order().find((j) => {
     const q = g.ps[j];
-    return q.crabby || q.jacques || q.general || q.returnRed || hasImmediate(q);
+    return (
+      q.bandito ||
+      q.crabby ||
+      q.jacques ||
+      q.general ||
+      q.returnRed ||
+      hasImmediate(q)
+    );
   });
 }
 function comparePanel() {
   const now = immediatePanel();
   if (now) return now;
+  if (p.bandito) return banditoPanel();
   if (p.jacques) return jacquesPanel();
   if (p.crabby) return crabbyPanel();
   if (p.returnRed)
@@ -186,14 +206,17 @@ function extraRunChoices() {
   const oranges = g.guidedFive
     ? p.Active.filter((d) => has(d, "Mr Bats") && !d.used)
     : [];
-  return p.Active.map((d, j) => {
-    if (d.used) return "";
-    if (oranges[0] === d) return batsPanel(j, oranges.length);
-    if (has(d, "Fat Cat")) return catPanel(j, d);
-    if (has(d, "Benchwarmer"))
-      return btn("Benchwarmer", "benchPanel(" + j + ")");
-    return "";
-  }).join("");
+  return (
+    sevenChoices() +
+    p.Active.map((d, j) => {
+      if (d.used) return "";
+      if (oranges[0] === d) return batsPanel(j, oranges.length);
+      if (has(d, "Fat Cat")) return catPanel(j, d);
+      if (has(d, "Benchwarmer"))
+        return btn("Benchwarmer", "benchPanel(" + j + ")");
+      return "";
+    }).join("")
+  );
 }
 function guidedFace(d) {
   return guided(g.set[d.c]) && (!has(d, "Ledercheesen") || d.f === "Power");
@@ -234,6 +257,7 @@ function pendingRun(d) {
 function takeRun(d) {
   const n = g.set[d.c];
   if (!g.newGuides) return false;
+  if (runSeven(d)) return true;
   if (n === "Dapper Doggie") dapper(d);
   else if (n === "Stinky Cheese") stinky(d);
   else if (n === "Ledercheesen" && d.f === "Power")
@@ -248,14 +272,15 @@ function takeRun(d) {
 function mustReturn(d) {
   return (
     skill(d) &&
-    ([
-      "Dapper Doggie",
-      "Wizard",
-      "Cubeasaurus",
-      "Rich Dog",
-      "Mr Dog",
-      "Dr Livingstone",
-    ].includes(g.set[d.c]) ||
+    ((g.guidedSeven && has(d, "Muggles")) ||
+      [
+        "Dapper Doggie",
+        "Wizard",
+        "Cubeasaurus",
+        "Rich Dog",
+        "Mr Dog",
+        "Dr Livingstone",
+      ].includes(g.set[d.c]) ||
       (d.f === "Power" && ["Bad Cheese", "The Babe"].includes(g.set[d.c])))
   );
 }
@@ -281,6 +306,7 @@ function cleanupRun() {
 function cardTitle(n) {
   return (
     {
+      "Chilly Mc Chillster": "Chilly McChillster",
       "Mr Dog": "Mr. Dog",
       "Mr Bats": "Mr. Bats",
       "Dr Livingstone": "Dr. Livingstone",

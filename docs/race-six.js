@@ -9,9 +9,7 @@ const sixthSet = [
   "The Cheese Stands Alone",
 ];
 function raceSix() {
-  setup = Object.fromEntries(sixthSet.map((n) => [col(n), n]));
-  expanded = false;
-  track = 5;
+  applyPreset(sixthSet, 5);
 }
 
 // Stogie takes the entire eligible group. It never refills Draw from Discard.

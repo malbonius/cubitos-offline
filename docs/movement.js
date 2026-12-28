@@ -85,7 +85,7 @@ function trigger() {
     p.line = board().band(p.id);
     p.pos = board().grid[p.id];
     p.hasMoved = true;
-    if (p.lap) p.beyond++;
+    if (finishedRace(p)) p.beyond++;
   }
   log(effect.label);
 }
@@ -128,4 +128,19 @@ function nearestCell(at) {
     (a, b) => dist(map.grid[a], at) - dist(map.grid[b], at),
   )[0];
   return dist(map.grid[key], at) < 3 ? key : null;
+}
+
+// Keep line local to the board. Only catch-up draws include earlier laps.
+const raceLaps = () => (g.laps === 2 ? 2 : 1);
+const finishedRace = (q) => q.lap >= raceLaps();
+function lapLines() {
+  return board() === rightMap ? linesToFinish("S") : board().band("F");
+}
+function raceProgress(q) {
+  if (!mapped() || raceLaps() === 1) return q.line;
+  return q.lap * lapLines() + (q.id === "F" && q.lap ? 0 : q.line);
+}
+function lapLabel(q) {
+  if (finishedRace(q)) return "<br>Finish +" + q.beyond;
+  return raceLaps() > 1 ? "<br>Lap " + (q.lap + 1) + " of " + raceLaps() : "";
 }
