@@ -9,10 +9,14 @@
       const j = p.Active.findIndex((d) => d.now);
       if (p.free) freeRoll(0);
       else if (j >= 0) {
-        if (has(p.Active[j], "Cubeasaurus") && g.stock.white)
+        if (has(p.Active[j], "Pinch Eater")) {
+          if (p.Roll.length) pinch(j, 0, faces[p.Roll[0].c][0]);
+          else chooseNow(j, false);
+        } else if (has(p.Active[j], "Cubeasaurus") && g.stock.white)
           borrowDie(j, "white", "Skill");
         else chooseNow(j, !has(p.Active[j], "Cubeasaurus"));
-      } else if (p.wizard) wizardBonus(true);
+      } else if (p.chilly) chillySecond();
+      else if (p.wizard) wizardBonus(true);
       else if (p.leder) lederBonus(true);
       else return;
     }
@@ -22,14 +26,70 @@
     if (cowPairs(p) && g.stock.red) borrowCow("red", "Power");
     for (const [j, d] of p.Active.entries())
       if (has(d, "Mr Bats")) bats(j, p.fan >= 4);
+    for (let n = 0; n < 100; n++) {
+      const index = p.Active.findIndex(
+        (d) => !d.used && has(d, "Chilly Mc Chillster"),
+      );
+      if (punkAvailable(p)) {
+        startPunk();
+        for (const z of punkZones) p[z].forEach((_, k) => pickPunk(z, k));
+        finishPunk();
+      } else if (index >= 0) chilly(index);
+      else break;
+      effects();
+    }
+    for (const d of [...p.Active]) {
+      if (d.used) continue;
+      if (has(d, "Captain Bark")) useChoice(p.Active.indexOf(d), "fan");
+      if (has(d, "The Big Cheese"))
+        useChoice(p.Active.indexOf(d), p.fan >= 4 ? "half" : "one");
+    }
     total();
+    p.Active.forEach((d, j) => {
+      if (cheeseOptions(p, d).loss)
+        cheeseBoy(
+          j,
+          p.Roll.findIndex((v) => v.c !== "start"),
+        );
+    });
     for (const [j, d] of p.Active.entries())
       if (has(d, "Fat Cat") && !d.used) {
         fatCat(j, "coin");
         fatCat(j, g.stock.dark ? "dark" : g.stock.light ? "light" : "none");
       }
   }
-  for (const preset of [raceThree, raceFour, raceFive, raceSix])
+  // Printed prices in blue, brown, green, orange, purple, red, white, yellow order.
+  const markets = [
+    initial,
+    secondSet,
+    thirdSet,
+    fourthSet,
+    fifthSet,
+    sixthSet,
+    seventhSet,
+  ];
+  const prices = [
+    [5, 2, 4, 7, 12, 3, 5, 10],
+    [9, 2, 2, 5, 12, 2, 4, 9],
+    [8, 3, 2, 2, 9, 8, 5, 7],
+    [7, 3, 3, 5, 14, 3, 5, 9],
+    [8, 3, 5, 5, 12, 8, 3, 6],
+    [6, 2, 4, 8, 13, 2, 5, 9],
+    [8, 3, 4, 2, 11, 6, 5, 7],
+  ];
+  check(new Set(markets.flat()).size === 56, "base card coverage");
+  markets.forEach((market, r) =>
+    market.forEach((n, j) => check(cards[n][1] === prices[r][j], n + " price")),
+  );
+  for (const preset of [
+    defaults,
+    raceTwo,
+    raceThree,
+    raceFour,
+    raceFive,
+    raceSix,
+    raceSeven,
+  ])
     for (const size of [2, 3]) {
       g = undefined;
       count = size;
@@ -39,7 +99,11 @@
       g.first = 0;
       g.round = 0;
       round();
-      const path = ["S", ...legalRoutes("S", 100).get("F")];
+      const routes = legalRoutes("S", 100);
+      const path =
+        board() === rightMap
+          ? ["S", ...routes.get("20,6"), "S"]
+          : ["S", ...routes.get("F")];
       const supply = (c) =>
         g.stock[c] + g.ps.flatMap(all).filter((d) => d.c === c).length;
       const stock = keys(g.stock).map(supply);
@@ -47,6 +111,7 @@
         together();
         for (let j = 0; j < size; j++) {
           effects();
+          if (p.instant) p.instant = 0;
           for (
             let n = 0;
             n < 100 &&
@@ -59,11 +124,13 @@
             if (p.state === "Bust?") {
               if (p.Active.some((d) => has(d, "Keep On Rollin"))) keepRolling();
               else {
-                bust();
+                if (p.Active.some(unusedPunk)) punkBust();
+                else bust();
                 break;
               }
             }
             effects();
+            if (p.instant) p.instant = 0;
           }
           ready();
         }
@@ -83,6 +150,7 @@
             if (z) resolveCrabby(z, p[z].findIndex(grey));
             else resolveCrabby();
           }
+          if (p.bandito) bandito(true);
           if (p.general) generalReward(true);
           if (p.returnRed && p.Active.some((d) => d.c === "red"))
             returnRedDie(
@@ -106,6 +174,8 @@
           if (p.lap && p.step) walk(path.slice(1, 1 + p.step));
           endMove();
           while (p.pending) resolveChoice();
+          if (p.bonus) p.bonus = 0; // Skip optional Bob rewards.
+          if (schmutzDue()) schmutz(schmutzDue());
           while (beaverDue()) {
             const z = zones.find((z) => p[z].some((d) => d.c !== "start"));
             payBeaver(
@@ -130,6 +200,7 @@
         check(!g.ps.flatMap(all).some((d) => d.borrowed), "temporary die left");
       }
       check(g.stage === "Finished", preset.name + " did not finish");
+      check(p.lap >= raceLaps(), "no winner before the last lap");
       results.push(preset.name + " (" + size + ") " + g.round + " rounds");
     }
   g = previous;
