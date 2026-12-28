@@ -1,5 +1,19 @@
 # Release history
 
+## 0.13.0 — Cult of the New
+
+- **Cult of the New** now guides all ten cards on Pits and Perils. Choose the order of immediate abilities, including movement, rewards and free rolls.
+- **Feathers McDoo** can collect a reward immediately and again at the end of Move. **This is a Beaver** checks where you are when you use it.
+- **PiNOWple** protects your next push. Its power lets you repeat an active Now ability first. Free rolls leave the protection in place.
+- **Take That!** lets the sword winner choose an opponent. Control passes to that runner to choose the die. The game preserves the sword totals and handles the winner’s compulsory red loss.
+- **Scrappy Cat** and **Scrappy Dino** let you spend draw tokens, including one just earned in the comparison. **Smart Pup** warns you before a second purchase and returns the affected dice automatically.
+
+**Updating from 0.12.0** — Export your race, then merge the archive contents into the repository root. Include the new files `docs/cult.js` and `docs/take-that.js`. After Pages deploys, choose **Check for updates**. When prompted, close all game tabs, reopen and check for **0.13.0** in the footer. Keep your existing artwork and die packs. No files need deleting.
+
+A saved race keeps its existing rules for the rest of the current round. The new prompts begin next round. **Do it NOW!** and **Whatevs** still have some manual effects.
+
+Verified all 32 seeded races, the new ability checks, a local update from 0.12.0 and offline Chromium touch flows at phone, tablet and desktop widths. The update preserved a three-runner race. No save schema change.
+
 ## 0.12.0 — Fowl Play tracks and Victory Tours
 
 - **Victory Tours** adds all five recommended Fowl Play markets and the optional Birdy Cup marathon. Each loads ten colours with twelve ability dice per colour. The Fowl Play switch now refreshes the market immediately.

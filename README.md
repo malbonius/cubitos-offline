@@ -1,23 +1,24 @@
 # Cubitos Offline
 
-**v0.12.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.13.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.12.0
+## Current update · 0.13.0
 
-- **Victory Tours** adds all five recommended Fowl Play markets and the optional Birdy Cup marathon. Each loads ten colours with twelve ability dice per colour. The Fowl Play switch now refreshes the market immediately.
-- **Pits and Perils** and **Island Hopper** have mapped movement, water, rewards, red lines, route planning and finishes. Stop on a pitfall to choose a grey die. Choose either pink exit on Island Hopper and check the price of leaving the green island.
-- **Flying High** and **The Grand Birdy Cup Off!** have guided abilities. The marathon connects Island Hopper to Ahead of the Curve. Spend one step to change tracks. Use **Both tracks** to see all runners.
-- **Pink power** costs one step per used power face at the start of Move, down to zero. Earlier movement stays intact. For a manual card, tap the power die and select **Mark used** when you use it.
-- **Other card updates** include Water Lover, Pink Undead, Nom Nom and Fluffy. Pigeoty-Wigeoty now gives credits for active red dice. Cult of the New, Do it NOW! and Whatevs still include manual cards.
+- **Cult of the New** now guides all ten cards on Pits and Perils. Choose the order of immediate abilities, including movement, rewards and free rolls.
+- **Feathers McDoo** can collect a reward immediately and again at the end of Move. **This is a Beaver** checks where you are when you use it.
+- **PiNOWple** protects your next push. Its power lets you repeat an active Now ability first. Free rolls leave the protection in place.
+- **Take That!** lets the sword winner choose an opponent. Control passes to that runner to choose the die. The game preserves the sword totals and handles the winner’s compulsory red loss.
+- **Scrappy Cat** and **Scrappy Dino** let you spend draw tokens, including one just earned in the comparison. **Smart Pup** warns you before a second purchase and returns the affected dice automatically.
 
-**Updating from 0.11.0** — Export the race before updating. Merge all files, including `docs/fowl-tracks.js`, `docs/victory.js` and `docs/flying-high.js`. After Pages deploys, choose **Check for updates**. When prompted, close every game tab and reopen. Check for **0.12.0** in the footer. Keep your existing artwork and die packs. No files need deleting.
+**Updating from 0.12.0** — Export your race, then merge the archive contents into the repository root. Include the new files `docs/cult.js` and `docs/take-that.js`. After Pages deploys, choose **Check for updates**. When prompted, close all game tabs, reopen and check for **0.13.0** in the footer. Keep your existing artwork and die packs. No files need deleting.
 
-Older races on the expansion boards keep their manual positions. Start a new race to use the maps. New ability prompts begin next round in older saves.
+A saved race keeps its existing rules for the rest of the current round. The new prompts begin next round. **Do it NOW!** and **Whatevs** still have some manual effects.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.12.0 | Added the five Victory Tours markets, two mapped Fowl Play tracks, pink power costs, guided Flying High and Birdy Cup, and a linked marathon. |
 | 0.11.0 | Added all three Tour de Cube presets, linked boards in Grand Finale and separate choices for Captain Bark, Dope Cat and Mr. Soldier. |
 | 0.10.0 | Added Race 7, two-lap racing and catch-up dice across laps. Completed guidance for all 56 base cards and corrected three prices. |
 | 0.9.0 | Added Race 6, chained free rolls, Rolling Stoned rescue odds, compulsory pushes and Crabby gifts. |
@@ -161,8 +162,8 @@ Choose a **Victory Tours** button to load the cards and track together. For a cu
 | Flying High | Island Hopper | All ten cards guided |
 | The Grand Birdy Cup Off! | Island Hopper | All ten cards guided |
 | Birdy Cup marathon | Island Hopper → Ahead of the Curve | Same cards, two boards |
-| Cult of the New | Pits and Perils | Mixed, including guided Water Lover |
-| Do it NOW! | Pits and Perils | Mixed, including guided Pinch Eater and Chilly |
+| Cult of the New | Pits and Perils | All ten cards guided |
+| Do it NOW! | Pits and Perils | Mixed, including guided PiNOWple, Pinch Eater and Chilly |
 | Whatevs | Pits and Perils | Mixed, including guided Fluffy and Crabby |
 
 **Pits and Perils** starts at the top left and finishes at the top right in landscape view. Ending Move on a pitfall other than your starting space for that round adds one light or dark grey die to Discard. Passing through is safe. Choose before buying. The die uses no purchase slot. If neither tray has a die, the game records the shortage and continues.
@@ -175,6 +176,19 @@ Choose a **Victory Tours** button to load the cards and track together. For a cu
 | Black or blue | Spend two steps to reach the next island on your chosen branch. |
 | Yellow | Spend two or three steps, depending on the entrance. Both lead to the same island. |
 | Green | Spend twelve steps for a direct crossing, or pay thirteen money or credits to reach the small island and another thirteen to leave. You can wait there between rounds. |
+
+### Cult of the New decisions
+
+**Try this opening** — If Feathers McDoo and This is a Beaver come up together at Start, export the race. Move onto the two-credit space with Feathers first, then use the Beaver for up to three free rolls. Reload and try the Beaver first. It offers just one roll at Start.
+
+| Decision | What happens |
+| --- | --- |
+| Feathers McDoo | Tap a numbered destination or its button. Resolve the reward before continuing. You must move to get it. Pitfalls wait until the end of Move. The three money during Run are separate. |
+| PiNOWple | Resolve the other Now prompts, then choose when to protect a push. With a power face, choose a guided Now effect to repeat. A copied Water Lover uses the green die, so this version charges no extra pink step. |
+| Smart Pup | The free roll and the one money are separate. Buying a second die returns every active Smart Pup symbol to the tray, even if you skipped the money. Ordinary money faces stay yours. |
+| Take That! | Ties go clockwise from the start player. Take one draw token and three credits, then choose who gives you a die. The opponent may choose from any zone and use an active die first. The start die is exempt. The die goes to your Discard. Return one red die even if you decline the rewards. |
+| Scrappy Cat | Take one step or spend one draw token for an available die. You can still buy that colour this round. |
+| Scrappy Dino | Take three steps or spend one draw token for six steps in total. Each token you keep adds one die to future draw allowances. |
 
 ### Flying High decisions
 
