@@ -1,5 +1,13 @@
 # Release history
 
+## 0.16.0 — Responsive race table
+
+- Reorganised setup around preset groups, course previews and custom markets. Added pinned runner tabs, resource totals and shortcuts to the current decision, board, dice, market and undo.
+- Brought the risk indicator and dice forward during rolling and the board forward during movement. Added tablet layout switching, desktop expansion, runner location, independent zoom and panning across hands and linked boards.
+- Put the purchase budget, count and offers above the finish action. Retained the existing timing, stock and affordability checks.
+- Added `docs/interface.js` to the page and offline cache. Layout preferences are local to the tab. No save or private pack migration.
+- Verified the upgrade from 0.15.1 locally with a three-runner race. Added viewport and input checks to the offline regression. See [the screen measurements](AUDIT.md#responsive-layout-check--0160) for the comparison with 0.15.1.
+
 ## 0.15.1 — Rules audit
 
 **Rules audit and fixes** · The game now separates the reward you can decline from the die you must return. The [audit report](AUDIT.md) covers the test cases, interpretations and screen measurements.

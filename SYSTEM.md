@@ -1,6 +1,6 @@
 # Cubitos Offline development handover
 
-**Current release 0.15.1** · Race schema 1 · Artwork schema 1 · Pages source main /docs
+**Current release 0.16.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
 
 Read this document, README.md, CHANGELOG.md and the current source before starting work. Update this document in the same commit as each release. Keep it as a concise description of current behaviour, decisions, limitations and the next work. Move obsolete details to CHANGELOG.md. If the source and notes differ, investigate before changing behaviour.
 
@@ -58,6 +58,8 @@ Use the owner's Cubitos base and Fowl Play rulebooks, the selected card text and
 | tests/presets.js | Seeded two- and three-runner simulations and checks on dice totals |
 | tests/waters.js | Board, water movement and Race 2 regressions |
 | docs/game.js | State, RNG, dice, abilities, map, phase transitions, rendering and saves |
+| docs/interface.js | Race bar, section shortcuts, risk, dice, purchases and per-runner track views |
+| tests/interface_touch.py | Viewport checks, navigation, touch, mouse panning, layout changes, budget and undo |
 | docs/version.js | Release number shared by the footer and worker |
 | docs/sw.js and offline.js | Scoped cache, install, update detection and status |
 | tests/race.js | In-browser rules regression invoked by offline.py |
@@ -179,7 +181,14 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 - p.redOffer stores a pending comparison choice or a captured start face for MINE! MINE! Compare must block movement until the offer and any red loss are settled. Never replay a comparison in an older save. Keep g.swordTotals frozen, including when a borrowed red pays the loss.
 - Store new Pink Undead bonus swords on the active power as d.undeadSwords, cleared on reroll. Multiply these and red swords together. Leave manual q.delta and pre-audit adjustments outside the multiplier. Do not infer the origin of old adjustments.
 - Rich Dog remains available through comparison in guided rounds. Include Captain Bark in mustReturn. Unused grey coins may wait for Fowl Being until cleanupRun. Reuse the individual Dope Cat and Pigeoty actions in bulk collection so an unavailable part remains open for later dice.
-- Next work is the owner's UI changes and a responsive pass. Begin with the measurements and priorities in AUDIT.md. Keep the existing selection, undo, import, worker update and ability timing tests. Check physical Android Brave and Firefox when available.
+
+### Responsive layout · 0.16.0
+
+- Keep phase logic and `buyWindow()` in game.js. Only show checkout once pending actions clear. Use the same `canBuy()` guard for display and execution. Keep the market available for inspection in other phases. Preserve the runner bar, correct comparison totals and the return action during another hand’s turn.
+- Six sections matter for navigation and tests. The pinned `.hud` contains runner tabs, resources and shortcuts. The decision, board, dice and market use `#decision`, `#course`, `#trays` and `#store`. Keep the separate `#race-log` accessible below play. When shopping, the decision contains the market. Sticky offsets follow the actual bar height, including lap labels.
+- Below 740 px the layout stacks, with a two-column exception from 600 px on short landscape screens. At 740–950 px the tablet can split or stack. Above 950 px the board and controls share the row unless expanded. Shortcuts move from the bottom to the top above 1050 px. Check the boundaries as well as common device sizes.
+- Keep zoom and relative centre in the tab’s view map keyed by runner and course. Remember before replacing the DOM and restore after layout changes. Reset for a new or imported race. Keep the race JSON, undo history, dice sequence and private packs independent of browsing. A mouse drag must never spend movement.
+- Next work is to review the owner’s feedback on the layout, particularly active effects, short landscape screens and market readability. Check physical Android Brave and desktop Firefox when available. Keep the board, undo, ability timing, import and worker upgrade tests.
 
 ## Release procedure
 
@@ -192,7 +201,7 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 
 ## Latest verification
 
-0.15.1 passed JavaScript syntax checks, all six boards, ability tests, all 56 base prices, Victory Tours price fixtures and 54 seeded simulations in Chromium. The table covers the original 36. See AUDIT.md for the 18 additional mixed-market races. The two custom setups replace the aqua card in Whatevs with Peggy and in Do it NOW! with Coo. Simulations skip optional Feathers movement and use the black branch on Island Hopper. Each simulation checks the stock of every colour, one start die and the return of temporary dice. These deterministic runs exercise the rules and do not measure balance.
+0.16.0 passed JavaScript syntax checks, all six boards, ability tests, all 56 base prices, Victory Tours price fixtures and 54 seeded simulations in Chromium. The table covers the original 36. See AUDIT.md for the 18 additional mixed-market races. The two custom setups replace the aqua card in Whatevs with Peggy and in Do it NOW! with Coo. Simulations skip optional Feathers movement and use the black branch on Island Hopper. Each simulation checks the stock of every colour, one start die and the return of temporary dice. These deterministic runs exercise the rules and do not measure balance.
 
 | Race | Two runners, rounds | Three runners, rounds |
 | --- | ---: | ---: |
@@ -215,4 +224,4 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 | Custom Peggy | 41 | 37 |
 | Custom Coo | 31 | 32 |
 
-Offline Chromium touch tests covered Races 5 to 7, Tour de Cube and Victory Tours. Cases included choosing a Water Lover, undoing a pitfall, cancelling and completing a Count Flapula trade, resuming a partial grey selection, both pink exits and a marathon export with runners on separate boards. Width checks covered 320, 375, 820 and 1366 pixels. Cult tests covered double rewards, a repeated Now ability, protected misses, a transfer from each zone, choice of red loss, saving a transfer, spending tokens and Smart Pup losses. Do it NOW! checks included simultaneous hits, copied abilities, deferred pink costs, route planning during Roll, reloading during Chilly, undo, export and import with both steps and responses left. Whatevs checks covered the two face pickers, repeated safe pushes, the 15 line fixtures on Pits and Perils, same-side and reverse destinations on all six boards, an exported Pigeon choice, a pitfall, both custom cards and all 86 market labels. A local upgrade from 0.15.0 preserved an in-progress three-runner Whatevs race. The audit added nine viewport checks, the red offer across a reload, a clockwise last-die purchase and an exported double push followed by undo. Live Pages and physical devices remain unverified.
+Offline Chromium touch tests covered Races 5 to 7, Tour de Cube and Victory Tours. Cases included choosing a Water Lover, undoing a pitfall, cancelling and completing a Count Flapula trade, resuming a partial grey selection, both pink exits and a marathon export with runners on separate boards. Width checks covered 320, 375, 820 and 1366 pixels. Cult tests covered double rewards, a repeated Now ability, protected misses, a transfer from each zone, choice of red loss, saving a transfer, spending tokens and Smart Pup losses. Do it NOW! checks included simultaneous hits, copied abilities, deferred pink costs, route planning during Roll, reloading during Chilly, undo, export and import with both steps and responses left. Whatevs checks covered the two face pickers, repeated safe pushes, the 15 line fixtures on Pits and Perils, same-side and reverse destinations on all six boards, an exported Pigeon choice, a pitfall, both custom cards and all 86 market labels. A local service worker upgrade from 0.15.1 preserved an in-progress three-runner Whatevs race byte for byte in JSON. The new interface test covers 13 viewport sizes from 320 to 1366 px, action hit testing, pinned resources, zoom, switching hands, resizing, tablet and desktop layouts, mouse panning, buying twice, undo and checkout. See AUDIT.md for measured positions. The audit added nine viewport checks, the red offer across a reload, a clockwise last-die purchase and an exported double push followed by undo. Live Pages and physical devices remain unverified.

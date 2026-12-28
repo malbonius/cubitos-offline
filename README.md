@@ -1,23 +1,25 @@
 # Cubitos Offline
 
-**v0.15.1** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.16.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.15.1
+## Current update · 0.16.0
 
-**Rules audit and fixes** · The game now separates the reward you can decline from the die you must return. The [audit report](AUDIT.md) covers the test cases, interpretations and screen measurements.
+**A new race layout for phones, tablets and desktops.** The rules, race saves and private artwork packs are unchanged.
 
-- **Roll** shows who acts first when runners wait on one another. Discarding all misses keeps the start die. Separate rolls of The Cheese Stands Alone each require another push, even when they come from free rolls. The reminder shows how many are left.
-- **Compare** lets you decline Mr. Soldier, Punch Guy and MINE! MINE! rewards. Return a red die from any zone whenever the card requires it. Punch Guy no longer takes an active red automatically.
-- **Run** keeps Rich Dog available after comparing swords. Dope Cat and Pigeoty-Wigeoty can still benefit from colours that arrive late. Grey money can wait for Fowl Being. Captain Bark must return to the tray and cannot be given away.
-- **Custom markets** now recognise compulsory yellow Now effects for both Justice cards. A Pink Undead power contributes its bonus sword while active, including for Up to 11. Discarding it on a bust removes that sword.
-- **Move and buy** follows clockwise order from Start. You can inspect another runner and jump back to the current one. The game checks the shared stock, funds and two different colours at purchase.
+- **Set up a race** with grouped presets, a course preview, track thumbnails and a separate ability market. The runner count and Start race stay together.
+- **Switch hands** from the pinned runner bar. Each tab shows the phase and sword count. A flag identifies the start player. Steps, money, credits, fans and red lines follow the selected runner.
+- **Roll** with the current decision, bust risk and dice together. Open the drawer beneath the Active and Roll dice to check Draw, Discard and tokens.
+- **Move** with the track first on portrait phones. Short landscape screens put it beside the action. On portrait tablets choose **Split view** or **Stack view**. Larger screens offer an expand button.
+- **Buy** as soon as the runner has settled outstanding rewards and losses. The market shows spending power, purchases, stock and prices. **Discard & finish** follows the offers.
+- **Navigate** with **Turn**, **Track**, **Dice**, **Market** and **Undo**. The shortcuts sit along the bottom on smaller screens and beside the runner bar on desktop.
 
-**Updating from 0.15.0** — Export the race first. Merge the ZIP contents into the repository root and keep both existing private packs. No files need deleting. Once Pages deploys, choose **Check for updates**, close every game tab when prompted, then reopen and check for **0.15.1**. Existing saves keep their recorded choices. An old save can remember only one outstanding push.
+**Updating from 0.15.1** — Export the race first. Merge the ZIP contents into the repository root, including the new `docs/interface.js`. Keep both private packs out of the repository. No files need deleting. Once Pages deploys, choose **Check for updates**, close every game tab when prompted, then reopen and check for **0.16.0** in the footer.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.15.1 | Audited mixed abilities, compulsory pushes, optional rewards, die returns and clockwise purchases. Added the [audit report](AUDIT.md). |
 | 0.15.0 | Completed Whatevs, the two custom aqua cards and guided controls for all 86 cards. |
 | 0.14.0 | Completed Do it NOW! with Cat Now!, immediate routes, grouped free rolls and bonuses for using Now abilities. |
 | 0.13.0 | Completed Cult of the New with immediate rewards, protected repeats, Take That! transfers, draw token spending and Smart Pup losses. |
@@ -48,6 +50,8 @@ Pages serves everything in docs. Treat the published site as public. No scans ar
 Start with **Race 1** and **Nothing Goes Right**. Use **Fill & roll everyone** for automatic draws, or select each runner's dice separately. Switch tabs during rolling, then pass or resolve a bust for each runner. Use guided dice, lock swords for everyone and check the comparison before moving. Starting with the start die holder, take each runner clockwise through Move, Buy and Discard. Tap adjacent spaces and buy up to two different colours. **Help** explains the phase sequence.
 
 The catalogue contains 86 cards and six mapped tracks. Choose one or two laps on any single board. Linked courses have one crossing between boards. Tap a card to check its printed text. Some combinations in custom markets still need playtesting. Use **Table controls** to override a result when necessary. Older saves may show **Manual** until the next round.
+
+Use **Turn** to get back to the current decision after browsing the board or the market. The first **+** zooms towards the runner. Drag to pan, tap the crosshair to find the runner, or tap the zoom level to fit the track. Each hand keeps its own view for each board until you reload, start a new game or load a save.
 
 **Undo** restores the dice sequence. Export a save before branching to compare alternative decisions. A fresh game replaces your current race.
 

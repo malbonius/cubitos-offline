@@ -70,3 +70,23 @@ No page-level horizontal overflow appeared in the sampled states. The first purc
 2. During Buy, bring the market, remaining budget and purchase count together. Place the finish action after the buying options so it is harder to skip them accidentally.
 3. Give tablets a choice of board emphasis or side-by-side controls. Preserve board zoom and the runner’s position when changing orientation.
 4. Check on Android Brave and desktop Firefox before settling the design. These measurements used Chromium viewport emulation. The live Pages deployment and physical devices were outside this test.
+
+## Responsive layout check · 0.16.0
+
+These are the top edges of the same three actions in the Whatevs fixture above, in CSS pixels from the top of the page. Each pair shows 0.15.1 → 0.16.0. The comparison uses the default layout with the track fitted.
+
+| Viewport | Push | End move | First Buy button |
+| --- | ---: | ---: | ---: |
+| 320 × 640 | 716 → 347 | 689 → 521 | 1,308 → 285 |
+| 375 × 800 | 656 → 326 | 699 → 548 | 1,264 → 289 |
+| 667 × 375 | 719 → 251 | 692 → 151 | 1,215 → 204 |
+| 768 × 1,024 | 769 → 300 | 742 → 716 | 1,283 → 251 |
+| 820 × 1,180 | 774 → 300 | 747 → 741 | 1,268 → 254 |
+| 850 × 800 | 789 → 300 | 762 → 707 | 1,287 → 256 |
+| 851 × 800 | 308 → 300 | 301 → 707 | 950 → 256 |
+| 1,024 × 768 | 289 → 302 | 282 → 197 | 961 → 408 |
+| 1,366 × 768 | 289 → 311 | 262 → 206 | 844 → 460 |
+
+Push and the first purchase are reachable without scrolling in all nine samples. The largest gains are on phones and tablets. Push sits 22 px lower on the 1,366 px desktop, where it remains alongside the board. The fitted board at 850 and 851 px now measures 783 and 784 px respectively. Short landscape screens trade some initial board width for simultaneous access to movement controls. **Track** and **Turn** jump to the relevant panel if a long list of effects or a short viewport pushes a control out of sight.
+
+The offline interface test also checks 541, 950, 951 and 1,051 px. It verifies hit targets, page width, independent runner views, layout switches, mouse drag, budget and undo. These checks use Chromium with touch emulation and a local project path. Actual hardware, desktop Firefox and live Pages still need separate confirmation.
