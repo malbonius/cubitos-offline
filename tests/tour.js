@@ -76,6 +76,7 @@
     "orange loss and paid Bark",
   );
   compare();
+  if (p.redOffer) resolveRedOffer(true);
   check(
     p.returnRed && p.step === 9 && p.credit === 5 && g.swordTotals[0] === 1,
     "Soldier loss choice",
@@ -172,7 +173,9 @@
     "crossing held across rounds",
   );
   beginMove();
-  select(0);
+  // Start has rotated to Turtle. Let Turtle and Lion finish before Fox crosses.
+  for (let turn = 0; turn < 2; turn++) { endMove(); done(); }
+  check(i === 0, "clockwise after rotation");
   p.step = 4;
   p.swim = 1;
   act(linkTracks);

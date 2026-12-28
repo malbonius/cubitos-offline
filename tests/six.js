@@ -93,8 +93,8 @@
   chooseNow(2, false);
   check(!hasImmediate(p), "decline all");
   reset();
-  activateDie(face("yellow"));
-  activateDie(face("yellow", "Power"));
+  g.seed = 0;
+  rollBonus([die("yellow"), die("yellow")], "Simultaneous yellow hits");
   p.Roll = [die("yellow"), die("light")];
   g.seed = 0;
   toss();
@@ -105,9 +105,9 @@
   ready();
   check(g.ps[0].state === "Ready", "empty Roll releases push");
   reset();
+  g.seed = 0;
+  rollBonus([die("yellow"), die("yellow")], "Simultaneous yellow hits");
   g.seed = 7;
-  activateDie(face("yellow"));
-  activateDie(face("yellow"));
   p.Roll = [die("light")];
   toss();
   check(

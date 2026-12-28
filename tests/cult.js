@@ -214,6 +214,7 @@
   ok(p.hand === 1 && p.Discard[0].c === "red" && !p.bought.length, "free gain");
   beginMove();
   endMove();
+  p.coin = cost("red");
   gain("red", true);
   ok(p.bought.length === 1 && p.Discard.length === 2, "same colour bought");
   round();

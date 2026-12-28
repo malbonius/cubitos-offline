@@ -261,6 +261,7 @@
     p.Active = [face("red", "Power")];
     g.ps[2].Active = [face("red")];
     lockAll();
+    if (p.redOffer) resolveRedOffer(true);
     ok(
       i === 1 &&
         g.swordTotals[1] === 2 &&
@@ -324,7 +325,9 @@
   activateDie(face("pink", "Power"));
   useFowlNow(0, "red");
   ok(
-    g.stock.red === 11 && p.delta === 1 && all(p).some((d) => d.borrowed),
+    g.stock.red === 11 &&
+      p.Active[0].undeadSwords === 1 &&
+      all(p).some((d) => d.borrowed),
     "temporary red",
   );
   returnBorrowed();

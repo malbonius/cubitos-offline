@@ -27,6 +27,7 @@ def whatevs_touch(page, tmp):
     def space(cell):
         x, y = page.evaluate("id=>board().grid[id]", cell)
         board = page.locator(".map")
+        page.wait_for_function("document.querySelector('.map img')?.naturalWidth > 0")
         board.wait_for(state="visible")
         size = board.bounding_box()
         board.tap(position={"x": size["width"] * x / 100, "y": size["height"] * y / 100})

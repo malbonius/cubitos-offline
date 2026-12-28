@@ -134,6 +134,7 @@
   ready();
   lock();
   lock();
+  if (p.redOffer) resolveRedOffer(true);
   check(g.compare.includes("White and green") && p.punchNext, "Punch");
   const winner = i;
   round();

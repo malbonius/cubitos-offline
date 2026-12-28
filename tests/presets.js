@@ -1,4 +1,4 @@
-() => {
+(mixed = false) => {
   const previous = copy(g),
     results = [];
   function check(v, label) {
@@ -42,6 +42,10 @@
           } else if (has(d, "One Two Munch")) {
             if (!p.Draw.length && !p.Discard.length) chooseNow(j, false);
             else useFowlNow(j, greyRollCount() >= 2 ? "grey" : "one");
+          } else if (has(d, "Pink Undead") || has(d, "Nom Nom")) {
+            const c = has(d, "Pink Undead") ? "red" : "brown";
+            if (g.stock[c]) useFowlNow(j, c);
+            else chooseNow(j, false);
           } else useFowlNow(j);
         } else if (has(p.Active[j], "Pinch Eater")) {
           if (p.Roll.length) pinch(j, 0, faces[p.Roll[0].c][0]);
@@ -133,50 +137,77 @@
   markets.forEach((market, r) =>
     market.forEach((n, j) => check(cards[n][1] === prices[r][j], n + " price")),
   );
-  for (const preset of [
-    defaults,
-    raceTwo,
-    raceThree,
-    raceFour,
-    raceFive,
-    raceSix,
-    raceSeven,
-    combotastic,
-    suchMuchFans,
-    grandFinale,
-    function cult() {
-      victory(0);
-    },
-    function now() {
-      victory(1);
-    },
-    function flyingHigh() {
-      victory(2);
-    },
-    function whatevs() {
-      victory(3);
-    },
-    function birdy() {
-      victory(4);
-    },
-    function marathon() {
-      victory(4, true);
-    },
-    function customPeggy() {
-      victory(3);
-      setup.aqua = peggyKey;
-    },
-    function customCoo() {
-      victory(1);
-      setup.aqua = cooKey;
-    },
-  ])
+  // These are deliberately loaded test hands, separate from printed setups.
+  // Rotate each catalogue column so every card appears in a mixed market.
+  const stress = Array.from(
+    { length: 9 },
+    (_, r) =>
+      function mixedMarket() {
+        victory(0);
+        for (const [j, c] of keys(setup).entries()) {
+          const choices = pool(c);
+          setup[c] = choices[(r + 2 * j) % choices.length];
+        }
+      },
+  );
+  const seen = new Set();
+  for (const preset of mixed
+    ? stress
+    : [
+        defaults,
+        raceTwo,
+        raceThree,
+        raceFour,
+        raceFive,
+        raceSix,
+        raceSeven,
+        combotastic,
+        suchMuchFans,
+        grandFinale,
+        function cult() {
+          victory(0);
+        },
+        function now() {
+          victory(1);
+        },
+        function flyingHigh() {
+          victory(2);
+        },
+        function whatevs() {
+          victory(3);
+        },
+        function birdy() {
+          victory(4);
+        },
+        function marathon() {
+          victory(4, true);
+        },
+        function customPeggy() {
+          victory(3);
+          setup.aqua = peggyKey;
+        },
+        function customCoo() {
+          victory(1);
+          setup.aqua = cooKey;
+        },
+      ])
     for (const size of [2, 3]) {
       g = undefined;
       count = size;
       preset();
       start();
-      g.seed = 200 + size;
+      if (mixed) {
+        for (const n of vals(g.set)) seen.add(n);
+        for (const q of g.ps) {
+          for (const c of keys(setup)) {
+            q.Draw.unshift(die(c));
+            g.stock[c]--;
+          }
+          q.Draw.unshift(die("white"));
+          g.stock.white--;
+        }
+      }
+      g.seed = 200 + size + (mixed ? 7 * stress.indexOf(preset) : 0);
       g.first = 0;
       g.round = 0;
       round();
@@ -235,7 +266,10 @@
           runDice();
           lock();
         }
-        check(g.stage === "Compare", "swords");
+        check(
+          g.stage === "Compare",
+          "swords " + JSON.stringify([g.set, g.round, p]),
+        );
         if (g.takeThat) {
           chooseDonor(takeTargets()[0]);
           if (g.takeThat) {
@@ -248,6 +282,7 @@
         }
         for (const j of order()) {
           select(j);
+          if (p.redOffer) resolveRedOffer(true);
           if (p.crabby) {
             targetCrabby(crabbyTargets()[0]);
             const z = zones.find((z) =>
@@ -258,11 +293,16 @@
           }
           if (p.bandito) bandito(true);
           if (p.general) generalReward(true);
-          if (p.returnRed && p.Active.some((d) => d.c === "red"))
-            returnRedDie(
-              "Active",
-              p.Active.findIndex((d) => d.c === "red"),
+          if (p.returnRed) {
+            const z = ["Active", "Roll", "Discard", "Draw"].find((z) =>
+              p[z].some((d) => d.c === "red"),
             );
+            check(z, "missing red die");
+            returnRedDie(
+              z,
+              p[z].findIndex((d) => d.c === "red"),
+            );
+          }
           if (p.jacques) {
             for (const z of zones) p[z].forEach((_, k) => pickJacques(z, k));
             finishJacques();
@@ -270,7 +310,11 @@
           }
           runDice();
         }
-        check(comparePending() == null, "comparison incomplete");
+        check(
+          comparePending() == null,
+          "comparison incomplete " +
+            JSON.stringify([g.set, g.round, g.ps[comparePending()]]),
+        );
         beginMove();
         for (let j = 0; j < size; j++) {
           check(p.state === "Move", "wrong movement order");
@@ -348,6 +392,20 @@
           done();
         }
         check(
+          g.ps.every(
+            (q) =>
+              q.credit >= 0 &&
+              q.coin >= 0 &&
+              q.bought.length <= 2 &&
+              new Set(q.bought).size === q.bought.length,
+          ),
+          "payment or purchases",
+        );
+        check(
+          vals(g.stock).every((n) => n >= 0),
+          "negative supply",
+        );
+        check(
           stock.every((n, j) => n === supply(keys(g.stock)[j])),
           "stock conservation",
         );
@@ -359,8 +417,16 @@
       }
       check(g.stage === "Finished", preset.name + " did not finish");
       check(p.lap >= raceLaps(), "no winner before the last lap");
-      results.push(preset.name + " (" + size + ") " + g.round + " rounds");
+      results.push(
+        (mixed ? "mixed " + (stress.indexOf(preset) + 1) : preset.name) +
+          " (" +
+          size +
+          ") " +
+          g.round +
+          " rounds",
+      );
     }
+  if (mixed) check(seen.size === 86, "all mixed markets");
   g = previous;
   defaults();
   historyList = [];

@@ -55,6 +55,7 @@
       ready();
     }
     for (let j = 0; j < n; j++) lock();
+    if (p.redOffer) resolveRedOffer(true);
     check(
       g.turn === g.first &&
         p.step === 2 &&

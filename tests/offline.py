@@ -1,3 +1,4 @@
+from audit_touch import audit_touch
 from whatevs_touch import whatevs_touch
 from now_touch import now_touch
 from cult_touch import cult_touch
@@ -53,7 +54,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  print(p.evaluate(Path('tests/cult.js').read_text()))
  print(p.evaluate(Path("tests/do-it-now.js").read_text()))
  print(p.evaluate(Path("tests/whatevs.js").read_text()))
+ print(p.evaluate(Path("tests/audit.js").read_text()))
  print(p.evaluate(Path('tests/presets.js').read_text()))
+ print(p.evaluate(Path('tests/presets.js').read_text(),True))
  race_five_touch(p,tmp)
  race_six_touch(p,tmp)
  race_seven_touch(p,tmp)
@@ -62,6 +65,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  cult_touch(p,tmp)
  now_touch(p,tmp)
  whatevs_touch(p,tmp)
+ audit_touch(p,tmp)
  # Exercise an actual export and import with a pending destination reward.
  p.evaluate("""() => {
    g=undefined; raceFour(); start(); beginMove();

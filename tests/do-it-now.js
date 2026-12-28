@@ -245,6 +245,7 @@
   lock();
   lock();
   lock();
+  resolveRedOffer(true);
   ok(
     g.swordTotals.join() === "1,0,0" &&
       p.credit === 4 &&
