@@ -3,7 +3,8 @@
 function newCard(n) {
   return (
     (g.newGuides && (thirdSet.includes(n) || fourthSet.includes(n))) ||
-    (g.guidedFive && fifthSet.includes(n))
+    (g.guidedFive && fifthSet.includes(n)) ||
+    (g.guidedSix && sixthSet.includes(n))
   );
 }
 function zoneChoices(filter, fn, prefix = "", sources = zones) {
@@ -30,6 +31,7 @@ function activateDie(d) {
   if (g.stage === "Roll" && has(d, "The Cheese Stands Alone")) p.must = true;
   if (
     has(d, "Dugout") ||
+    (g.guidedSix && (has(d, "Stogie") || has(d, "Fast Cat"))) ||
     (g.newGuides && (has(d, "Batter Beaver") || has(d, "Cubeasaurus")))
   )
     d.now = true;
@@ -46,10 +48,11 @@ function startFree(name, n) {
 }
 function chooseNow(j, take) {
   const d = p.Active[j];
-  if (!d?.now) return;
+  if (!d?.now || p.free) return;
   delete d.now;
   const n = g.set[d.c];
-  if (take) startFree(n, n === "Dugout" ? 3 : 2);
+  if (take && n === "Stogie") rollBonus(takeGroup(stogieZones, stogieDie), n);
+  else if (take) startFree(n, n === "Dugout" ? 3 : 2);
   else log("Skipped " + n);
 }
 // Choose the whole group before revealing results. Draw must run out
@@ -82,8 +85,13 @@ function immediatePanel() {
     );
   const now = p.Active.map((d, j) => {
     if (!d.now) return "";
+    if (has(d, "Stogie")) return stogiePanel(j);
     const cube = has(d, "Cubeasaurus");
     const name = cube ? "Cubasaurus" : g.set[d.c];
+    const available = Math.min(
+      name === "Dugout" ? 3 : 2,
+      p.Draw.length + p.Discard.length,
+    );
     return (
       "<h3>" +
       name +
@@ -92,7 +100,7 @@ function immediatePanel() {
         (cube
           ? btn("Borrow a die", "chooseBorrow(" + j + ")", "go")
           : action(
-              "Free rolls · " + (name === "Dugout" ? 3 : 2),
+              available ? "Free rolls · " + available : "No dice available",
               "chooseNow(" + j + ",true)",
               "go",
               !p.Draw.length && !p.Discard.length,
@@ -127,7 +135,7 @@ function immediatePanel() {
     );
   return "";
 }
-// Champion and Supah General both require a red loss from any zone.
+// Crabby, Champion and Supah General require a red loss from any zone.
 // A temporary red is eligible. Removing it here also settles its later return.
 function requireRedLoss() {
   const count = all(p).filter((d) => d.c === "red").length;
@@ -148,13 +156,14 @@ function returnRedDie(z, j) {
 function comparePending() {
   return order().find((j) => {
     const q = g.ps[j];
-    return q.jacques || q.general || q.returnRed || hasImmediate(q);
+    return q.crabby || q.jacques || q.general || q.returnRed || hasImmediate(q);
   });
 }
 function comparePanel() {
   const now = immediatePanel();
   if (now) return now;
   if (p.jacques) return jacquesPanel();
+  if (p.crabby) return crabbyPanel();
   if (p.returnRed)
     return (
       "<h3>" +
@@ -201,7 +210,9 @@ function individualRun() {
           : action(
               "Use " +
                 cardTitle(g.set[d.c]) +
-                (has(d, "Bad Cheese") && d.f === "Power" ? " · power" : ""),
+                ((has(d, "Bad Cheese") || has(d, "The Babe")) && d.f === "Power"
+                  ? " · power"
+                  : ""),
               "use(p.Active[" + j + "])",
             )
         : "",
@@ -233,24 +244,35 @@ function takeRun(d) {
   } else return false;
   return true;
 }
+// These dice return even if the player declines the corresponding bonus.
+function mustReturn(d) {
+  return (
+    skill(d) &&
+    ([
+      "Dapper Doggie",
+      "Wizard",
+      "Cubeasaurus",
+      "Rich Dog",
+      "Mr Dog",
+      "Dr Livingstone",
+    ].includes(g.set[d.c]) ||
+      (d.f === "Power" && ["Bad Cheese", "The Babe"].includes(g.set[d.c])))
+  );
+}
+function returnAtLock(d) {
+  if (!mustReturn(d)) return false;
+  const n = g.set[d.c];
+  if (["Mr Dog", "The Babe"].includes(n)) return !g.guidedSix;
+  if (["Dr Livingstone", "Bad Cheese"].includes(n)) return !g.guidedFive;
+  return n === "Rich Dog";
+}
 function cleanupRun() {
   const previous = i;
   for (const j of order()) {
     select(j);
     for (const d of [...p.Active]) {
       if (!skill(d)) use(d);
-      else if (
-        [
-          "Dapper Doggie",
-          "Wizard",
-          "Cubeasaurus",
-          "Rich Dog",
-          "Mr Dog",
-          "Dr Livingstone",
-        ].includes(g.set[d.c]) ||
-        (d.f === "Power" && ["Bad Cheese", "The Babe"].includes(g.set[d.c]))
-      )
-        lose("Active", p.Active.indexOf(d));
+      else if (mustReturn(d)) lose("Active", p.Active.indexOf(d));
     }
   }
   select(previous);
@@ -259,6 +281,7 @@ function cleanupRun() {
 function cardTitle(n) {
   return (
     {
+      "Mr Dog": "Mr. Dog",
       "Mr Bats": "Mr. Bats",
       "Dr Livingstone": "Dr. Livingstone",
       "You Bet Jurrasican": "You Bet Jurassican",
@@ -273,19 +296,19 @@ function cardTitle(n) {
 function mandatoryNote() {
   if (!g.newGuides || !(p.state === "Abilities" || g.stage === "Compare"))
     return "";
-  const names = ["Dapper Doggie", "Cubeasaurus", "Wizard"].filter((n) =>
-    p.Active.some((d) => has(d, n)),
-  );
-  if (g.guidedFive) {
-    if (p.Active.some((d) => has(d, "Dr Livingstone")))
-      names.push("Dr Livingstone");
-    if (p.Active.some((d) => has(d, "Bad Cheese") && d.f === "Power"))
-      names.push("Bad Cheese power");
-  }
+  const names = [
+    ...new Set(
+      p.Active.filter((d) => mustReturn(d) && !returnAtLock(d)).map(
+        (d) =>
+          cardTitle(g.set[d.c]) +
+          (["yellow", "orange"].includes(d.c) ? " power" : ""),
+      ),
+    ),
+  ];
   if (!names.length) return "";
   return note(
     "Return before moving · " +
-      names.map(cardTitle).join(", ") +
+      names.join(", ") +
       ". These dice go back even if you skip their effects.",
   );
 }

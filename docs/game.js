@@ -127,6 +127,7 @@ function inspectCard(n) {
           ((!g || !$(".map") || g.newGuides) &&
             (thirdSet.includes(n) || fourthSet.includes(n))) ||
           ((!g || !$(".map") || g.guidedFive) && fifthSet.includes(n)) ||
+          ((!g || !$(".map") || g.guidedSix) && sixthSet.includes(n)) ||
           guided(n)
           ? "Guided effect • check the printed conditions and handle any additional timing or terrain manually."
           : "Apply the printed effect using dice and table controls.",
@@ -248,7 +249,7 @@ function guide() {
       ) +
       "<h3>3 · Compare</h3>" +
       note(
-        "Lock swords for every runner. Mr Soldier and Punch Guy apply automatically. Resolve Jacques Couteau, Champion or Supah General when prompted. Other red cards need manual resolution. Use the runner tabs to complete outstanding effects.",
+        "Lock swords for every runner. Mr Soldier and Punch Guy apply automatically. Resolve Jacques Couteau, Champion, Crabby or Supah General when prompted. Other red cards need manual resolution. Use the runner tabs to complete outstanding effects.",
       ) +
       "<h3>4 · Move and buy</h3>" +
       note(
@@ -261,6 +262,10 @@ function guide() {
       "<h3>Race 5 choices</h3>" +
       note(
         "Use a Broken Cow pair during a push decision or during Run. Take a temporary die before locking swords if you want it to affect Champion. The guided action takes both available Jurassican bonuses before returning brown or yellow dice. Champion lets the outright winner choose any dice next draw.",
+      ) +
+      "<h3>Race 6 choices</h3>" +
+      note(
+        "Choose the order of Fast Cat and Stogie. Neither free roll satisfies a compulsory push. Rolling Stoned lets you reroll grey dice to prevent a bust. For Crabby, choose an opponent tied for fewest swords, then tap a die to give it away or skip the gift. You must still return a red die.",
       ) +
       "<h3>Strategy tests</h3>" +
       note(
@@ -294,6 +299,7 @@ function lobby() {
         btn("Race 3", "raceThree();lobby()") +
         btn("Race 4", "raceFour();lobby()") +
         btn("Race 5", "raceFive();lobby()") +
+        btn("Race 6", "raceSix();lobby()") +
         btn("Race 2 cards · Testing the Waters", "raceTwo(5);lobby()") +
         btn(
           "Shuffle cards",
@@ -307,7 +313,7 @@ function lobby() {
         btn("Start race", "start()", "go"),
     ) +
     note(
-      "Choose a preset or mix cards and tracks. All four base tracks guide movement, rewards and red lines. Races 1 to 5 have guided abilities.",
+      "Choose a preset or mix cards and tracks. All four base tracks guide movement, rewards and red lines. Races 1 to 6 have guided abilities.",
     ) +
     "</section><div class=grid>" +
     tracksList
@@ -437,6 +443,7 @@ function round() {
   g.round++;
   g.newGuides = true;
   g.guidedFive = true;
+  g.guidedSix = true;
   g.stage = "Roll";
   delete g.compare;
   delete g.swordTotals;
@@ -532,6 +539,7 @@ function hit(d) {
   return true;
 }
 function toss(protectedPush = false) {
+  delete p.rescueResult;
   p.must = false;
   const push = p.state === "Push";
   if (push) beforePush();
@@ -551,6 +559,8 @@ function discard() {
   p.Discard.push(...p.Active.splice(0));
 }
 function bust() {
+  if (g.guidedSix && g.set.green === "Rolling Stoned") clearRescue();
+  delete p.rescueResult;
   delete p.pushEffects;
   discard();
   fan();
@@ -559,7 +569,10 @@ function bust() {
   log("Bust · fan " + p.fan);
 }
 function ready() {
+  if (p.state === "Push" && ((p.must && p.Roll.length) || hasImmediate(p)))
+    return;
   p.must = false;
+  delete p.rescueResult;
   p.state = "Ready";
   log(p.bust ? "Settled bust" : "Passed");
   let a = order().filter((j) => g.ps[j].state != "Ready");
@@ -608,15 +621,8 @@ function use(d) {
 }
 function total() {
   // Count colours and active dice before returning dice to their trays.
-  const leaves = (d) =>
-    has(d, "Dapper Doggie") ||
-    has(d, "Cubeasaurus") ||
-    has(d, "Dr Livingstone") ||
-    has(d, "Rich Dog") ||
-    has(d, "Mr Dog") ||
-    (d.f === "Power" && (has(d, "Bad Cheese") || has(d, "The Babe")));
   const dice = [...p.Active].sort(
-    (a, b) => Number(leaves(a)) - Number(leaves(b)),
+    (a, b) => Number(mustReturn(a)) - Number(mustReturn(b)),
   );
   for (const d of dice) if (!skill(d) || guidedFace(d)) use(d);
 }
@@ -645,19 +651,7 @@ function lock() {
   if (hasImmediate(p) || p.state === "Locked") return;
   for (let d of [...p.Active]) if (!skill(d)) use(d);
   for (let j = p.Active.length - 1; j >= 0; j--)
-    if (
-      skill(p.Active[j]) &&
-      !(
-        g.guidedFive &&
-        (has(p.Active[j], "Dr Livingstone") || has(p.Active[j], "Bad Cheese"))
-      ) &&
-      (["Rich Dog", "Mr Dog", "Dr Livingstone"].includes(
-        g.set[p.Active[j].c],
-      ) ||
-        (p.Active[j].f == "Power" &&
-          ["Bad Cheese", "The Babe"].includes(g.set[p.Active[j].c])))
-    )
-      lose("Active", j);
+    if (returnAtLock(p.Active[j])) lose("Active", j);
   p.state = "Locked";
   let j = order().find((j) => g.ps[j].state == "Abilities");
   if (j != null) return select(j);
@@ -678,6 +672,7 @@ function lock() {
   if (g.newGuides && g.set.red === "Jacques Couteau") compareJacques();
   if (g.newGuides && w >= 0 && g.set.red === "Supah General") p.general = true;
   if (g.guidedFive && w >= 0 && g.set.red === "Champion") awardChampion();
+  if (g.guidedSix && w >= 0 && g.set.red === "Crabby") startCrabby();
   log(g.compare);
   if (w >= 0 && g.set.red === "Punch Guy") punchReward();
   if (w >= 0 && g.set.red == "Mr Soldier") {
@@ -1067,6 +1062,8 @@ function controls() {
       1,
     );
     return (
+      rescueResult() +
+      pushReminder() +
       note(
         risk()
           ? "Bust risk on next push · " + (chance * 100).toFixed(1) + "%"
@@ -1085,6 +1082,8 @@ function controls() {
       )
     );
   }
+  if (s === "Bust?" && g.guidedSix && g.set.green === "Rolling Stoned")
+    return rescuePanel();
   if (s == "Bust?")
     return (
       note("All misses. Resolve any protection first.") +
@@ -1477,7 +1476,8 @@ function render() {
     ) +
     ((!g.newGuides &&
       vals(g.set).some((n) => thirdSet.includes(n) || fourthSet.includes(n))) ||
-    (!g.guidedFive && vals(g.set).some((n) => fifthSet.includes(n)))
+    (!g.guidedFive && vals(g.set).some((n) => fifthSet.includes(n))) ||
+    (!g.guidedSix && vals(g.set).some((n) => sixthSet.includes(n)))
       ? note(
           "Earlier save · finish this round with the previous card controls. The new guidance starts next round.",
         )
