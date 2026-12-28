@@ -26,6 +26,7 @@ const files = [
   "take-that.js",
   "tour.js",
   "timing.js",
+  "interface.js",
   "style.css",
   "game.js",
   "dice.js",

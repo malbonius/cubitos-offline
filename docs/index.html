@@ -1,20 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
   /><title>Cubitos · Race table</title>
+  <meta name="theme-color" content="#0d1b27" />
   <link rel="stylesheet" href="./style.css" />
   <body>
     <section id="art">
       <div class="tag">Cubitos Offline</div>
-      <h2>Load your artwork</h2>
+      <h2>Set up offline play</h2>
       <p>
-        Select Cubitos-Artwork.json from your device. Your tracks and cards stay
-        in this browser. You only need to repeat this if you change browsers or
-        clear site data.
+        Choose <b>Cubitos-Artwork.json</b> for the tracks and cards. Your files
+        stay in this browser.
       </p>
-      <input type="file" id="pack" accept=".json" />
+      <label for="pack">Tracks and cards</label
+      ><input type="file" id="pack" accept=".json" />
       <p id="message" role="status"></p>
     </section>
     <div id="dicePrompt">
@@ -53,6 +54,7 @@
     <script src="./take-that.js"></script>
     <script src="./tour.js"></script>
     <script src="./timing.js"></script>
+    <script src="./interface.js"></script>
     <script src="./offline.js"></script>
     <script src="./artwork.js"></script>
     <script src="./dice.js"></script>

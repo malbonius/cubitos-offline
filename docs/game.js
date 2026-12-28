@@ -92,7 +92,12 @@ const rnd = (n) => Math.floor(Math.random() * n),
   row = (a) => "<div class=row>" + a + "</div>",
   note = (t) => "<p>" + t + "</p>",
   popup = (h) => {
-    dlg.innerHTML = btn("Close", "dlg.close()") + h;
+    dlg.innerHTML =
+      '<div class="dismiss">' +
+      tool("Close", "close", "dlg.close()") +
+      "</div>" +
+      h;
+    dlg.scrollTop = 0;
     dlg.showModal();
   },
   card = (n) => {
@@ -103,7 +108,7 @@ const rnd = (n) => Math.floor(Math.random() * n),
       cardTitle(n) +
       '" onclick="inspectCard(\'' +
       n +
-      '\')" onkeydown="if(event.key===\'Enter\')this.click()" class=card style="background-image:url(' +
+      "')\" onkeydown=\"if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}\" class=card style=\"background-image:url(" +
       (src || cards[pool(c)[0]][2]) +
       ");" +
       (sheet
@@ -290,7 +295,11 @@ function guided(n) {
 }
 function guide() {
   popup(
-    "<h2>Playing solo</h2><h3>1 · Roll together</h3>" +
+    "<h2>Playing solo</h2>" +
+      note(
+        "Choose a runner at the top. Turn returns to the current decision. Track, Dice and Market jump straight to those sections. On the track, use + to zoom towards your runner, drag to pan, tap the crosshair to find them and tap the zoom level to fit the board. Each runner keeps their view until you reload.",
+      ) +
+      "<h3>1 · Roll together</h3>" +
       note(
         "Use the group roll for automatic draws from the left. To choose dice, draw separately using the runner tabs. Swap freely between runners before passing. When waiting matters, decide for the largest Roll Zone first, breaking ties clockwise from Start.",
       ) +
@@ -376,14 +385,16 @@ function guide() {
 
 defaults();
 function lobby() {
+  const entering = !$(".garage");
+  if (entering) {
+    rememberView();
+    boardResize.disconnect();
+    activeView = null;
+  }
+  main.className = "garage";
   main.innerHTML =
-    "<header><strong>CUBITOS <small> / Race table</small></strong>" +
-    row(
-      (g ? btn("Resume", "render()") : "") +
-        btn("Help", "guide()") +
-        btn("Load save", "file.click()"),
-    ) +
-    '</header><section class="presets"><div class=tag>Local play · One controller</div><h2>Choose your race</h2>' +
+    masthead(false) +
+    '<div class="setup-head"><div><div class="tag">Solo play</div><h1>Set up a race</h1></div>' +
     row(
       [2, 3]
         .map((n) =>
@@ -395,7 +406,9 @@ function lobby() {
         )
         .join("") + btn("Start race", "start()", "go"),
     ) +
-    '<div class="tag">Champion Tours</div>' +
+    '</div><div class="setup-layout"><section class="presets"><h2>' +
+    glyph("flag") +
+    'Race presets</h2><div class="tag">Champion Tours</div>' +
     row(
       presetButton("Race 1", "defaults()", initial, 2) +
         presetButton("Race 2", "raceTwo()", secondSet, 0) +
@@ -413,21 +426,14 @@ function lobby() {
     ) +
     tourSetup() +
     victorySetup() +
-    '<div class="tag">Customise</div>' +
-    row(
-      btn(
-        "Shuffle cards",
-        "for(let c in setup)setup[c]=pool(c)[rnd(pool(c).length)];lobby()",
-      ) +
-        btn(
-          "Fowl Play " + (expanded ? "on" : "off"),
-          "toggleExp();lobby()",
-          expanded ? "on" : "",
-        ),
-    ) +
-    note(
-      "All ten base presets have guided abilities. Choose a track below to change the course, or change individual cards in the market.",
-    ) +
+    '</section><section class="track-picker"><div class="panel-heading"><h2>' +
+    glyph("track") +
+    'Course</h2><span class="tag" id="presetName"></span></div>' +
+    '<img class="preview" alt="' +
+    tracksList[track] +
+    '" src="' +
+    tracks[tracksList[track]] +
+    '">' +
     (plannedFinale
       ? finaleSetup()
       : row(
@@ -444,7 +450,7 @@ function lobby() {
               )
               .join(""),
         )) +
-    "</section><div class=grid>" +
+    '<div class="grid tracks">' +
     tracksList
       .map(
         (t, j) =>
@@ -458,15 +464,29 @@ function lobby() {
           tracks[t] +
           '">' +
           t +
-          "<br><small>" +
+          "<small>" +
           (plannedFinale && [track, secondTrack(track)].includes(j)
             ? "Track " + (j === track ? 1 : 2) + " of 2"
-            : "Mapped") +
+            : "") +
           "</small>" +
           "</button>",
       )
       .join("") +
-    "</div><h3>Ability market</h3><div class=grid>" +
+    '</div></section></div><section class="setup-market"><div class="panel-heading"><h2>' +
+    glyph("shop") +
+    "Ability market</h2>" +
+    row(
+      btn(
+        "Shuffle cards",
+        "for(let c in setup)setup[c]=pool(c)[rnd(pool(c).length)];lobby()",
+      ) +
+        btn(
+          "Fowl Play " + (expanded ? "on" : "off"),
+          "toggleExp();lobby()",
+          expanded ? "on" : "",
+        ),
+    ) +
+    '</div><div class="grid choices">' +
     keys(setup)
       .map(
         (c) =>
@@ -481,7 +501,10 @@ function lobby() {
           "</div>",
       )
       .join("") +
-    "</div>";
+    "</div></section>";
+  $("#presetName").textContent =
+    $(".presets button.on")?.textContent || "Custom race";
+  if (entering) window.scrollTo(0, 0);
 }
 function toggleExp() {
   expanded = !expanded;
@@ -539,6 +562,7 @@ const starts = [
 function start() {
   if (g && !confirm("Replace the current race? Export first if you need it."))
     return;
+  resetViews();
   mode = "";
   g = {
     v: 1,
@@ -1355,9 +1379,7 @@ function controls() {
       g.compare +
       "</h3>" +
       card(g.set.red) +
-      note(
-        "Check remaining Run effects for all runners before moving. Use the runner tabs and table controls.",
-      ) +
+      note("Check any unused Run effects before moving.") +
       (p.Active.some((d) => !d.used && (!skill(d) || guidedFace(d)))
         ? btn("Use remaining guided dice", "act(total)")
         : "") +
@@ -1399,19 +1421,18 @@ function controls() {
             "Punch Guy · white and green dice do not count towards this draw.",
           )
         : "") +
+      '<div class="draw-options">' +
       groupRollButton() +
-      note(
-        "Draw " +
-          n +
-          " more · allowance " +
-          p.limit +
-          " (9 base + " +
-          p.hand +
-          (p.hand === 1 ? " draw token + " : " draw tokens + ") +
-          (p.limit - 9 - p.hand) +
-          " red-line bonus)" +
-          " plus the start die if held. Choose dice below or fill automatically.",
-      ) +
+      "</div>" +
+      '<div class="draw-info"><b>' +
+      (n ? "Draw " + n + " more" : "Ready to roll") +
+      "</b><span>Limit " +
+      p.limit +
+      " · " +
+      p.hand +
+      " tokens · " +
+      (p.limit - 9 - p.hand) +
+      " catch-up</span></div>" +
       (n
         ? tray("Draw", (d, j) => "act(()=>draw(" + j + "))") +
           btn("Fill remaining", "act(fill)", "go")
@@ -1434,13 +1455,7 @@ function controls() {
       rescueResult() +
       pushReminder() +
       rollPriorityPanel() +
-      note(
-        p.protectedNext
-          ? "PiNOWple · your next push cannot bust."
-          : risk()
-            ? "Bust risk on next push · " + (chance * 100).toFixed(1) + "%"
-            : "Safe to push · fewer than three active so far",
-      ) +
+      riskPanel(chance) +
       cowPanel() +
       row(
         btn(
@@ -1506,7 +1521,7 @@ function controls() {
   if (s == "Abilities")
     return (
       note(
-        "Use guided dice for printed results and automatic abilities. Resolve choices here or after comparison.",
+        "Use individual dice in any order, before or after comparing swords.",
       ) +
       cowPanel() +
       runChoices() +
@@ -1529,12 +1544,9 @@ function controls() {
         : "") +
       pigeonMovePanel() +
       movementOptions() +
-      note(
-        "Tap the track once per step. " +
-          (mapped()
-            ? "End move resolves the destination reward."
-            : "Apply rewards and red lines via Table controls."),
-      ) +
+      (mapped()
+        ? ""
+        : note("Apply rewards and red lines via Table controls.")) +
       row(
         action(
           "Spend 4 for 1 step",
@@ -1585,13 +1597,7 @@ function controls() {
     }
     if (schmutzDue()) return schmutzPanel();
     if (beaverDue()) return beaverPanel();
-    return (
-      note(
-        "Buy up to two different colours below. Money is spent first. Credits carry over.",
-      ) +
-      pupNote() +
-      btn("Discard & finish", "act(done)", "go")
-    );
+    return pupNote();
   }
   return (
     note("Waiting for the other runners.") +
@@ -1699,6 +1705,7 @@ file.onchange = async () => {
     )
       throw Error();
     g = migrateLines(x);
+    resetViews();
     historyList = [];
     render();
   } catch {
@@ -1744,75 +1751,26 @@ function render() {
   if (p.state == "Draw" && !p.champion && need()) refill();
   if (p.Active.length >= 3 && g.stage == "Roll") p.risk = true;
   save();
-  let t = tracksList[runnerTrack()],
+  const t = tracksList[runnerTrack()],
     s = p.state,
-    sc = $(".scroll"),
-    x = sc?.scrollLeft || 0,
-    y = sc?.scrollTop || 0,
-    open = $("#zones")?.open;
-  if (g.finale && sc?.dataset.track !== String(runnerTrack())) {
-    zoom = 1;
-    x = 0;
-    y = 0;
-  }
-  main.innerHTML =
-    "<header><strong>CUBITOS <small> / " +
-    g.round +
-    "</small></strong>" +
-    row(
-      btn("Help", "guide()") +
-        btn("Undo", "undo()", "", !historyList.length) +
-        btn("Export", "exportSave()") +
-        btn("Setup", "lobby()"),
-    ) +
-    "</header>" +
-    (!storage ? note("Local saving unavailable. Export before closing.") : "") +
-    '<div class="row tabs">' +
-    g.ps
-      .map((q, j) =>
-        btn(
-          '<b style="color:' +
-            paint[j] +
-            '">' +
-            (j + 1) +
-            " " +
-            names[j] +
-            (g.first == j ? " · Start" : "") +
-            "</b><br>" +
-            q.state +
-            " · " +
-            (g.swordTotals?.[j] ?? swords(q)) +
-            " swords" +
-            lapLabel(q),
-          "mode='';select(" + j + ");render()",
-          i == j ? "on" : "",
-          g.stage == "Finished",
-        ),
-      )
-      .join("") +
-    "</div><div class=table><div><section>" +
-    row(
-      "<b>" +
-        t +
-        "</b>" +
-        btn("−", "zoom=Math.max(1,zoom-1);render()") +
-        btn("+", "zoom=Math.min(4,zoom+1);render()") +
-        (g.finale ? btn("Both tracks", "overview()") : "") +
-        btn("Table controls", "toolsPanel()") +
-        (mapped() &&
-        !atLink() &&
-        !p.pigeonPicking &&
-        !reviewing() &&
-        (s === "Move" || planImmediate(p)) &&
-        routeBudget() > 1 &&
-        !mode
-          ? btn(
-              "Plan route · " + routeBudget() + " steps",
-              "mode='route';render()",
-              "go",
-            )
-          : ""),
-    ) +
+    open = $("#zones")?.open,
+    buying = buyWindow(),
+    moving = !!(
+      p.instant ||
+      numbered.length ||
+      mode ||
+      (s === "Move" && !reviewing())
+    ),
+    next = [g.turn, g.round, g.stage, s, buying, moving].join("/"),
+    changed = main.dataset.view !== next || !$(".table");
+  const help = $("#track-help")?.open,
+    logOpen = $("#race-log")?.open;
+  beginView();
+  main.className = "playing";
+  main.dataset.view = next;
+  const trackHTML =
+    '<section id="course" tabindex="-1">' +
+    trackBar(t) +
     (mode
       ? row(
           "Tap to " +
@@ -1828,7 +1786,9 @@ function render() {
     runnerTrack() +
     '"><div class=map onclick="tap(event)" style="width:' +
     zoom * 100 +
-    '%"><img draggable=false src="' +
+    '%"><img width="2550" height="1249" alt="' +
+    t +
+    '" draggable=false src="' +
     tracks[t] +
     '">' +
     targets
@@ -1856,7 +1816,18 @@ function render() {
           .join("")
       : "") +
     runnerPins(runnerTrack()) +
-    "</div></div>" +
+    '</div></div><details id="track-help" ' +
+    (help ? "open" : "") +
+    "><summary>Track guide" +
+    (g.finale
+      ? " · Track " + p.leg + " of 2"
+      : raceLaps() > 1
+        ? " · Lap " + Math.min(2, p.lap + 1) + " of 2"
+        : "") +
+    "</summary>" +
+    note(
+      "Use + to zoom in, the scale to reset and the target to find your runner. Drag to pan when zoomed.",
+    ) +
     note(
       g.finale
         ? finaleStatus()
@@ -1888,25 +1859,8 @@ function render() {
             ? "Legacy race · manual movement. Start a new race on this track for mapped movement."
             : "Free placement · judge legal steps on the scan. Use Table controls for specials.",
     ) +
-    "</section></div><div><section><div class=tag>" +
-    g.stage +
-    " / " +
-    names[i] +
-    " · " +
-    s +
-    "</div>" +
-    row(
-      ["Steps", "Money", "Credits", "Fans", "Red lines"]
-        .map(
-          (t, j) =>
-            "<div class=stat><b>" +
-            [p.step, p.coin, p.credit, p.fan, p.line][j] +
-            "</b>" +
-            t +
-            "</div>",
-        )
-        .join(""),
-    ) +
+    "</details></section>";
+  const hints =
     pinkReminder() +
     (g.guidedCult &&
     ["Run", "Compare"].includes(g.stage) &&
@@ -1948,66 +1902,42 @@ function render() {
           "Dashed border · temporary die. It returns automatically at round end.",
         )
       : "") +
-    mandatoryNote() +
-    controls() +
-    "</section><section>" +
-    ["Active", "Roll"]
-      .map((z) => "<h3>" + z + " · " + p[z].length + "</h3>" + tray(z))
-      .join("") +
-    "<details id=zones " +
-    (open ? "open" : "") +
-    "><summary>Draw " +
-    p.Draw.length +
-    " · Discard " +
-    p.Discard.length +
-    " · Draw tokens " +
-    p.hand +
-    "</summary>Draw" +
-    tray("Draw") +
-    "Discard" +
-    tray("Discard") +
-    "</details>" +
-    note(
-      "Tap a die to inspect or change it. Table controls let you override the rules.",
-    ) +
-    "</section></div></div><h3>Market · " +
-    p.bought.length +
-    ' / 2 bought</h3><div class="grid market">' +
-    keys(g.set)
-      .sort((a, b) => cost(a) - cost(b))
-      .map(
-        (c) =>
-          "<div>" +
-          card(g.set[c]) +
-          row(
-            (buyWindow()
-              ? action(
-                  "Buy " + cost(c),
-                  "gain('" + c + "',true)",
-                  "go",
-                  !canBuy(c),
-                )
-              : "") +
-              "<small>" +
-              c +
-              " · " +
-              g.stock[c] +
-              " left · " +
-              (initial.includes(g.set[c]) ||
-              secondSet.includes(g.set[c]) ||
-              newCard(g.set[c]) ||
-              guided(g.set[c])
-                ? "Guided"
-                : "Manual") +
-              "</small>",
-          ) +
-          "</div>",
-      )
-      .join("") +
-    "</div><details><summary>Race log</summary>" +
+    mandatoryNote();
+  const decision = buying
+    ? ""
+    : '<section id="decision" tabindex="-1">' +
+      turnTitle() +
+      hints +
+      controls() +
+      "</section>";
+  main.innerHTML =
+    masthead(true) +
+    (!storage ? note("Local saving unavailable. Export before closing.") : "") +
+    raceBar() +
+    '<div class="table ' +
+    (moving ? "moving " : "") +
+    (wideTrack ? "wide " : "") +
+    (splitTablet ? "split " : "") +
+    (buying ? "shopping" : "") +
+    '">' +
+    (buying
+      ? '<div id="decision" tabindex="-1">' +
+        hints +
+        controls() +
+        marketView(true) +
+        "</div>"
+      : decision) +
+    trackHTML +
+    dicePanel(open) +
+    "</div>" +
+    (buying ? "" : marketView(false)) +
+    '<details id="race-log" ' +
+    (logOpen ? "open" : "") +
+    "><summary>Race log</summary>" +
     g.log.slice(0, 200).map(note).join("") +
     "</details>";
-  $(".scroll").scrollTo(x, y);
+  attachView();
+  if (changed) window.scrollTo(0, 0);
 }
 for (let o of [tracks, cards])
   for (let k in o) {
