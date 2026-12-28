@@ -1,20 +1,21 @@
 # Cubitos Offline
 
-**v0.6.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.7.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.6.0
+## Current update · 0.7.0
 
-- **Still Waters Run Deep** completes guided movement on all four base tracks. Start at the bottom left and finish at the top right. The game tracks ten red lines, 69 water spaces, 19 reward spaces, both shortcuts and the jet pack.
-- **Race 4** selects the suggested track and eight cards. Bahama Llama, Dope Cat and Wikiwiki Dinosaur have guided effects. Five cards still need manual decisions.
-- **Water warnings** explain how to leave the island before you pay for the blue shortcut. On any mapped track, the game tells you when every exit requires a water step.
-- **Save imports** now accept races exported during Move & buy. You can retry an older export that failed at that stage. Older Still Waters races gain mapped movement if everyone is at the original start. A race with manually placed runners keeps its positions and manual controls.
+- **Race 3** now loads Testing the Waters with its eight recommended cards. Choose how to prevent a bust, borrow a temporary die, resolve a successful push and use each Run ability.
+- **Race 4** adds guided choices for Pineapple Rocks, Batter Beaver, Jacques Couteau, Dapper Doggie and Stinky Cheese. Races 1 to 4 now have guided abilities.
+- **Free rolls** let you select the group before revealing results. Each eligible runner resolves Jacques Couteau against the same sword totals. You can save, reload or undo a selection.
+- **Existing races** keep the previous card controls for the rest of the current round. The new guidance starts next round. New races use it immediately.
 
-**Updating from 0.5.0** — Export your race, merge the repository files including the new `docs/still-waters-run-deep.js`, then use **Check for updates** after Pages deploys. Close all game tabs when prompted and reopen. Keep both existing private packs. No files need deleting.
+**Updating from 0.6.0** — Export your race, then merge the full repository. Include `docs/race-three.js`, `docs/race-four.js` and `docs/timing.js`. After Pages deploys, choose **Check for updates**. Close all game tabs when prompted and reopen. Keep both existing private packs. No files need deleting.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.6.0 | Mapped Still Waters Run Deep, added the Race 4 preset and water warnings, and fixed Move & buy save imports. |
 | 0.5.0 | Corrected the start and finish on Ahead of the Curve, mapped the track and added movement labels to setup. |
 | 0.4.0 | Added mapped movement on Testing the Waters, water allowances and all eight Race 2 abilities. |
 | 0.3.0 | Corrected red lines and catch-up draws, migrated old saves and added original die faces via a private pack. |
@@ -46,17 +47,37 @@ The catalogue contains 86 cards and six tracks. Some effects require manual reso
 - **The Big Cheese**, **Reliever Beaver** and **Cat Tastrophy** have individual buttons. Choose how many steps to take, which miss to lose or which affordable die to gain. Your current fan count affects your options.
 - **Dancing Dino** and **Undercover Fish** work with **Use guided dice**. Resolve Dancing Dino before losing a red die if you want its red bonus.
 
+## Race 3 decisions
+
+Choose **Race 3** to play Testing the Waters. The order of your decisions can affect movement. For example, take the Llama-Rama fan before locking swords if you expect to win with Supah General.
+
+| Card | How to play |
+| --- | --- |
+| Keep On Rollin’ | Lose an active green ability die to prevent a bust. Choose to push again or pass. Bust risk stays in effect. |
+| Wizard | After each successful push, take or skip a credit per Wizard that was already active. Return those dice during Run, even if you skipped the credits. |
+| Ledercheesen | After a successful push, choose a free die roll per already active ability die. Each power face can also give one step for every four active dice during Run. |
+| Cubasaurus | Choose a non-purple die and set its face. A dashed border identifies this temporary die. It returns at round end, even after a bust. During Run, take or skip four steps and return the purple die. |
+| Fat Cat | Take one money, or three steps, or both. Taking the steps also gains a grey die if available. Choose light or dark when both are available. |
+| Benchwarmer | Choose one other die from any zone to lose along with the orange die. The start die is protected. |
+| Llama-Rama | Gain three money. The power face adds a fan and any hand reward without fan-track credits. |
+| Supah General! | A sole sword leader can take one step per fan and must return a red die. A tie for the lead gives no reward or loss. |
+
 ## Race 4 decisions
 
-Choose **Race 4** to load Still Waters Run Deep. Select **Use guided dice** for Bahama Llama, Dope Cat and Wikiwiki Dinosaur. If you need the brown die for Dope Cat, use that ability before returning Dapper Doggie.
+Choose **Race 4** to play Still Waters Run Deep. For a three-runner comparison of 2, 1 and 0 swords, Jacques Couteau offers four dice to the leader and two to the middle runner. On 2, 2 and 0, both leaders can roll two dice.
 
-| Card | What to resolve manually |
+| Card | How to play |
 | --- | --- |
-| Pineapple Rocks | Before pushing, choose whether to return the green die to Roll. On a power face, return another active die too if possible. |
-| Batter Beaver | When rolled, you may roll two dice from Draw for free. After movement and rewards, lose a die if you gained a credit this round and the ability is active. |
-| Jacques Couteau | Use the frozen sword totals. Each eligible runner may roll two non-red dice from any zones per opponent with fewer swords. The game counts the power face as two swords. |
-| Dapper Doggie | You may collect the active grey dice’s money and steps again. Return the brown die even if you decline. |
-| Stinky Cheese | Add two steps. On a power face, exclude grey dice from the next draw count using the table controls. |
+| Pineapple Rocks | Add the green ability die to a push. A power face requires a second active die if available. You must then push. |
+| Batter Beaver | Select two dice for a free roll when the ability appears. You can skip the roll. If you gained credits this round, lose one die per active beaver after movement and rewards, even if you spent the credits. |
+| Jacques Couteau | Select distinct non-red dice from any zones and roll together. A power face counts as two swords. Extra hits can trigger Now abilities. |
+| Dapper Doggie | Collect active grey dice’s money and steps again. The brown ability die returns even if you decline. |
+| Stinky Cheese | Gain two steps. The power face also exempts light and dark grey dice from the next draw count. |
+| Dope Cat | Gain two money with an active brown die and three with an active green die. Use before returning Dapper Doggie. |
+| Wikiwiki Dinosaur | Gain one step per active colour. Both greys count as one colour and the start die has its own colour. |
+| Bahama Llama | Gain three money and one step that can enter water. The route planner spends ordinary steps first on land. |
+
+**Use guided dice** counts active colours before returning Dapper Doggie. You can also use individual buttons before or after comparison. Select dice again to remove them from a Jacques Couteau roll. Use **Undo** to change the last choice in a free roll.
 
 ## Mapped movement
 

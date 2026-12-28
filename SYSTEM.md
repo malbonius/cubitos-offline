@@ -1,6 +1,6 @@
 # Cubitos Offline development handover
 
-**Current release 0.6.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
+**Current release 0.7.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
 
 Read this document, README.md, CHANGELOG.md and the current source before starting work. Update this document in the same commit as each release. Keep it as a concise description of current behaviour, decisions, limitations and the next work. Move obsolete details to CHANGELOG.md. If the source and notes differ, investigate before changing behaviour.
 
@@ -31,6 +31,11 @@ Use the owner's Cubitos base and Fowl Play rulebooks, the selected card text and
 | tests/curve.js | Terrain, rewards, shortcuts, start migration, ties and overrun |
 | docs/movement.js | Shared legal routes, water budget, tap handling and special spaces |
 | docs/race-two.js | Race 2 setup, optional effects and draw exemptions |
+| docs/race-three.js | Race 3, safe pushes, temporary dice, targets, Fat Cat and Supah General |
+| docs/race-four.js | Race 4, extra push dice, credit tracking, compulsory loss, grey dice and Jacques Couteau |
+| docs/timing.js | Shared Now choices, group rolls, comparison gates, Run effects and mandatory returns |
+| tests/abilities.js | Ability timing, choices, interactions, undo and legacy round checks |
+| tests/presets.js | Seeded two- and three-runner simulations and checks on dice totals |
 | tests/waters.js | Board, water movement and Race 2 regressions |
 | docs/game.js | State, RNG, dice, abilities, map, phase transitions, rendering and saves |
 | docs/version.js | Release number shared by the footer and worker |
@@ -52,7 +57,7 @@ Static classic scripts run without a build step. Keep paths relative and add eve
 
 ## Current coverage and open work
 
-Race 1 and Race 2 have guided effects. Other sets mix guided and manual resolution. Check extra, guided, use, hit, toss and lock in game.js for the actual coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Ahead of the Curve uses mapped movement for new games and eligible saves. Still Waters Run Deep completes the four base boards. The two expansion tracks still use free placement. One lap only. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
+Races 1 to 4 have guided effects. Other sets mix guided and manual resolution. Check game.js, timing.js and the individual race modules for coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Ahead of the Curve uses mapped movement for new games and eligible saves. Still Waters Run Deep completes the four base boards. The two expansion tracks still use free placement. One lap only. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
 
 On Nothing Goes Right the route planner uses staggered coordinates. Keep the 132 mapped positions and 17 water cells distinct. Start and finish share S with directional entry and exit. Paired loss icons are interpreted as two optional losses. The flag plus loss grants a fan then offers a loss. Check those interpretations against physical play. Pending rewards and frozen sword totals are optional schema 1 fields. Bob counts water and stays on the current space.
  
@@ -66,7 +71,18 @@ Still Waters Run Deep is index 4. Read the grid with the title upright. Coordina
 
 Schema 1 stores the literal stage name Move & buy. Exempt that exact field value from the importer's ampersand check. Preserve all other text validation. The offline regression imports an actual export in this phase with a pending triple loss.
 
-The Race 4 preset uses the eight cards listed on page 8. Bahama Llama, Dope Cat and Wikiwiki Dinosaur are guided. Jacques Couteau counts power faces as two swords but the player resolves the rolls manually. Suggested next work is to guide the five remaining Race 4 effects, including timing and choices for Pineapple Rocks, Batter Beaver, Jacques Couteau, Dapper Doggie and Stinky Cheese. Continue to separate map definitions and ability logic. Physical Android Brave, tablet and desktop Firefox checks remain outstanding. Keep an explicit list of any owner-approved changes to these priorities.
+## Ability timing in 0.7.0
+
+- Use the supplied preset list on page 8, general rules on pages 9 to 13, card text and clarifications on pages 14 to 17. Keep catalogue keys stable. The stored purple key Cubeasaurus displays as Cubasaurus.
+- The optional schema 1 field g.newGuides turns on Race 3 and 4 guidance at round initialisation. Do not set it during import. A prior save may have already resolved effects manually. Respect its current round, including any previous Dugout rolls. The same guidance applies to mixed markets when the relevant cards are chosen.
+- Push effects count the Wizard and Ledercheesen ability dice active before the push. A prevented bust counts as a successful push. A real bust cancels those bonuses. Preserve bust risk when Pineapple Rocks moves active dice back or Keep On Rollin’ returns a green die. Power adds another active die if available.
+- Resolve Now decisions per runner. For Dugout and Batter Beaver, batch holds the selected dice between taps. Keep these dice in exports. Do not roll until the group is complete. Draw runs out before Discard refills it. Free rolls never bust. Chained hits may create more Now choices, including during comparison.
+- A borrowed Cubasaurus die must be non-purple, in stock and set to a real face. Track borrowed on that die across moves and busts. Return it after the last runner finishes the round unless already lost. An active purple ability die returns during Run even if its steps are declined. Keep Fat Cat money and movement choices independent. Its movement forces a grey gain when possible. Benchwarmer may target any other owned die apart from the start die.
+- Freeze g.swordTotals once per round. Supah General awards optional steps only to the sole leader and requires one red loss even if the steps are declined. Use any zone when the loss does not specify one. Jacques Couteau uses one group of distinct non-red dice per eligible runner, two per strictly lower opponent, limited to available dice. The start die may be rerolled by its owner. A new roll resets the face’s used flag. Treat those selection and reroll details as interpretations to verify against any later clarifications. Block movement until every comparison and chained Now choice is settled.
+- Resolve active-colour counts before returning Dapper Doggie in the automatic sequence. Individual buttons allow other orders. Return mandatory dice before movement even when declined. Stinky Cheese power grants greyFree for one round, compatible with Punch Guy. Llama-Rama and Captain Bark use fan(false) to exclude credits.
+- Route credit gains through credits(n). Spending does not clear earnedCredit. Batter Beaver checks after movement, destination rewards and Bob. The first loss fixes the remaining count so losing a beaver cannot erase the second obligation. Exclude the start die. Resolve all losses before Buy.
+
+Suggested next work is Race 5 and a review of mixed-market timing. The expansion tracks still require free placement. Physical Android Brave, tablet and desktop Firefox checks remain outstanding.
 
 ## Release procedure
 
@@ -79,4 +95,4 @@ The Race 4 preset uses the eight cards listed on page 8. Bahama Llama, Dope Cat 
 
 ## Latest verification
 
-0.6.0 passed JavaScript syntax checks and the Chromium regression suite for all four base tracks. Still Waters checks cover every cell centre, land and water connectivity, island access, both shortcut costs, jet pack limits, combined rewards, red lines, catch-up draws, undo, legacy saves, exact finishes, overrun and ties. A separate local update from 0.5.0 retained the seed and packs. Starting markers were checked at widths of 375, 820 and 1366 pixels. Offline touch tests at 375 pixels covered a reload after the first step, route planning, finishing, both shortcut payments and export and reimport. Live Pages and physical devices remain unverified.
+0.7.0 passed syntax checks, the four board suites, guided ability regressions, offline reload, import and update tests in Chromium. The two Race 3 simulations finished in 16 rounds each. Race 4 finished in 15 rounds with two runners and 12 with three. These are deterministic test runs, not balance measurements. They check conservation of each die colour, the single start die and the absence of borrowed dice after each round. A separate local update from 0.6.0 preserved an in-progress race. Touch emulation at 375 pixels covered a partially selected Jacques roll, reload, Batter Beaver export and import, a mandatory loss, temporary dice, Keep On Rollin’, Wizard, Ledercheesen, Fat Cat and Benchwarmer. Layout checks included 375, 820 and 1366 pixels. Live Pages and physical devices remain unverified.

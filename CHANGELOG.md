@@ -1,5 +1,16 @@
 # Release history
 
+## 0.7.0 — Guided Race 3 and Race 4
+
+- **Race 3** now loads Testing the Waters with its eight recommended cards. Choose how to prevent a bust, borrow a temporary die, resolve a successful push and use each Run ability.
+- **Race 4** adds guided choices for Pineapple Rocks, Batter Beaver, Jacques Couteau, Dapper Doggie and Stinky Cheese. Races 1 to 4 now have guided abilities.
+- **Free rolls** let you select the group before revealing results. Each eligible runner resolves Jacques Couteau against the same sword totals. You can save, reload or undo a selection.
+- **Existing races** keep the previous card controls for the rest of the current round. The new guidance starts next round. New races use it immediately.
+
+**Updating from 0.6.0** — Export your race, then merge the full repository. Include `docs/race-three.js`, `docs/race-four.js` and `docs/timing.js`. After Pages deploys, choose **Check for updates**. Close all game tabs when prompted and reopen. Keep both existing private packs. No files need deleting.
+
+**Checks** — All board, ability, offline and save regressions passed in Chromium. Simulated races completed for both presets with two and three runners. Each round balanced the public supply and all player zones. A local upgrade preserved a 0.6.0 mid-round save. Offline touch tests covered temporary dice, bust prevention, comparison choices, a reload and an export during a chained free roll.
+
 ## 0.6.0 — Still Waters Run Deep
 
 - **Still Waters Run Deep** completes guided movement on all four base tracks. Start at the bottom left and finish at the top right. The game tracks ten red lines, 69 water spaces, 19 reward spaces, both shortcuts and the jet pack.
