@@ -7,9 +7,22 @@
   function effects() {
     for (let n = 0; n < 100; n++) {
       const j = p.Active.findIndex((d) => d.now);
-      if (p.free) freeRoll(p.freeGreys ? p.Draw.findIndex(grey) : 0);
+      const r = p.Active.findIndex(responding);
+      if (p.instant && !movingCheese(p)) p.instant = 0;
+      if (movingCheese(p)) {
+        if (p.id === "F") resumeAtStart(p);
+        const route = legalRoutes(p.id, 100).get("F");
+        check(route, "cheese route");
+        walk(route.slice(0, p.instant));
+      } else if (p.free) freeRoll(p.freeGreys ? p.Draw.findIndex(grey) : 0);
       else if (j >= 0) {
-        if (cultNow(p.Active[j])) {
+        if (instantFace(p.Active[j])) {
+          if (p.Active[j].c === "white") {
+            const k = p.Roll.findIndex((d) => d.c !== "white");
+            if (k < 0) catCredit(j);
+            else pinch(j, k, faces[p.Roll[k].c][0]);
+          } else moveCheese(j);
+        } else if (cultNow(p.Active[j])) {
           if (
             has(p.Active[j], "Feathers McDoo") ||
             (!p.Draw.length && !p.Discard.length)
@@ -31,12 +44,17 @@
         } else if (has(p.Active[j], "Cubeasaurus") && g.stock.white)
           borrowDie(j, "white", "Skill");
         else chooseNow(j, !has(p.Active[j], "Cubeasaurus"));
-      } else if (p.chilly) chillySecond();
+      } else if (r >= 0)
+        respondNow(
+          r,
+          p.Active[r].c === "pink" || !!(p.Draw.length + p.Discard.length),
+        );
+      else if (p.chilly) chillySecond();
       else if (p.wizard) wizardBonus(true);
       else if (p.leder) lederBonus(true);
       else return;
     }
-    throw Error("free rolls stuck");
+    throw Error("free rolls stuck " + JSON.stringify([g.set, g.round, p]));
   }
   function runDice() {
     if (cowPairs(p) && g.stock.red) borrowCow("red", "Power");
@@ -196,12 +214,10 @@
         if (g.takeThat) {
           chooseDonor(takeTargets()[0]);
           if (g.takeThat) {
-            const z = zones.find((z) =>
-              p[z].some((d) => eligibleGift(p, z, d)),
-            );
+            const z = zones.find((z) => p[z].some((d) => eligibleGift(z, d)));
             giveToWinner(
               z,
-              p[z].findIndex((d) => eligibleGift(p, z, d)),
+              p[z].findIndex((d) => eligibleGift(z, d)),
             );
           }
         }
