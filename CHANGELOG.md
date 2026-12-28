@@ -1,5 +1,19 @@
 # Release history
 
+## 0.15.1 — Rules audit
+
+**Rules audit and fixes** · The game now separates the reward you can decline from the die you must return. The [audit report](AUDIT.md) covers the test cases, interpretations and screen measurements.
+
+- **Roll** shows who acts first when runners wait on one another. Discarding all misses keeps the start die. Separate rolls of The Cheese Stands Alone each require another push, even when they come from free rolls. The reminder shows how many are left.
+- **Compare** lets you decline Mr. Soldier, Punch Guy and MINE! MINE! rewards. Return a red die from any zone whenever the card requires it. Punch Guy no longer takes an active red automatically.
+- **Run** keeps Rich Dog available after comparing swords. Dope Cat and Pigeoty-Wigeoty can still benefit from colours that arrive late. Grey money can wait for Fowl Being. Captain Bark must return to the tray and cannot be given away.
+- **Custom markets** now recognise compulsory yellow Now effects for both Justice cards. A Pink Undead power contributes its bonus sword while active, including for Up to 11. Discarding it on a bust removes that sword.
+- **Move and buy** follows clockwise order from Start. You can inspect another runner and jump back to the current one. The game checks the shared stock, funds and two different colours at purchase.
+
+**Updating from 0.15.0** — Export the race first. Merge the ZIP contents into the repository root and keep both existing private packs. No files need deleting. Once Pages deploys, choose **Check for updates**, close every game tab when prompted, then reopen and check for **0.15.1**. Existing saves keep their recorded choices. An old save can remember only one outstanding push.
+
+Verified locally in Chromium with both private packs. The 36 existing races and 18 new mixed-market simulations completed, alongside the offline interaction, reload, export, undo and upgrade checks. Schema 1 and both private pack formats remain unchanged. See [AUDIT.md](AUDIT.md) for the scope of the checks.
+
 ## 0.15.0 — Whatevs and the custom aqua cards
 
 **Whatevs completes the five Victory Tours.** All 86 cards now have guided controls in new races, including the two aqua cards found only in custom markets.

@@ -1,22 +1,24 @@
 # Cubitos Offline
 
-**v0.15.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.15.1** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.15.0
+## Current update · 0.15.1
 
-**Whatevs completes the five Victory Tours.** All 86 cards now have guided controls in new races, including the two aqua cards found only in custom markets.
+**Rules audit and fixes** · The game now separates the reward you can decline from the die you must return. The [audit report](AUDIT.md) covers the test cases, interpretations and screen measurements.
 
-- **Benjamin the Pineapple** lets you set a grey miss when you roll the power face. Either green symbol can then join a push. Adding it commits you to pushing and preserves your bust risk.
-- **Vant to Roll Zee Dice?** lets you set a white or grey miss after a safe push. The game tracks each pink die separately and charges a used power only once at Move.
-- **Decision Pigeon** highlights destinations on the same side of the same red line. Tap a numbered space or its button. The move costs no steps and can land on water, rewards or pitfalls. The three money during Run are separate.
-- **Justice Poopin Peggy** requires you to take a grey die if available. **Tyrannical Justice Coo** offers two immediate steps each time you use a Now ability. Both have separate Run money.
+- **Roll** shows who acts first when runners wait on one another. Discarding all misses keeps the start die. Separate rolls of The Cheese Stands Alone each require another push, even when they come from free rolls. The reminder shows how many are left.
+- **Compare** lets you decline Mr. Soldier, Punch Guy and MINE! MINE! rewards. Return a red die from any zone whenever the card requires it. Punch Guy no longer takes an active red automatically.
+- **Run** keeps Rich Dog available after comparing swords. Dope Cat and Pigeoty-Wigeoty can still benefit from colours that arrive late. Grey money can wait for Fowl Being. Captain Bark must return to the tray and cannot be given away.
+- **Custom markets** now recognise compulsory yellow Now effects for both Justice cards. A Pink Undead power contributes its bonus sword while active, including for Up to 11. Discarding it on a bust removes that sword.
+- **Move and buy** follows clockwise order from Start. You can inspect another runner and jump back to the current one. The game checks the shared stock, funds and two different colours at purchase.
 
-**Updating from 0.14.0** — Export your race, then merge the archive contents into the repository root, including `docs/whatevs.js` and `docs/justice.js`. After Pages deploys, choose **Check for updates**. When prompted, close every game tab and reopen. Check for **0.15.0** in the footer. The new prompts begin next round in older races. Keep both existing private packs. No files need deleting.
+**Updating from 0.15.0** — Export the race first. Merge the ZIP contents into the repository root and keep both existing private packs. No files need deleting. Once Pages deploys, choose **Check for updates**, close every game tab when prompted, then reopen and check for **0.15.1**. Existing saves keep their recorded choices. An old save can remember only one outstanding push.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.15.0 | Completed Whatevs, the two custom aqua cards and guided controls for all 86 cards. |
 | 0.14.0 | Completed Do it NOW! with Cat Now!, immediate routes, grouped free rolls and bonuses for using Now abilities. |
 | 0.13.0 | Completed Cult of the New with immediate rewards, protected repeats, Take That! transfers, draw token spending and Smart Pup losses. |
 | 0.12.0 | Added the five Victory Tours markets, two mapped Fowl Play tracks, pink power costs, guided Flying High and Birdy Cup, and a linked marathon. |
@@ -43,7 +45,7 @@ Pages serves everything in docs. Treat the published site as public. No scans ar
 
 ## Play and experiment
 
-Start with **Race 1** and **Nothing Goes Right**. Use **Fill & roll everyone** for automatic draws, or select each runner's dice separately. Switch tabs during rolling, then pass or resolve a bust for each runner. Use guided dice, lock swords for everyone and check the comparison before moving. Tap adjacent spaces and buy up to two different colours. **Help** explains the phase sequence.
+Start with **Race 1** and **Nothing Goes Right**. Use **Fill & roll everyone** for automatic draws, or select each runner's dice separately. Switch tabs during rolling, then pass or resolve a bust for each runner. Use guided dice, lock swords for everyone and check the comparison before moving. Starting with the start die holder, take each runner clockwise through Move, Buy and Discard. Tap adjacent spaces and buy up to two different colours. **Help** explains the phase sequence.
 
 The catalogue contains 86 cards and six mapped tracks. Choose one or two laps on any single board. Linked courses have one crossing between boards. Tap a card to check its printed text. Some combinations in custom markets still need playtesting. Use **Table controls** to override a result when necessary. Older saves may show **Manual** until the next round.
 
@@ -52,7 +54,7 @@ The catalogue contains 86 cards and six mapped tracks. Choose one or two laps on
 ## Race 2 decisions
 
 - **Piña Cubelada** offers a protected push. An ordinary push leaves it available for later.
-- **Punch Guy** resolves at sword comparison. The winner loses an active red die. White and green dice are exempt from the next draw limit. Automatic fill prioritises them in the current Draw Zone.
+- **Punch Guy** resolves at sword comparison. The winner returns a red die from any zone and may exempt white and green dice from the next draw limit. Automatic fill prioritises them in the current Draw Zone.
 - **Captain Bark** offers a fan when white and red are active. Taking that fan grants the hand reward, if any, without fan-track credits. Resolve it before comparison if you need your last red die. The brown die must be lost.
 - **The Big Cheese**, **Reliever Beaver** and **Cat Tastrophy** have individual buttons. Choose how many steps to take, which miss to lose or which affordable die to gain. Your current fan count affects your options.
 - **Dancing Dino** and **Undercover Fish** work with **Use guided dice**. Resolve Dancing Dino before losing a red die if you want its red bonus.
@@ -112,7 +114,7 @@ Choose **Race 6** to play Testing the Waters. Try saving a push with grey dice i
 | --- | --- |
 | Stogie | Roll all light grey, dark grey and white dice in Draw and Roll. Dice in Active and Discard stay put. Each white cat hit offers Fast Cat. |
 | Fast Cat | Select two dice before rolling them together. Empty Draw before taking dice from Discard. If fewer than two are available, roll what remains. |
-| The Cheese Stands Alone | Push again if you have dice left in Roll. Several yellow hits together require just one push. A new yellow hit on the next push requires another. Each ability face can grant three steps during Run. |
+| The Cheese Stands Alone | Push again if you have dice left in Roll. Several yellow hits together require just one push. A yellow hit in a separate roll, including a free roll, adds another compulsory push. Each ability face can grant three steps during Run. |
 | Rolling Stoned | When a push would bust, select grey dice from any zone. Tap again to deselect. One hit saves the push. You may then pass or push again at risk. Accepting a bust gives the usual fan reward. |
 | Crabby | A power face counts as two swords. The winner may send one die to the Discard of an opponent with the fewest swords. That opponent keeps both purchases. Return one red die even if you decline the gift. |
 | Mr. Dog | Gain two credits. Return the brown ability die even if you decline. |
@@ -219,7 +221,7 @@ Choose a **Victory Tours** button to load the cards and track together. For a cu
 
 - **Count Flapula** lets you lose one die from any zone, including the pink die itself. Choose a replacement costing at most three more. The start die is excluded. The replacement goes into Discard. You may still buy that colour this round. Closing the picker before choosing a replacement cancels the exchange.
 - **Mo’ Llama** resolves the group once. One symbol gives two money. Two give three credits and two steps. Three give six credits and four steps. Four or more give nothing. Ordinary two-money faces still pay separately.
-- **MINE! MINE!** uses the actual start die result even if the start player busted. A miss means no reward or red loss. A hit gives four times the printed reward and costs one red die. The power symbol counts as two swords.
+- **MINE! MINE!** uses the actual start die result even if the start player busted. A miss means no reward or red loss. A hit offers four times the printed reward. Return one red die even if you decline. The power symbol counts as two swords.
 - **Birdy McBirdface** offers two credits immediately and two money during Run. Credits gained now can trigger Batter Beaver later.
 
 ### Birdy Cup decisions
