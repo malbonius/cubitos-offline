@@ -36,6 +36,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  print(p.evaluate(Path('tests/waters.js').read_text()))
  print(p.evaluate(Path('tests/curve.js').read_text()))
  print(p.evaluate(Path('tests/still.js').read_text()))
+ print(p.evaluate(Path('tests/abilities.js').read_text()))
+ print(p.evaluate(Path('tests/presets.js').read_text()))
  # Exercise an actual export and import with a pending destination reward.
  p.evaluate("""() => {
    g=undefined; raceFour(); start(); beginMove();
