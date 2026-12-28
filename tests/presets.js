@@ -7,9 +7,18 @@
   function effects() {
     for (let n = 0; n < 100; n++) {
       const j = p.Active.findIndex((d) => d.now);
-      if (p.free) freeRoll(0);
+      if (p.free) freeRoll(p.freeGreys ? p.Draw.findIndex(grey) : 0);
       else if (j >= 0) {
-        if (has(p.Active[j], "Pinch Eater")) {
+        if (fowlNow(p.Active[j])) {
+          const d = p.Active[j];
+          if (has(d, "Fluffy")) {
+            if (g.stock.aqua) useFowlNow(j, "aqua");
+            else chooseNow(j, false);
+          } else if (has(d, "One Two Munch")) {
+            if (!p.Draw.length && !p.Discard.length) chooseNow(j, false);
+            else useFowlNow(j, greyRollCount() >= 2 ? "grey" : "one");
+          } else useFowlNow(j);
+        } else if (has(p.Active[j], "Pinch Eater")) {
           if (p.Roll.length) pinch(j, 0, faces[p.Roll[0].c][0]);
           else chooseNow(j, false);
         } else if (has(p.Active[j], "Cubeasaurus") && g.stock.white)
@@ -92,6 +101,24 @@
     combotastic,
     suchMuchFans,
     grandFinale,
+    function cult() {
+      victory(0);
+    },
+    function now() {
+      victory(1);
+    },
+    function flyingHigh() {
+      victory(2);
+    },
+    function whatevs() {
+      victory(3);
+    },
+    function birdy() {
+      victory(4);
+    },
+    function marathon() {
+      victory(4, true);
+    },
   ])
     for (const size of [2, 3]) {
       g = undefined;
@@ -104,11 +131,13 @@
       round();
       const routes = legalRoutes("S", 100);
       const path =
-        board() === rightMap
-          ? ["S", ...routes.get("20,6"), "S"]
-          : ["S", ...routes.get("F")];
+        board() === islandHopper
+          ? null
+          : board() === rightMap
+            ? ["S", ...routes.get("20,6"), "S"]
+            : ["S", ...routes.get("F")];
       const secondPath = g.finale
-        ? ["S", ...legalRoutes("S", 100, 0, testingWaters).get("F")]
+        ? ["S", ...legalRoutes("S", 100, 0, board({ leg: 2 })).get("F")]
         : null;
       const supply = (c) =>
         g.stock[c] + g.ps.flatMap(all).filter((d) => d.c === c).length;
@@ -174,7 +203,30 @@
         beginMove();
         for (let j = 0; j < size; j++) {
           check(p.state === "Move", "wrong movement order");
-          if (g.finale) {
+          if (g.track === 1) {
+            // Follow the black branch and then the dry route. Optional manual card effects are skipped.
+            for (let k = 0; p.step > 0 && k < 20; k++) {
+              if (atLink()) {
+                linkTracks();
+                continue;
+              }
+              if (board() === aheadCurve) {
+                const start = secondPath.indexOf(p.id);
+                walk(secondPath.slice(start + 1, start + 1 + p.step));
+                continue;
+              }
+              if (special()) {
+                const option = [special()].flat()[0];
+                if (!canPay(option)) break;
+                trigger();
+                continue;
+              }
+              const m = legalRoutes(p.id, 100);
+              const target = ["2,3", "5,0", "9,5", "F"].find((id) => m.has(id));
+              check(target, "No island route " + p.id);
+              walk(m.get(target).slice(0, p.step));
+            }
+          } else if (g.finale) {
             while (p.step > 0) {
               const remaining = p.step;
               if (atLink()) linkTracks();
@@ -193,10 +245,15 @@
             if (p.lap && p.step) walk(path.slice(1, 1 + p.step));
           }
           endMove();
+          if (p.pending === "pit") takePit(g.stock.dark ? "dark" : "light");
           while (p.pending) resolveChoice();
           if (p.bonus) p.bonus = 0; // Skip optional Bob rewards.
           if (schmutzDue()) schmutz(schmutzDue());
-          while (beaverDue()) {
+          while (beaverDue() || schmutzDue()) {
+            if (schmutzDue()) {
+              schmutz(schmutzDue());
+              continue;
+            }
             const z = zones.find((z) => p[z].some((d) => d.c !== "start"));
             payBeaver(
               z,
