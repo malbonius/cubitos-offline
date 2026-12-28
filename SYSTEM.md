@@ -1,6 +1,6 @@
 # Cubitos Offline development handover
 
-**Current release 0.8.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
+**Current release 0.9.0** · Race schema 1 · Artwork schema 1 · Pages source main /docs
 
 Read this document, README.md, CHANGELOG.md and the current source before starting work. Update this document in the same commit as each release. Keep it as a concise description of current behaviour, decisions, limitations and the next work. Move obsolete details to CHANGELOG.md. If the source and notes differ, investigate before changing behaviour.
 
@@ -35,6 +35,8 @@ Use the owner's Cubitos base and Fowl Play rulebooks, the selected card text and
 | docs/race-four.js | Race 4, extra push dice, credit tracking, compulsory loss, grey dice and Jacques Couteau |
 | docs/race-five.js | Race 5, Champion draw selection, Broken Cow, Up to 11, Mr. Bats and Jurassican options |
 | tests/five.js and tests/five_touch.py | Race 5 effects, draw limits, optional bonuses, mixed markets and offline touch flow |
+| docs/race-six.js | Race 6, Stogie group, compulsory push reminder, Rolling Stoned rescues and Crabby transfers |
+| tests/six.js and tests/six_touch.py | Race 6 effects, rescue odds, timing, tied recipients, saved selections and touch tests |
 | docs/timing.js | Shared Now choices, group rolls, comparison gates, Run effects and mandatory returns |
 | tests/abilities.js | Ability timing, choices, interactions, undo and legacy round checks |
 | tests/presets.js | Seeded two- and three-runner simulations and checks on dice totals |
@@ -59,7 +61,7 @@ Static classic scripts run without a build step. Keep paths relative and add eve
 
 ## Current coverage and open work
 
-Races 1 to 5 have guided effects. Other sets mix guided and manual resolution. Check game.js, timing.js and the individual race modules for coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Ahead of the Curve uses mapped movement for new games and eligible saves. Still Waters Run Deep completes the four base boards. The two expansion tracks still use free placement. One lap only. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
+Races 1 to 6 have guided effects. Other sets mix guided and manual resolution. Check game.js, timing.js and the individual race modules for coverage. A Guided label does not guarantee every interaction. Nothing Goes Right uses a hand-mapped grid, red-line bands and rewards. Testing the Waters is mapped for new games. Ahead of the Curve uses mapped movement for new games and eligible saves. Still Waters Run Deep completes the four base boards. The two expansion tracks still use free placement. One lap only. The start die assumes one credit face, one two-money face, one step and three blanks. Verify this against the physical die.
 
 On Nothing Goes Right the route planner uses staggered coordinates. Keep the 132 mapped positions and 17 water cells distinct. Start and finish share S with directional entry and exit. Paired loss icons are interpreted as two optional losses. The flag plus loss grants a fan then offers a loss. Check those interpretations against physical play. Pending rewards and frozen sword totals are optional schema 1 fields. Bob counts water and stays on the current space.
  
@@ -92,7 +94,16 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 - Broken Cow uses two unused ability faces, leaving the spent dice active. Offer pairs at push decisions and in the ability step on either side of comparison. The shared picker includes all available tray colours for Broken Cow. Cubasaurus still excludes purple. Resolve chained Now effects before locking or moving. Borrowed dice return once, even after a bust. Unusual uses later in movement or buying still need table controls.
 - Mr. Bats offers money or credits per die at the current fan count. Use credits(n) to track gains. Run automatic colour counts before mandatory returns. You Bet Jurassican offers independent brown and yellow bonuses. Dr. Livingstone and power Bad Cheese still return before movement when declined. Llama Shaman gains money even when red stock is empty.
 
-Suggested next work is Race 6 on Testing the Waters, then multi-lap support for Race 7. The expansion tracks still require free placement. Physical Android Brave, tablet and desktop Firefox checks remain outstanding.
+### Race 6
+
+- Use the printed preset on page 8, Testing the Waters at index 5 and the supplied card faces. Keep the original Mr Dog key. Enable g.guidedSix only in round(). Older mid-round saves may have resolved a card manually.
+- Pages 16 and 17 cover Stogie and Fast Cat. Stogie takes all white and grey dice from Draw and Roll without refilling. Fast Cat uses the grouped selection and refills from Discard only after Draw runs out. Resolve any chained Now choices. Free rolls neither bust nor reset must.
+- Page 15 covers The Cheese Stands Alone and Rolling Stoned. Simultaneous yellow hits set one push obligation. Reset it on a real roll before processing new hits. Treat an empty Roll Zone after immediate effects as permission to pass. Check that interpretation against later clarifications.
+- Rolling Stoned uses one unused green ability per attempt. Keep picked on the selected grey dice for saves and undo. On failure retain pushEffects, keep risk set and offer any remaining attempts. On success resolve safePush exactly once. Clear selections on accepting a bust. Unselected dice keep their faces.
+- Page 14 and the Crabby card govern comparison. Use frozen sword totals, power worth two, ties clockwise from Start. The winner chooses among other runners tied for fewest. Move the actual die to Discard, preserving borrowed and leaving stock and purchase slots unchanged. Require a separate red loss even if the player skips the gift. Reserve the last red and dice already subject to mandatory returns. This restriction is an interpretation to verify against future rulings.
+- mustReturn centralises compulsory Run returns. returnAtLock retains previous timing for legacy rounds. Mr. Dog and power The Babe remain usable through comparison in new rounds. Shimmy Shimmy Dino counts active white, dark grey and light grey at the time it is used, including spent dice and blanks.
+
+Suggested next work is Race 7 on Nothing Goes Right with two laps. Check intermediate finish, catch-up lines across laps, final overrun and ties. Count only the current lap for Pronto Bronto. The expansion tracks still require free placement. Physical Android Brave, tablet and desktop Firefox checks remain outstanding.
 
 ## Release procedure
 
@@ -105,6 +116,6 @@ Suggested next work is Race 6 on Testing the Waters, then multi-lap support for 
 
 ## Latest verification
 
-0.8.0 passed JavaScript syntax checks, all four board suites, ability tests, offline reload, import and service worker update tests in Chromium. With two and three runners respectively, seeded Race 3 took 16 and 16 rounds, Race 4 took 15 and 12, and Race 5 took 16 and 22. These runs check stock conservation, one start die and the return of temporary dice each round. They do not measure balance.
+0.9.0 passed JavaScript syntax checks, all four board suites, ability tests, offline reload, import and service worker update tests in Chromium. With two and three runners respectively, seeded Race 3 took 16 and 16 rounds, Race 4 took 15 and 12, Race 5 took 16 and 22, and Race 6 took 16 and 18. These runs check stock conservation, one start die and the return of temporary dice each round. They do not measure balance.
 
-A local upgrade from 0.7.0 retained an in-progress race. Offline touch emulation covered a three-runner Race 5, borrowing a red power die, changing the sword multiplier, reloading during a compulsory loss, returning the temporary red, exporting and importing a partial Champion draw, rolling it, undoing and rolling everything. Width checks covered 320, 375, 820 and 1366 pixels. Live Pages and physical devices remain unverified.
+A local upgrade from 0.8.0 retained an in-progress race. Offline touch emulation covered Races 5 and 6. The Race 6 sequence included a Stogie hit leading to Fast Cat, reloading a partial group, a compulsory push, exporting and importing a rescue selection, a failed rescue, a successful retry, undo, reloading a tied Crabby recipient, giving a die and paying the red loss. Width checks covered 320, 375, 820 and 1366 pixels. Live Pages and physical devices remain unverified.

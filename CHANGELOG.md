@@ -1,5 +1,17 @@
 # Release history
 
+## 0.9.0 — Race 6 on Testing the Waters
+
+- **Race 6** loads Testing the Waters with its eight recommended cards. Races 1 to 6 now have guided abilities.
+- **Stogie and Fast Cat** can trigger further free rolls. Choose the order, select the dice and resume part-way through a choice. Free rolls cannot bust or satisfy a compulsory push.
+- **Rolling Stoned** shows the chance of saving a push with your selection and with all grey dice. If you miss, you can try again with another unused green ability die.
+- **Crabby** resolves ties for the most swords clockwise from Start. Choose the recipient if opponents tie for fewest, then give a die or skip the gift. The red loss still applies.
+- **Run decisions** for Mr. Dog and The Babe stay available after comparison. Compulsory losses happen before movement even if you decline the rewards.
+
+Schema 1 remains compatible. New rounds enable guidedSix. The worker now caches race-six.js. Existing races keep their previous card decisions for the rest of the round. Both private packs and the catalogue order are unchanged.
+
+Verified offline in Chromium with both packs, all four board suites, two- and three-runner simulations for Races 3 to 6, touch input, save import and service worker updates. A separate local update from 0.8.0 preserved an in-progress race.
+
 ## 0.8.0 — Race 5 on Ahead of the Curve
 
 - **Race 5** loads Ahead of the Curve with all eight recommended cards. Races 1 to 5 now have guided abilities.

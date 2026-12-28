@@ -1,21 +1,22 @@
 # Cubitos Offline
 
-**v0.8.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.9.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.8.0
+## Current update · 0.9.0
 
-- **Race 5** loads Ahead of the Curve with all eight recommended cards. Races 1 to 5 now have guided abilities.
-- **Champion** awards an unlimited draw next round to the sole sword leader. Choose the red die to lose, then decide which dice to roll when the next round starts.
-- **Broken Cow** lets you spend a pair of white ability symbols to borrow a die and choose its face. Borrow before comparison to change the sword total or wait until afterwards to use the result another way.
-- **Run order** now counts active colours before returning dice. You Bet Jurassican can gain all five steps even when Dr. Livingstone and Bad Cheese appear first in your Active Zone.
-- **Existing races** keep their previous card controls until the next round. New races use the new guidance immediately.
+- **Race 6** loads Testing the Waters with its eight recommended cards. Races 1 to 6 now have guided abilities.
+- **Stogie and Fast Cat** can trigger further free rolls. Choose the order, select the dice and resume part-way through a choice. Free rolls cannot bust or satisfy a compulsory push.
+- **Rolling Stoned** shows the chance of saving a push with your selection and with all grey dice. If you miss, you can try again with another unused green ability die.
+- **Crabby** resolves ties for the most swords clockwise from Start. Choose the recipient if opponents tie for fewest, then give a die or skip the gift. The red loss still applies.
+- **Run decisions** for Mr. Dog and The Babe stay available after comparison. Compulsory losses happen before movement even if you decline the rewards.
 
-**Updating from 0.7.0** — Export your race and merge the full repository, including the new `docs/race-five.js`. After Pages deploys, choose **Check for updates**. Close all game tabs when prompted and reopen. Keep both existing private packs. No files need deleting.
+**Updating from 0.8.0** — Export your race and merge the full repository, including the new `docs/race-six.js`. After Pages deploys, choose **Check for updates**. Close all game tabs when prompted and reopen. Keep both existing private packs. No files need deleting. An existing race gets the new guidance at the start of its next round.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.8.0 | Added Race 5, Champion draws, Broken Cow borrowing and optional sword doubling. Corrected the order of colour bonuses and die returns. |
 | 0.7.0 | Added guided Races 3 and 4, grouped free rolls, temporary dice and shared sword comparisons. |
 | 0.6.0 | Mapped Still Waters Run Deep, added the Race 4 preset and water warnings, and fixed Move & buy save imports. |
 | 0.5.0 | Corrected the start and finish on Ahead of the Curve, mapped the track and added movement labels to setup. |
@@ -95,6 +96,23 @@ Choose **Race 5** to play Ahead of the Curve. If you have two white ability symb
 | Dr. Livingstone | Gain two steps. The brown ability die returns to the tray even if you decline. |
 | Bad Cheese | Gain two steps. The power face adds three money and must be returned even if you decline. The regular face stays. |
 | Llama Shaman | Gain two money and a free red die in Discard. If the red tray is empty you still get the money. Free dice leave both purchases available. |
+
+## Race 6 decisions
+
+Choose **Race 6** to play Testing the Waters. Try saving a push with grey dice in Discard first. This leaves your active steps and money untouched. If you use an active grey die instead, the new roll replaces its current face.
+
+| Card | How to play |
+| --- | --- |
+| Stogie | Roll all light grey, dark grey and white dice in Draw and Roll. Dice in Active and Discard stay put. Each white cat hit offers Fast Cat. |
+| Fast Cat | Select two dice before rolling them together. Empty Draw before taking dice from Discard. If fewer than two are available, roll what remains. |
+| The Cheese Stands Alone | Push again if you have dice left in Roll. Several yellow hits together require just one push. A new yellow hit on the next push requires another. Each ability face can grant three steps during Run. |
+| Rolling Stoned | When a push would bust, select grey dice from any zone. Tap again to deselect. One hit saves the push. You may then pass or push again at risk. Accepting a bust gives the usual fan reward. |
+| Crabby | A power face counts as two swords. The winner may send one die to the Discard of an opponent with the fewest swords. That opponent keeps both purchases. Return one red die even if you decline the gift. |
+| Mr. Dog | Gain two credits. Return the brown ability die even if you decline. |
+| The Babe | Gain five money. The power face adds one step and must be returned even if declined. The regular face stays. |
+| Shimmy Shimmy Dino | Gain one step for every active white or grey die, including blanks and used dice. The start die is separate. Use this before giving away an active grey or white die to count it. |
+
+Two rulings used here are worth checking at your table. If there are no dice left to push, the game allows a pass. Crabby reserves the last red die and any active dice already due back to a tray, so you cannot use the same die for the gift and a compulsory return.
 
 ## Mapped movement
 
