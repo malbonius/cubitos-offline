@@ -89,6 +89,9 @@
     raceFive,
     raceSix,
     raceSeven,
+    combotastic,
+    suchMuchFans,
+    grandFinale,
   ])
     for (const size of [2, 3]) {
       g = undefined;
@@ -104,10 +107,13 @@
         board() === rightMap
           ? ["S", ...routes.get("20,6"), "S"]
           : ["S", ...routes.get("F")];
+      const secondPath = g.finale
+        ? ["S", ...legalRoutes("S", 100, 0, testingWaters).get("F")]
+        : null;
       const supply = (c) =>
         g.stock[c] + g.ps.flatMap(all).filter((d) => d.c === c).length;
       const stock = keys(g.stock).map(supply);
-      while (g.stage !== "Finished" && g.round <= 80) {
+      while (g.stage !== "Finished" && g.round <= 150) {
         together();
         for (let j = 0; j < size; j++) {
           effects();
@@ -168,10 +174,24 @@
         beginMove();
         for (let j = 0; j < size; j++) {
           check(p.state === "Move", "wrong movement order");
-          const start = path.indexOf(p.id);
-          check(start >= 0, "route position");
-          walk(path.slice(start + 1, start + 1 + p.step));
-          if (p.lap && p.step) walk(path.slice(1, 1 + p.step));
+          if (g.finale) {
+            while (p.step > 0) {
+              const remaining = p.step;
+              if (atLink()) linkTracks();
+              else {
+                const route = runnerTrack() === 5 ? secondPath : path;
+                const start = route.indexOf(p.id);
+                check(start >= 0, "wrong board for runner");
+                walk(route.slice(start + 1, start + 1 + p.step));
+              }
+              check(p.step < remaining, "Grand Finale stuck");
+            }
+          } else {
+            const start = path.indexOf(p.id);
+            check(start >= 0, "route position");
+            walk(path.slice(start + 1, start + 1 + p.step));
+            if (p.lap && p.step) walk(path.slice(1, 1 + p.step));
+          }
           endMove();
           while (p.pending) resolveChoice();
           if (p.bonus) p.bonus = 0; // Skip optional Bob rewards.
