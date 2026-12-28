@@ -8,6 +8,7 @@ const files = [
   "nothing-goes-right.js",
   "testing-the-waters.js",
   "ahead-of-the-curve.js",
+  "still-waters-run-deep.js",
   "movement.js",
   "race-two.js",
   "style.css",

@@ -16,7 +16,13 @@ const rightMap = {
   specials: {},
 };
 const board = () =>
-  g.track === 0 ? aheadCurve : g.track === 5 ? testingWaters : rightMap;
+  g.track === 0
+    ? aheadCurve
+    : g.track === 4
+      ? stillWaters
+      : g.track === 5
+        ? testingWaters
+        : rightMap;
 const stepsInWater = () => (p.instant ? 0 : Math.min(p.step, p.swim || 0));
 function grantSteps(n, swim = false) {
   const value = n * (p.jetStart ? 2 : 1);
@@ -85,7 +91,15 @@ function trigger() {
 }
 function movementOptions() {
   const effect = special();
+  const map = mapped() && board();
+  const advice = map && map.advice?.(p.id);
+  const surrounded =
+    map && map.water.has(p.id) && !legalRoutes(p.id, 1, 0, map).size;
   return (
+    (advice ? note(advice) : "") +
+    (surrounded
+      ? note("Surrounded by water · You need a water step to leave this space.")
+      : "") +
     (stepsInWater()
       ? note(
           stepsInWater() +

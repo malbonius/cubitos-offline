@@ -126,6 +126,21 @@ function defaults() {
   expanded = false;
   track = 2;
 }
+function raceFour() {
+  const market = [
+    "Bahama Llama",
+    "Dapper Doggie",
+    "Pineapple Rocks",
+    "Batter Beaver",
+    "Wikiwiki Dinosaur",
+    "Jacques Couteau",
+    "Dope Cat",
+    "Stinky Cheese",
+  ];
+  setup = Object.fromEntries(market.map((n) => [col(n), n]));
+  expanded = false;
+  track = 4;
+}
 function diceRandom() {
   let x = (g.seed = (g.seed + 0x6d2b79f5) >>> 0);
   x = Math.imul(x ^ (x >>> 15), x | 1);
@@ -236,7 +251,7 @@ function guide() {
       ) +
       "<h3>4 · Move and buy</h3>" +
       note(
-        "Tap one space per step. On unmapped tracks use Table controls to count red lines, apply rewards or place a runner after a shortcut. Use Enter finish for the final step. On Nothing Goes Right tap the shared start area from the left to finish. On Testing the Waters, finish in the top left. On Ahead of the Curve start on the left and finish at the bottom centre. Unspent steps continue from Start. Stop at a jet pack or shortcut and choose its button before continuing. Play continues to the end of the round. Equal leaders play another round.",
+        "Tap one space per step. On unmapped tracks use Table controls to count red lines, apply rewards or place a runner after a shortcut. Use Enter finish for the final step. On Nothing Goes Right tap the shared start area from the left to finish. On Testing the Waters, finish in the top left. On Ahead of the Curve start on the left and finish at the bottom centre. On Still Waters Run Deep start at the bottom left and finish at the top right. Unspent steps continue from Start. Stop at a jet pack or shortcut and choose its button before continuing. Play continues to the end of the round. Equal leaders play another round.",
       ) +
       "<h3>Strategy tests</h3>" +
       note(
@@ -267,6 +282,7 @@ function lobby() {
         .join("") +
         btn("Race 1", "defaults();lobby()") +
         btn("Race 2", "raceTwo();lobby()") +
+        btn("Race 4", "raceFour();lobby()") +
         btn("Race 2 cards · Testing the Waters", "raceTwo(5);lobby()") +
         btn(
           "Shuffle cards",
@@ -280,7 +296,7 @@ function lobby() {
         btn("Start race", "start()", "go"),
     ) +
     note(
-      "Race 2 starts on the left of Ahead of the Curve and finishes at the bottom centre. Choose a mapped track for guided movement, rewards and red lines.",
+      "Choose a preset or mix cards and tracks. All four base tracks guide movement, rewards and red lines. Some Race 4 cards need manual play.",
     ) +
     "</section><div class=grid>" +
     tracksList
@@ -295,7 +311,7 @@ function lobby() {
           '">' +
           t +
           "<br><small>" +
-          ([0, 2, 5].includes(j) ? "Mapped" : "Manual") +
+          ([0, 2, 4, 5].includes(j) ? "Mapped" : "Manual") +
           "</small>" +
           "</button>",
       )
@@ -328,7 +344,7 @@ const starts = [
     [13, 80],
     grid.S,
     [11, 16],
-    [19, 92],
+    stillWaters.grid.S,
     testingWaters.grid.S,
   ],
   die = (c) => ({ c, f: "Blank" }),
@@ -361,6 +377,7 @@ function start() {
     lineVersion: 2,
     watersMapped: track === 5,
     curveMapped: track === 0,
+    stillMapped: track === 4,
     seed: rnd(4294967296),
     set: copy(setup),
     track,
@@ -407,7 +424,7 @@ function round() {
   g.stage = "Roll";
   delete g.compare;
   delete g.swordTotals;
-  if (g.track === 0) for (const runner of g.ps) resumeAtStart(runner);
+  for (const runner of g.ps) resumeAtStart(runner);
   let lead = Math.max(...g.ps.map((q) => q.line));
   g.ps.forEach((q, j) => {
     for (let z of zones) q[z] = q[z].filter((d) => d.c != "start");
@@ -673,12 +690,16 @@ function done() {
 const mapped = () =>
     g.track == 2 ||
     (g.track === 5 && g.watersMapped) ||
-    (g.track === 0 && g.curveMapped),
+    (g.track === 0 && g.curveMapped) ||
+    (g.track === 4 && g.stillMapped),
   canMove = () => p.instant || (p.state == "Move" && p.step > 0),
   dist = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * 0.49);
+function keepsFinishMarker() {
+  return mapped() && (g.track === 0 || g.track === 4);
+}
 function resumeAtStart(q) {
-  if (g.track !== 0 || q.id !== "F" || !q.lap) return;
-  q.pos = starts[0];
+  if (!keepsFinishMarker() || q.id !== "F" || !q.lap) return;
+  q.pos = starts[g.track];
   q.id = "S";
   q.line = 0;
 }
@@ -688,10 +709,10 @@ function finish() {
   p.pos = starts[g.track];
   p.id = "S";
   p.line = 0;
-  if (g.track === 0 && !canMove()) {
+  if (keepsFinishMarker() && !canMove()) {
     p.id = "F";
-    p.pos = aheadCurve.grid.F;
-    p.line = aheadCurve.band("F");
+    p.pos = board().grid.F;
+    p.line = board().band("F");
   }
   log("Crossed finish");
 }
@@ -1196,6 +1217,7 @@ function exportSave() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 function migrateLines(race) {
+  if (race?.track === 4) return upgradeStill(race);
   if (race?.track === 0) return upgradeCurve(race);
   if (!race || race.track !== 2 || race.lineVersion === 2) return race;
   for (const q of race.ps) if (Object.hasOwn(grid, q.id)) q.line = band(q.id);
@@ -1213,13 +1235,16 @@ file.onchange = async () => {
   mode = "";
   try {
     let x = JSON.parse(await file.files[0].text());
+    // The exported stage name contains a literal ampersand. Exempt only
+    // this known value from the text check, without changing the race.
+    const fields = x.stage === "Move & buy" ? { ...x, stage: "" } : x;
     if (
       x.v != 1 ||
       !tracksList[x.track] ||
       !x.ps ||
       !vals(x.set).every((n) => Object.hasOwn(cards, n)) ||
       /[<>&"']/.test(
-        JSON.stringify(x, (k, v) =>
+        JSON.stringify(fields, (k, v) =>
           typeof v == "string" ? v.replace(/[^<>&"']/g, "") : v,
         ).replaceAll('"', ""),
       ) ||
@@ -1247,7 +1272,7 @@ file.onchange = async () => {
 };
 function render() {
   select(g.turn);
-  if (g.track === 0 && canMove()) resumeAtStart(p);
+  if (canMove()) resumeAtStart(p);
   if (
     mode !== "place" &&
     mapped() &&
@@ -1394,11 +1419,13 @@ function render() {
         ? "White dots show legal steps." +
             (g.track === 0
               ? " Start on the left. Finish at the bottom centre. Stop on a shortcut to use it."
-              : g.track === 5
-                ? " Stop on a shortcut or jet pack to use it."
-                : "")
-        : g.track === 0
-          ? "Legacy race · manual movement. Start a new Race 2 for mapped movement."
+              : g.track === 4
+                ? " Start at the bottom left. Finish at the top right. Stop on a shortcut or jet pack to use it."
+                : g.track === 5
+                  ? " Stop on a shortcut or jet pack to use it."
+                  : "")
+        : [0, 4, 5].includes(g.track)
+          ? "Legacy race · manual movement. Start a new race on this track for mapped movement."
           : "Free placement · judge legal steps on the scan. Use Table controls for specials.",
     ) +
     "</section></div><div><section><div class=tag>" +
