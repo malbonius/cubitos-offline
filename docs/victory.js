@@ -107,7 +107,7 @@ function victorySetup() {
     ) +
     (expanded
       ? note(
-          "Ten colours · 12 dice each. Flying High and the Birdy Cup have guided abilities. Check the market for manual effects in other sets.",
+          "Ten colours · 12 dice each. Cult of the New, Flying High and the Birdy Cup have guided abilities. Check the market for manual effects in other sets.",
         )
       : "")
   );

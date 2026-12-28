@@ -2,6 +2,7 @@
 // them only on a fresh round, never part-way through an imported round.
 function newCard(n) {
   return (
+    (g.guidedCult && cultCards.includes(n)) ||
     (g.guidedFowl && fowlGuided(n)) ||
     (g.newGuides && (thirdSet.includes(n) || fourthSet.includes(n))) ||
     (g.guidedFive && fifthSet.includes(n)) ||
@@ -28,17 +29,20 @@ function zoneChoices(filter, fn, prefix = "", sources = zones) {
     })
     .join("");
 }
-function activateDie(d) {
-  p.Active.push(d);
-  if (g.stage === "Roll" && has(d, "The Cheese Stands Alone")) p.must = true;
-  if (
+function nowFace(d) {
+  return (
+    cultNow(d) ||
     fowlNow(d) ||
     has(d, "Dugout") ||
     (g.guidedSeven && (has(d, "Muggles") || has(d, "Pinch Eater"))) ||
     (g.guidedSix && (has(d, "Stogie") || has(d, "Fast Cat"))) ||
     (g.newGuides && (has(d, "Batter Beaver") || has(d, "Cubeasaurus")))
-  )
-    d.now = true;
+  );
+}
+function activateDie(d) {
+  p.Active.push(d);
+  if (g.stage === "Roll" && has(d, "The Cheese Stands Alone")) p.must = true;
+  if (nowFace(d)) d.now = true;
   if (p.Active.length >= 3) p.risk = true;
 }
 function rollBonus(dice, name) {
@@ -53,9 +57,14 @@ function startFree(name, n) {
 }
 function chooseNow(j, take) {
   const d = p.Active[j];
-  if (!d?.now || p.free || (take && (has(d, "Pinch Eater") || fowlNow(d))))
+  if (
+    !d?.now ||
+    p.free ||
+    (take && (cultNow(d) || has(d, "Pinch Eater") || fowlNow(d)))
+  )
     return;
   delete d.now;
+  delete d.repeated;
   const n = g.set[d.c];
   if (take && n === "Stogie") rollBonus(takeGroup(stogieZones, stogieDie), n);
   else if (take) startFree(n, n === "Dugout" ? 3 : 2);
@@ -75,6 +84,8 @@ function freeRoll(j) {
 }
 function hasImmediate(q) {
   return (
+    q.feather ||
+    (q.pending && q.state !== "Buy") ||
     q.punk ||
     q.chilly ||
     q.free ||
@@ -84,6 +95,9 @@ function hasImmediate(q) {
   );
 }
 function immediatePanel() {
+  if (p.feather) return featherPanel();
+  if (earlyReward())
+    return "<h3>Feathers McDoo · immediate reward</h3>" + rewardPanel();
   if (p.punk) return punkPanel();
   if (p.free && p.Draw.length)
     return (
@@ -107,6 +121,7 @@ function immediatePanel() {
     );
   const now = p.Active.map((d, j) => {
     if (!d.now) return "";
+    if (cultNow(d)) return cultNowPanel(j);
     if (fowlNow(d)) return fowlNowPanel(j);
     if (has(d, "Pinch Eater")) return pinchPanel(j);
     if (has(d, "Stogie")) return stogiePanel(j);
@@ -179,6 +194,7 @@ function returnRedDie(z, j) {
   lose(z, j);
 }
 function comparePending() {
+  if (g.takeThat) return takeActor();
   return order().find((j) => {
     const q = g.ps[j];
     return (
@@ -194,6 +210,7 @@ function comparePending() {
 function comparePanel() {
   const now = immediatePanel();
   if (now) return now;
+  if (g.takeThat) return takePanel();
   if (p.bandito) return banditoPanel();
   if (p.jacques) return jacquesPanel();
   if (p.crabby) return crabbyPanel();
@@ -221,6 +238,7 @@ function extraRunChoices() {
     : [];
   return (
     (g.guidedFowl ? tradeChoices() : "") +
+    scrappyChoices() +
     sevenChoices() +
     p.Active.map((d, j) => {
       if (d.used) return "";
@@ -278,7 +296,8 @@ function pendingRun(d, index, dice = p.Active) {
   return (
     !d.used &&
     skill(d) &&
-    (guidedFace(d) ||
+    (scrappy(d) ||
+      guidedFace(d) ||
       (g.guidedFowl && has(d, "Count Flapula")) ||
       (g.guidedFive && has(d, "Mr Bats")) ||
       ["Cat Tastrophy", "The Big Cheese", "Reliever Beaver"].includes(

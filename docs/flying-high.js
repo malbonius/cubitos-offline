@@ -35,6 +35,7 @@ function waterTargets() {
     !g.guidedFowl ||
     p.free ||
     p.instant ||
+    p.pending ||
     p.punk ||
     !p.Active.some((d) => d.now && has(d, "Water Lover"))
   )
@@ -121,7 +122,7 @@ function fowlNowPanel(j) {
     "<h3>" +
     cardTitle(n) +
     (n === "Fowl Being" && d.f !== "Power" ? " · Active</h3>" : " · Now</h3>") +
-    (d.c === "pink" && d.f === "Power"
+    (!d.repeated && d.c === "pink" && d.f === "Power"
       ? note("Using this power costs one step at Move, if available.")
       : "") +
     row(options + action("Skip " + cardTitle(n), "chooseNow(" + j + ",false)"))
@@ -166,10 +167,11 @@ function useFowlNow(j, choice = "") {
     rollBonus([next], cardTitle(n));
   }
   delete d.now;
-  if (d.c === "pink") {
+  if (d.c === "pink" && !d.repeated) {
     markPink(d, true);
     d.used = true;
   }
+  delete d.repeated;
   log(cardTitle(n) + " · Now" + (choice ? " · " + choice : ""));
 }
 function moLlama() {

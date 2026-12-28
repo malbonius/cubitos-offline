@@ -113,6 +113,7 @@ function linkTracks() {
   if (finishedRace(p)) p.beyond++;
   p.hasMoved = true;
   enterLeg(2);
+  finishFeather();
   log("Spent 1 step · entered " + tracksList[runnerTrack()]);
 }
 function linkControl() {

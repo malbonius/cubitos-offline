@@ -19,6 +19,8 @@ const files = [
   "race-seven.js",
   "victory.js",
   "flying-high.js",
+  "cult.js",
+  "take-that.js",
   "tour.js",
   "timing.js",
   "style.css",

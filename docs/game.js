@@ -124,6 +124,7 @@ function inspectCard(n) {
       card(n) +
       note(
         initial.includes(n) ||
+          ((!g || !$(".map") || g.guidedCult) && cultCards.includes(n)) ||
           ((!g || !$(".map") || g.guidedFowl) && fowlGuided(n)) ||
           secondSet.includes(n) ||
           ((!g || !$(".map") || g.newGuides) &&
@@ -239,6 +240,7 @@ function guided(n) {
       (["Schmutz", "Muggles"].includes(n) ||
         (n === "Pronto Bronto" && mapped()))) ||
     Object.hasOwn(extra, n) ||
+    (g?.guidedCult && ["Feathers McDoo", "Smart Pup"].includes(n)) ||
     (g?.guidedFowl && ["Birdy McBirdface", "Mo Llama"].includes(n)) ||
     (g?.newGuides &&
       [
@@ -261,7 +263,7 @@ function guide() {
       ) +
       "<h3>3 · Compare</h3>" +
       note(
-        "Lock swords for every runner. Punch Guy applies automatically. With Mr. Soldier, choose which red die to return if you have more than one. Resolve Jacques Couteau, Champion, Crabby, El Bandito, MINE! MINE! or Supah General when prompted. Resolve Take That! manually. Use the runner tabs to complete outstanding effects.",
+        "Lock swords for every runner. Punch Guy applies automatically. With Mr. Soldier, choose which red die to return if you have more than one. Resolve Jacques Couteau, Champion, Crabby, El Bandito, MINE! MINE! or Supah General when prompted. With Take That!, choose an opponent, then give a die from that runner’s zones. Use the runner tabs to complete outstanding effects.",
       ) +
       "<h3>4 · Move and buy</h3>" +
       note(
@@ -299,6 +301,13 @@ function guide() {
       ) +
       note(
         "On Pits and Perils, end on a new pitfall to take a grey die into Discard. On Island Hopper, stop on a ring of stones to choose a shortcut. Check the cost of leaving the green island before entering.",
+      ) +
+      "<h3>Cult of the New</h3>" +
+      note(
+        "Choose the order of your Now abilities. Try Feathers McDoo to reach a reward, then This Is a Beaver for up to three free rolls. A PiNOWple power can repeat another Now ability before your protected push.",
+      ) +
+      note(
+        "Keep draw tokens for future rounds or spend one with Scrappy Cat or Scrappy Dino. You can wait until after swords. A second purchase returns all your active Smart Pup symbols.",
       ) +
       "<h3>Strategy tests</h3>" +
       note(
@@ -445,6 +454,7 @@ const starts = [
     delete d.declined;
     delete d.used;
     delete d.now;
+    delete d.repeated;
     delete d.catMoney;
     delete d.catMove;
     return d.f != "Blank";
@@ -525,6 +535,8 @@ function round() {
   g.guidedSix = true;
   g.guidedSeven = true;
   g.guidedFowl = true;
+  g.guidedCult = true;
+  delete g.takeThat;
   g.stage = "Roll";
   delete g.compare;
   delete g.swordTotals;
@@ -557,6 +569,8 @@ function round() {
       risk: false,
       free: 0,
       instant: 0,
+      feather: false,
+      protectedNext: false,
       pinkCost: 0,
       greyCredits: false,
       freeGreys: false,
@@ -629,6 +643,12 @@ function toss(protectedPush = false) {
   delete p.rescueResult;
   p.must = false;
   const push = p.state === "Push";
+  if (push && p.protectedNext) {
+    if (hasImmediate(p) || !p.Roll.length) return;
+    protectedPush = true;
+    p.protectedNext = false;
+    log("PiNOWple · protected push");
+  }
   if (push) beforePush();
   const unsafe = risk() && !protectedPush,
     dice = p.Roll.splice(0),
@@ -695,6 +715,8 @@ function use(d) {
   else if (f == "1 step") p.step++;
   else if (skill(d)) {
     if (extra[n]) extra[n](d);
+    else if (g.guidedCult && n === "Feathers McDoo") p.coin += 3;
+    else if (g.guidedCult && n === "Smart Pup") p.coin++;
     else if (g.guidedFowl && n === "Mo Llama") moLlama();
     else if (g.guidedFowl && n === "Birdy McBirdface") p.coin += 2;
     else if (n == "Bob") p.bonus++;
@@ -769,6 +791,7 @@ function lock() {
   if (g.newGuides && w >= 0 && g.set.red === "Supah General") p.general = true;
   if (g.guidedFive && w >= 0 && g.set.red === "Champion") awardChampion();
   if (g.guidedSix && w >= 0 && g.set.red === "Crabby") startCrabby();
+  if (g.guidedCult && w >= 0 && g.set.red === "Take That") startTakeThat();
   if (g.guidedSeven && g.set.red === "El Bandito") compareBandito();
   log(g.compare);
   if (g.guidedFowl && w >= 0 && g.set.red === "Mine Mine") mineMine();
@@ -803,6 +826,7 @@ function gain(c, buy = false, z = "Discard") {
   g.stock[c]--;
   p[z].push(die(c));
   log((buy ? "Bought " : "Gained ") + c);
+  if (buy && g.guidedCult) returnPups();
 }
 function done() {
   if (p.pending || beaverDue() || schmutzDue()) return;
@@ -889,11 +913,19 @@ function walk(path) {
     if (p.instant) p.instant--;
     else spendSteps(1, wet);
     if (finishedRace(p)) p.beyond++;
-    if (id === board().finish) return finish();
+    if (id === board().finish) {
+      finish();
+      finishFeather();
+      return;
+    }
     p.id = id;
     p.pos = board().grid[id];
     p.line = board().band(id);
     log("Moved · " + id);
+    if (p.feather) {
+      finishFeather();
+      return;
+    }
   }
 }
 function tap(e) {
@@ -941,6 +973,7 @@ function tap(e) {
     p.id = id;
     p.pos = at;
     log("Moved · " + (mapped() ? id : "track"));
+    if (p.feather && !p.instant) finishFeather();
   });
 }
 function resolveChoice() {
@@ -1077,7 +1110,7 @@ function toolsPanel() {
         delta: "Extra swords",
         line: "Red lines crossed",
         limit: "Draw this round",
-        hand: "Hands",
+        hand: "Draw tokens",
         fan: "Fan position only",
         lap: g.finale ? "Completed courses" : "Completed laps",
         beyond: "Beyond start",
@@ -1127,6 +1160,40 @@ function toolsPanel() {
           )
           .join(""),
       ),
+  );
+}
+function rewardPanel() {
+  return (
+    "<h3>" +
+    (p.pending == "lose" ? "Lose a die" : rewardLabel(p.pending)) +
+    "</h3>" +
+    row(
+      (p.pending == "lose"
+        ? zones
+            .map((z) =>
+              p[z]
+                .map((d, j) =>
+                  d.c == "start"
+                    ? ""
+                    : action(
+                        z + " · " + d.c,
+                        "lose('" + z + "'," + j + ");resolveChoice()",
+                      ),
+                )
+                .join(""),
+            )
+            .join("")
+        : availableRewardDice()
+            .map((c) =>
+              action(
+                c + " · " + cost(c),
+                "gain('" + c + "');resolveChoice()",
+                "",
+                !g.stock[c],
+              ),
+            )
+            .join("")) + action("Decline", "resolveChoice()"),
+    )
   );
 }
 function controls() {
@@ -1191,7 +1258,7 @@ function controls() {
           p.limit +
           " (9 base + " +
           p.hand +
-          " hands + " +
+          (p.hand === 1 ? " draw token + " : " draw tokens + ") +
           (p.limit - 9 - p.hand) +
           " red-line bonus)" +
           " plus the start die if held. Choose dice below or fill automatically.",
@@ -1208,6 +1275,7 @@ function controls() {
     );
   }
   if (s == "Push") {
+    if (p.feather || earlyReward()) return immediatePanel();
     if (p.instant)
       return (
         linkControl() +
@@ -1228,13 +1296,21 @@ function controls() {
       rescueResult() +
       pushReminder() +
       note(
-        risk()
-          ? "Bust risk on next push · " + (chance * 100).toFixed(1) + "%"
-          : "Safe to push · fewer than three active so far",
+        p.protectedNext
+          ? "PiNOWple · your next push cannot bust."
+          : risk()
+            ? "Bust risk on next push · " + (chance * 100).toFixed(1) + "%"
+            : "Safe to push · fewer than three active so far",
       ) +
       cowPanel() +
       row(
-        btn("Push", "act(toss)", "go", !p.Roll.length) +
+        btn(
+          p.protectedNext ? "Protected push" : "Push",
+          "act(toss)",
+          "go",
+          !p.Roll.length,
+        ) +
+          piChoices() +
           (g.newGuides ? pineappleChoices() : "") +
           (p.Roll.length &&
           p.Active.some((d) => has(d, "Pina Cubelada") && !d.used)
@@ -1341,39 +1417,7 @@ function controls() {
     );
   if (s == "Buy") {
     if (p.pending === "pit") return pitChoice();
-    if (p.pending)
-      return (
-        "<h3>" +
-        (p.pending == "lose" ? "Lose a die" : rewardLabel(p.pending)) +
-        "</h3>" +
-        row(
-          (p.pending == "lose"
-            ? zones
-                .map((z) =>
-                  p[z]
-                    .map((d, j) =>
-                      d.c == "start"
-                        ? ""
-                        : action(
-                            z + " · " + d.c,
-                            "lose('" + z + "'," + j + ");resolveChoice()",
-                          ),
-                    )
-                    .join(""),
-                )
-                .join("")
-            : availableRewardDice()
-                .map((c) =>
-                  action(
-                    c + " · " + cost(c),
-                    "gain('" + c + "');resolveChoice()",
-                    "",
-                    !g.stock[c],
-                  ),
-                )
-                .join("")) + action("Decline", "resolveChoice()"),
-        )
-      );
+    if (p.pending) return rewardPanel();
     if (p.bonus && mapped()) {
       const options = nearbyRewards(p.id);
       return (
@@ -1403,7 +1447,9 @@ function controls() {
     return (
       note(
         "Buy up to two different colours below. Money is spent first. Credits carry over.",
-      ) + btn("Discard & finish", "act(done)", "go")
+      ) +
+      pupNote() +
+      btn("Discard & finish", "act(done)", "go")
     );
   }
   return (
@@ -1452,6 +1498,16 @@ file.onchange = async () => {
       x.v != 1 ||
       !tracksList[x.track] ||
       !x.ps ||
+      (x.takeThat &&
+        (!x.guidedCult ||
+          x.stage !== "Compare" ||
+          x.set.red !== "Take That" ||
+          !Number.isInteger(x.takeThat.winner) ||
+          !x.ps[x.takeThat.winner] ||
+          (x.takeThat.donor !== undefined &&
+            (!Number.isInteger(x.takeThat.donor) ||
+              !x.ps[x.takeThat.donor] ||
+              x.takeThat.donor === x.takeThat.winner)))) ||
       (x.fowlMapped &&
         !x.finale &&
         (![1, 3].includes(x.track) ||
@@ -1524,7 +1580,7 @@ function render() {
   else if (mode === "bob") mode = "";
   const planned =
     mode === "route" ? legalRoutes(p.id, p.step, stepsInWater()) : new Map();
-  const wetTargets = mode ? [] : waterTargets();
+  const wetTargets = mode ? [] : p.feather ? featherTargets() : waterTargets();
   const targets = wetTargets.length
     ? wetTargets
     : mode === "bob"
@@ -1631,7 +1687,7 @@ function render() {
           "</div>",
       )
       .join("") +
-    (mapped() && canMove() && !mode
+    (mapped() && canMove() && !mode && !p.feather
       ? [...legalRoutes(p.id, 1, stepsInWater()).keys()]
           .map(
             (k) =>
@@ -1696,7 +1752,20 @@ function render() {
         .join(""),
     ) +
     pinkReminder() +
-    ((!g.newGuides &&
+    (g.guidedCult &&
+    ["Run", "Compare"].includes(g.stage) &&
+    (g.set.white === "Scrappy Cat" || g.set.purple === "Scrappy Dino")
+      ? note(
+          "Draw tokens · " +
+            p.hand +
+            " · Keep for future draws or spend on a Scrappy ability.",
+        )
+      : "") +
+    (p.Active.some((d) => d.now && d.repeated)
+      ? note("PiNOWple · resolve the copied Now ability before pushing.")
+      : "") +
+    ((!g.guidedCult && vals(g.set).some((n) => cultCards.includes(n))) ||
+    (!g.newGuides &&
       vals(g.set).some((n) => thirdSet.includes(n) || fourthSet.includes(n))) ||
     (!g.guidedFive && vals(g.set).some((n) => fifthSet.includes(n))) ||
     (!g.guidedSix && vals(g.set).some((n) => sixthSet.includes(n))) ||
@@ -1722,7 +1791,7 @@ function render() {
     p.Draw.length +
     " · Discard " +
     p.Discard.length +
-    " · Hands " +
+    " · Draw tokens " +
     p.hand +
     "</summary>Draw" +
     tray("Draw") +
