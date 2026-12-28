@@ -2,6 +2,7 @@
 // them only on a fresh round, never part-way through an imported round.
 function newCard(n) {
   return (
+    (g.guidedNow && doItCards.includes(n)) ||
     (g.guidedCult && cultCards.includes(n)) ||
     (g.guidedFowl && fowlGuided(n)) ||
     (g.newGuides && (thirdSet.includes(n) || fourthSet.includes(n))) ||
@@ -31,6 +32,7 @@ function zoneChoices(filter, fn, prefix = "", sources = zones) {
 }
 function nowFace(d) {
   return (
+    instantFace(d) ||
     cultNow(d) ||
     fowlNow(d) ||
     has(d, "Dugout") ||
@@ -39,14 +41,15 @@ function nowFace(d) {
     (g.newGuides && (has(d, "Batter Beaver") || has(d, "Cubeasaurus")))
   );
 }
-function activateDie(d) {
+function activateDie(d, grouped = false) {
   p.Active.push(d);
+  if (!grouped && d.c === "red") queueResponses("Much Munch");
   if (g.stage === "Roll" && has(d, "The Cheese Stands Alone")) p.must = true;
   if (nowFace(d)) d.now = true;
   if (p.Active.length >= 3) p.risk = true;
 }
 function rollBonus(dice, name) {
-  for (const d of dice) hit(d);
+  rollGroup(dice);
   log(name + " · " + dice.map((d) => d.c + " " + d.f).join(", "));
 }
 function startFree(name, n) {
@@ -60,11 +63,13 @@ function chooseNow(j, take) {
   if (
     !d?.now ||
     p.free ||
-    (take && (cultNow(d) || has(d, "Pinch Eater") || fowlNow(d)))
+    p.instant ||
+    p.pending ||
+    (take &&
+      (instantFace(d) || cultNow(d) || has(d, "Pinch Eater") || fowlNow(d)))
   )
     return;
-  delete d.now;
-  delete d.repeated;
+  finishNow(d, take);
   const n = g.set[d.c];
   if (take && n === "Stogie") rollBonus(takeGroup(stogieZones, stogieDie), n);
   else if (take) startFree(n, n === "Dugout" ? 3 : 2);
@@ -84,6 +89,8 @@ function freeRoll(j) {
 }
 function hasImmediate(q) {
   return (
+    movingCheese(q) ||
+    q.Active.some(responding) ||
     q.feather ||
     (q.pending && q.state !== "Buy") ||
     q.punk ||
@@ -96,6 +103,7 @@ function hasImmediate(q) {
 }
 function immediatePanel() {
   if (p.feather) return featherPanel();
+  if (p.instant) return immediateSteps();
   if (earlyReward())
     return "<h3>Feathers McDoo · immediate reward</h3>" + rewardPanel();
   if (p.punk) return punkPanel();
@@ -121,6 +129,8 @@ function immediatePanel() {
     );
   const now = p.Active.map((d, j) => {
     if (!d.now) return "";
+    if (instantFace(d))
+      return d.c === "white" ? pinchPanel(j) : cheeseNowPanel(j);
     if (cultNow(d)) return cultNowPanel(j);
     if (fowlNow(d)) return fowlNowPanel(j);
     if (has(d, "Pinch Eater")) return pinchPanel(j);
@@ -147,7 +157,8 @@ function immediatePanel() {
       )
     );
   }).join("");
-  if (now) return now;
+  const responses = responsePanel();
+  if (now || responses) return now + responses;
   if (p.chilly) return chillyPanel();
   if (p.wizard)
     return (
@@ -209,7 +220,8 @@ function comparePending() {
 }
 function comparePanel() {
   const now = immediatePanel();
-  if (now) return now;
+  const responses = responsePanel();
+  if (now || responses) return now + responses;
   if (g.takeThat) return takePanel();
   if (p.bandito) return banditoPanel();
   if (p.jacques) return jacquesPanel();
@@ -373,6 +385,7 @@ function cardTitle(n) {
       "Feathers McDoo": "The Honorable Feathers McDoo",
       "Pigeoty-Wigeoty": "The Honorable Pigeoty-Wigeoty",
       "Mr Dog": "Mr. Dog",
+      "Mr Soldier": "Mr. Soldier",
       "Mr Bats": "Mr. Bats",
       "Dr Livingstone": "Dr. Livingstone",
       "You Bet Jurrasican": "You Bet Jurassican",

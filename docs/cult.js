@@ -60,8 +60,7 @@ function useCultNow(j) {
     if (!p.Draw.length && !p.Discard.length) return;
     startFree(name, has(d, "This Is ABeaver") ? beaverRolls() : 1);
   }
-  delete d.now;
-  delete d.repeated;
+  finishNow(d);
   log(name + " · Now");
 }
 function featherTargets() {
@@ -176,6 +175,8 @@ function protectNext(j, k) {
   d.used = true;
   p.protectedNext = true;
   if (k !== undefined) {
+    // The power is itself labelled Now. The copied use is counted when resolved.
+    queueResponses("Justice Flappy Pants");
     const target = p.Active[k];
     target.now = true;
     target.repeated = true;

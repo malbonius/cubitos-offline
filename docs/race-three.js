@@ -58,7 +58,7 @@ function borrowDie(j, c, f) {
     ![...faces[c], "Blank"].includes(f)
   )
     return;
-  delete d.now;
+  finishNow(d);
   g.stock[c]--;
   activateDie({ c, f, borrowed: true });
   log("Cubasaurus · borrowed " + c + " · " + f);

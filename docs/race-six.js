@@ -83,7 +83,7 @@ function rescueRoll(everything = false) {
   if (!dice.length) return;
   green.used = true;
   p.risk = true;
-  const hits = dice.map(hit).filter(Boolean).length;
+  const hits = rollGroup(dice);
   p.rescueResult = { hits, rolled: dice.length };
   log("Rolling Stoned · " + hits + " hits from " + dice.length);
   if (hits) {

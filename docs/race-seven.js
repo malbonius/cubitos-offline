@@ -12,22 +12,49 @@ function raceSeven() {
   applyPreset(seventhSet, 2, 2);
 }
 
+// Cat Now! and Pinch Eater share a face picker. Only Cat excludes white dice.
+function canSetFace(d, target) {
+  return !!(
+    d?.now &&
+    target &&
+    (has(d, "Pinch Eater") ||
+      (instantFace(d) && d.c === "white" && target.c !== "white"))
+  );
+}
 function pinchPanel(j) {
+  const d = p.Active[j],
+    cat = d.c === "white",
+    name = cardTitle(g.set[d.c]);
+  const options = p.Roll.map((target, k) =>
+    canSetFace(d, target)
+      ? db(target, "Roll", k, "choosePinch(" + j + "," + k + ")")
+      : "",
+  ).join("");
   return (
-    "<h3>Pinch Eater</h3>" +
+    "<h3>" +
+    name +
+    "</h3>" +
+    (cat ? action("Gain 1 credit", "catCredit(" + j + ")") : "") +
     note(
-      p.Roll.length
-        ? "Choose a miss, then set its active face."
-        : "No dice left in Roll.",
+      options
+        ? cat
+          ? "Or choose a non-white miss and set its active face."
+          : "Choose a miss, then set its active face."
+        : cat
+          ? "No non-white misses left."
+          : "No dice left in Roll.",
     ) +
-    tray("Roll", (_, k) => "choosePinch(" + j + "," + k + ")") +
-    action("Skip Pinch Eater", "chooseNow(" + j + ",false)")
+    (options ? row(options) : "") +
+    action("Skip " + name, "chooseNow(" + j + ",false)")
   );
 }
 function choosePinch(j, k) {
+  if (!canSetFace(p.Active[j], p.Roll[k])) return;
   const c = p.Roll[k].c;
   popup(
-    "<h2>Pinch Eater · " +
+    "<h2>" +
+      cardTitle(g.set[p.Active[j].c]) +
+      " · " +
       c +
       "</h2>" +
       note("Choose the face to put in Active.") +
@@ -49,19 +76,19 @@ function pinch(j, k, f) {
   const d = p.Active[j],
     target = p.Roll[k];
   if (
-    !d?.now ||
-    !has(d, "Pinch Eater") ||
+    !canSetFace(d, target) ||
+    p.instant ||
+    p.pending ||
     p.free ||
-    !target ||
     ![...faces[target.c], "Blank"].includes(f)
   )
     return;
-  delete d.now;
+  finishNow(d);
   p.Roll.splice(k, 1);
   target.f = f;
   delete target.used;
   activateDie(target);
-  log("Pinch Eater · " + target.c + " · " + f);
+  log(cardTitle(g.set[d.c]) + " · " + target.c + " · " + f);
 }
 
 // Chilly grants money even if no misses remain. A Now effect from the
@@ -77,7 +104,14 @@ function chilly(j) {
   p.chilly = true;
 }
 function chillySecond() {
-  if (!p.chilly || p.free || p.Active.some((d) => d.now)) return;
+  if (
+    !p.chilly ||
+    p.free ||
+    p.instant ||
+    p.pending ||
+    p.Active.some((d) => d.now || responding(d))
+  )
+    return;
   delete p.chilly;
   if (p.Roll.length)
     rollBonus(p.Roll.splice(0), "Chilly McChillster · second roll");

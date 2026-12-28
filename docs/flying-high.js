@@ -131,7 +131,8 @@ function fowlNowPanel(j) {
 function useFowlNow(j, choice = "") {
   const d = p.Active[j];
   if (!d?.now || !fowlNow(d) || p.free) return;
-  const n = g.set[d.c];
+  const n = g.set[d.c],
+    wasCopy = d.repeated;
   if (n === "One Two Munch") {
     const amount =
       choice === "grey"
@@ -164,14 +165,15 @@ function useFowlNow(j, choice = "") {
       next.borrowed = true;
       if (d.f === "Power") p.delta++;
     }
+    // Count Justice dice already active before the new die lands.
+    finishNow(d);
     rollBonus([next], cardTitle(n));
   }
-  delete d.now;
-  if (d.c === "pink" && !d.repeated) {
+  if (d.c === "pink" && !wasCopy) {
     markPink(d, true);
     d.used = true;
   }
-  delete d.repeated;
+  if (d.now) finishNow(d, n !== "Fowl Being" || d.f === "Power");
   log(cardTitle(n) + " · Now" + (choice ? " · " + choice : ""));
 }
 function moLlama() {

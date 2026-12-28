@@ -124,6 +124,7 @@ function inspectCard(n) {
       card(n) +
       note(
         initial.includes(n) ||
+          ((!g || !$(".map") || g.guidedNow) && doItCards.includes(n)) ||
           ((!g || !$(".map") || g.guidedCult) && cultCards.includes(n)) ||
           ((!g || !$(".map") || g.guidedFowl) && fowlGuided(n)) ||
           secondSet.includes(n) ||
@@ -240,6 +241,7 @@ function guided(n) {
       (["Schmutz", "Muggles"].includes(n) ||
         (n === "Pronto Bronto" && mapped()))) ||
     Object.hasOwn(extra, n) ||
+    (g?.guidedNow && n === "Justice Flappy Pants") ||
     (g?.guidedCult && ["Feathers McDoo", "Smart Pup"].includes(n)) ||
     (g?.guidedFowl && ["Birdy McBirdface", "Mo Llama"].includes(n)) ||
     (g?.newGuides &&
@@ -308,6 +310,13 @@ function guide() {
       ) +
       note(
         "Keep draw tokens for future rounds or spend one with Scrappy Cat or Scrappy Dino. You can wait until after swords. A second purchase returns all your active Smart Pup symbols.",
+      ) +
+      "<h3>Do it NOW!</h3>" +
+      note(
+        "Choose your Now effects and free rolls in any order. Cat Now! can set a non-white miss. Much Munch reacts to every new active red die. Justice Flappy Pants reacts to each Now ability you use.",
+      ) +
+      note(
+        "Intoxicated Cheese counts active colours when you use it. Tap a route immediately. Pink power costs wait until Move. Resolve the free rolls from Chilly’s first roll before rolling the misses again.",
       ) +
       "<h3>Strategy tests</h3>" +
       note(
@@ -455,6 +464,7 @@ const starts = [
     delete d.used;
     delete d.now;
     delete d.repeated;
+    delete d.responses;
     delete d.catMoney;
     delete d.catMove;
     return d.f != "Blank";
@@ -536,6 +546,7 @@ function round() {
   g.guidedSeven = true;
   g.guidedFowl = true;
   g.guidedCult = true;
+  g.guidedNow = true;
   delete g.takeThat;
   g.stage = "Roll";
   delete g.compare;
@@ -631,15 +642,16 @@ function fill() {
 }
 const skill = (d) => ["Skill", "Power"].includes(d.f),
   has = (d, n) => skill(d) && g.set[d.c] == n;
-function hit(d) {
+function hit(d, grouped = false) {
   if (!roll(d)) {
     p.Roll.push(d);
     return false;
   }
-  activateDie(d);
+  activateDie(d, grouped);
   return true;
 }
 function toss(protectedPush = false) {
+  if (p.state === "Push" && hasImmediate(p)) return;
   delete p.rescueResult;
   p.must = false;
   const push = p.state === "Push";
@@ -652,7 +664,7 @@ function toss(protectedPush = false) {
   if (push) beforePush();
   const unsafe = risk() && !protectedPush,
     dice = p.Roll.splice(0),
-    hits = dice.map(hit).filter(Boolean).length;
+    hits = rollGroup(dice);
   log((push ? "Push" : "Roll") + " · " + hits + " hits from " + dice.length);
   p.state = unsafe && !hits ? "Bust?" : "Push";
   if (push && p.state === "Push") safePush();
@@ -715,6 +727,7 @@ function use(d) {
   else if (f == "1 step") p.step++;
   else if (skill(d)) {
     if (extra[n]) extra[n](d);
+    else if (g.guidedNow && n === "Justice Flappy Pants") p.coin += 3;
     else if (g.guidedCult && n === "Feathers McDoo") p.coin += 3;
     else if (g.guidedCult && n === "Smart Pup") p.coin++;
     else if (g.guidedFowl && n === "Mo Llama") moLlama();
@@ -951,7 +964,7 @@ function tap(e) {
   if (mapped() && mode !== "place") {
     const path = legalRoutes(
       p.id,
-      mode === "route" ? p.step : 1,
+      mode === "route" ? routeBudget() : 1,
       stepsInWater(),
     ).get(id);
     if (canMove() && path) act(() => walk(path));
@@ -1275,17 +1288,6 @@ function controls() {
     );
   }
   if (s == "Push") {
-    if (p.feather || earlyReward()) return immediatePanel();
-    if (p.instant)
-      return (
-        linkControl() +
-        note(
-          "Reckless Cheese or immediate effect · tap the track now. " +
-            p.instant +
-            " steps left.",
-        ) +
-        action("Forfeit steps", "p.instant=0")
-      );
     const immediate = immediatePanel();
     if (immediate) return immediate;
     const chance = p.Roll.reduce(
@@ -1579,7 +1581,9 @@ function render() {
     mode = "bob";
   else if (mode === "bob") mode = "";
   const planned =
-    mode === "route" ? legalRoutes(p.id, p.step, stepsInWater()) : new Map();
+    mode === "route"
+      ? legalRoutes(p.id, routeBudget(), stepsInWater())
+      : new Map();
   const wetTargets = mode ? [] : p.feather ? featherTargets() : waterTargets();
   const targets = wetTargets.length
     ? wetTargets
@@ -1647,9 +1651,13 @@ function render() {
         btn("+", "zoom=Math.min(4,zoom+1);render()") +
         (g.finale ? btn("Both tracks", "overview()") : "") +
         btn("Table controls", "toolsPanel()") +
-        (mapped() && !atLink() && s === "Move" && p.step > 1 && !mode
+        (mapped() &&
+        !atLink() &&
+        (s === "Move" || movingCheese(p)) &&
+        routeBudget() > 1 &&
+        !mode
           ? btn(
-              "Plan route · " + p.step + " steps",
+              "Plan route · " + routeBudget() + " steps",
               "mode='route';render()",
               "go",
             )
@@ -1764,7 +1772,8 @@ function render() {
     (p.Active.some((d) => d.now && d.repeated)
       ? note("PiNOWple · resolve the copied Now ability before pushing.")
       : "") +
-    ((!g.guidedCult && vals(g.set).some((n) => cultCards.includes(n))) ||
+    ((!g.guidedNow && vals(g.set).some((n) => doItCards.includes(n))) ||
+    (!g.guidedCult && vals(g.set).some((n) => cultCards.includes(n))) ||
     (!g.newGuides &&
       vals(g.set).some((n) => thirdSet.includes(n) || fourthSet.includes(n))) ||
     (!g.guidedFive && vals(g.set).some((n) => fifthSet.includes(n))) ||

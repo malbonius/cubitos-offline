@@ -20,6 +20,7 @@ const files = [
   "victory.js",
   "flying-high.js",
   "cult.js",
+  "do-it-now.js",
   "take-that.js",
   "tour.js",
   "timing.js",

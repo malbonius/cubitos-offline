@@ -161,7 +161,8 @@ function pinkReminder() {
       d.c === "pink" &&
       d.f === "Power" &&
       !d.pinkPaid &&
-      !fowlGuided(g.set.pink),
+      !fowlGuided(g.set.pink) &&
+      !(g.guidedNow && g.set.pink === "Much Munch"),
   );
   if (!unpaid.length && !p.pinkCost) return "";
   return note(
