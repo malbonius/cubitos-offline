@@ -1,6 +1,6 @@
 # Cubitos Offline development handover
 
-**Current release 0.17.0** · Race schema 1 · Artwork packs 1 and 2 · Pages source main /docs
+**Current release 0.17.1** · Race schema 1 · Artwork packs 1 and 2 · Pages source main /docs
 
 Read this document, README.md, CHANGELOG.md and the current source before starting work. Update this document in the same commit as each release. Keep it as a concise description of current behaviour, decisions, limitations and the next work. Move obsolete details to CHANGELOG.md. If the source and notes differ, investigate before changing behaviour.
 
@@ -60,6 +60,7 @@ Use the owner's Cubitos base and Fowl Play rulebooks, the selected card text and
 | docs/game.js | State, RNG, dice, abilities, map, phase transitions, rendering and saves |
 | docs/components.js | Character ordering, setup, track order, fan positions, clarification viewer, grey piles and Cat Tastrophy previews |
 | docs/decisions.js | Grouped choices, unused Run effects by runner and roll confirmation |
+| tests/setup_touch.py | Market and preset grids, mixed single and grouped dice and repeated taps across three decisions |
 | tests/components_touch.py | Character choice, artwork decode, fan positions, grouping, reserve, fill, roll, choices and saves |
 | docs/interface.js | Race bar, section shortcuts, risk, dice, purchases and per-runner track views |
 | tests/interface_touch.py | Viewport checks, navigation, touch, mouse panning, layout changes, budget and undo |
@@ -91,7 +92,7 @@ On Nothing Goes Right the route planner uses staggered coordinates. Keep the 132
  
 Testing the Waters uses track index 5. Only games created with watersMapped use its coordinates. Keep older manual races playable. Use separate S and F positions, 131 land positions including both endpoints, 54 water spaces and ten red lines. A shortest dry route costs 42 steps without specials. Route searches keep alternatives with more water steps remaining. Stop at shortcuts or the jet pack, then resolve explicitly. The swim counter is part of total movement. The effects list resets every round. Pink and yellow take 8 and 5 purchasing power respectively. Blue takes 7 movement. Combined symbols mean both rewards. Verify against physical play.
 
-Race 2 uses Ahead of the Curve (track 0) as printed. The second preset uses those cards on Testing the Waters for testing. Punch Guy requires a red loss from any zone. Accepting the benefit sets punchNext, promoted to punch at the next draw for one round. The winner can use Captain Bark before comparison. Check new ability interactions involving active die removal, timing and future draw bonuses.
+Race 2 uses Ahead of the Curve (track 0) as printed. Choose Race 2 and then select Testing the Waters to use that market on the alternate course. Punch Guy requires a red loss from any zone. Accepting the benefit sets punchNext, promoted to punch at the next draw for one round. The winner can use Captain Bark before comparison. Check new ability interactions involving active die removal, timing and future draw bonuses.
 
 Ahead of the Curve uses index 0. In landscape orientation S is on the left at [7, 50] and F is in the bottom middle at [40, 86]. There are 144 land positions including both endpoints and 17 water spaces. Four exits, three entrances, nine lines and 36 steps by the shortest dry route without shortcuts. Pink uses 13 purchasing power and blue uses 6 movement. Free gains respect the printed limits of 4, 5 and 8. Positions with multiple icons resolve both effects. An exact finish stays on F until overrun or a tied extra round. Old saves used [40, 87] for S. Only correct markers with the old S identity. Never approximate free taps by snapping to a nearby mapped cell. The curveMapped flag stays false after migrating an in-progress manual race.
 
@@ -202,6 +203,12 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 - The shared grey piles already use the correct box totals. A Fowl Play market adds 14 light and four dark dice. Do not select the supply by track index. See AUDIT.md for evidence.
 - Check feedback on small-screen shared markers, grouping and Cat Tastrophy previews. Physical Brave and Firefox remain to be checked. Keep both artwork formats supported.
 
+### Setup and grouped choices · 0.17.1
+
+- Keep preset widths equal within each group, including incomplete rows. Champion Tours uses four columns until its container reaches 530 px, then seven. The longer names use two columns until 350 px, then three. At viewport widths below 740 px the setup market uses two columns. Otherwise use four for eight cards and five for ten.
+- In decisions.js, choiceOrders stores first-seen ranks by live zone array in a WeakMap. Keep this out of saves. Use a fresh eligible index on each render. Reserve badge space for singles and groups alike. Keep changing free-roll counts below the picker.
+- Supah General goes through the normal compulsory red return, including when declining movement. Only the actual loss sets lostDie. Check schmutzDue after movement and pending rewards. Keep tests/seven.js coverage for accepting movement, declining with a choice of red die, and ties.
+
 ## Release procedure
 
 1. Confirm baseline version, requested scope and any save impact. Preserve unrelated work. Use patch increments for fixes, minor increments for features and major increments for incompatible releases.
@@ -213,7 +220,7 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 
 ## Latest verification
 
-0.17.0 passed JavaScript syntax checks, all six boards, ability tests, all 56 base prices, Victory Tours price fixtures and 54 seeded simulations in Chromium. The table covers the original 36. See AUDIT.md for the 18 additional mixed-market races. The two custom setups replace the aqua card in Whatevs with Peggy and in Do it NOW! with Coo. Simulations skip optional Feathers movement and use the black branch on Island Hopper. Each simulation checks the stock of every colour, one start die and the return of temporary dice. These deterministic runs exercise the rules and do not measure balance.
+0.17.1 passed JavaScript syntax checks, all six boards, ability tests, all 56 base prices, Victory Tours price fixtures and 54 seeded simulations in Chromium. The table covers the original 36. See AUDIT.md for the 18 additional mixed-market races. The two custom setups replace the aqua card in Whatevs with Peggy and in Do it NOW! with Coo. Simulations skip optional Feathers movement and use the black branch on Island Hopper. Each simulation checks the stock of every colour, one start die and the return of temporary dice. These deterministic runs exercise the rules and do not measure balance.
 
 | Race | Two runners, rounds | Three runners, rounds |
 | --- | ---: | ---: |
@@ -236,4 +243,4 @@ Schema 1 stores the literal stage name Move & buy. Exempt that exact field value
 | Custom Peggy | 41 | 37 |
 | Custom Coo | 31 | 32 |
 
-Offline Chromium touch tests covered Races 5 to 7, Tour de Cube and Victory Tours. Cases included choosing a Water Lover, undoing a pitfall, cancelling and completing a Count Flapula trade, resuming a partial grey selection, both pink exits and a marathon export with runners on separate boards. Width checks covered 320, 375, 820 and 1366 pixels. Cult tests covered double rewards, a repeated Now ability, protected misses, a transfer from each zone, choice of red loss, saving a transfer, spending tokens and Smart Pup losses. Do it NOW! checks included simultaneous hits, copied abilities, deferred pink costs, route planning during Roll, reloading during Chilly, undo, export and import with both steps and responses left. Whatevs checks covered the two face pickers, repeated safe pushes, the 15 line fixtures on Pits and Perils, same-side and reverse destinations on all six boards, an exported Pigeon choice, a pitfall, both custom cards and all 86 market labels. A local service worker upgrade from 0.16.0 preserved an in-progress three-runner Whatevs race byte for byte in JSON. Replacing the original artwork with v2 and reloading offline also kept that race intact. The component test decodes all new scans and exercises the new controls. The interface test covers 13 viewport sizes from 320 to 1366 px, action hit testing, pinned resources, zoom, switching hands, resizing, tablet and desktop layouts, mouse panning, buying twice, undo and checkout. See AUDIT.md for measured positions. The audit added nine viewport checks, the red offer across a reload, a clockwise last-die purchase and an exported double push followed by undo. Live Pages and physical devices remain unverified.
+Offline Chromium touch tests covered Races 5 to 7, Tour de Cube and Victory Tours. Cases included choosing a Water Lover, undoing a pitfall, cancelling and completing a Count Flapula trade, resuming a partial grey selection, both pink exits and a marathon export with runners on separate boards. Width checks covered 320, 375, 820 and 1366 pixels. Cult tests covered double rewards, a repeated Now ability, protected misses, a transfer from each zone, choice of red loss, saving a transfer, spending tokens and Smart Pup losses. Do it NOW! checks included simultaneous hits, copied abilities, deferred pink costs, route planning during Roll, reloading during Chilly, undo, export and import with both steps and responses left. Whatevs checks covered the two face pickers, repeated safe pushes, the 15 line fixtures on Pits and Perils, same-side and reverse destinations on all six boards, an exported Pigeon choice, a pitfall, both custom cards and all 86 market labels. A local service worker upgrade from 0.17.0 preserved an in-progress three-runner Whatevs race byte for byte in JSON. The setup checks cover 15 widths from 320 to 1536 px in both market modes. At four widths, the grouped dice tests compare button positions before and after each tap. The component test decodes all new scans and exercises the new controls. The interface test covers 13 viewport sizes from 320 to 1366 px, action hit testing, pinned resources, zoom, switching hands, resizing, tablet and desktop layouts, mouse panning, buying twice, undo and checkout. See AUDIT.md for measured positions. The audit added nine viewport checks, the red offer across a reload, a clockwise last-die purchase and an exported double push followed by undo. Live Pages and physical devices remain unverified.

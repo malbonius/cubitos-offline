@@ -101,3 +101,10 @@ The offline interface test also checks 541, 950, 951 and 1,051 px. It verifies h
 | Draw choice | Base p. 10 allows choosing dice after replenishing Draw. Individual Fill remaining pauses there. The explicit automatic command continues. Tested selecting a specific die after a refill, then filling the rest. |
 | Same result | Two consecutive blank rolls produce separate confirmations. Setting a face does not roll. Grouping a choice does not merge dice or change a zone. |
 | Updates | A locally hosted 0.16.0 race survived the worker update, replacement of the old artwork pack and a network-disabled reload. The repository excludes both private packs. |
+
+## Setup and Schmutz checks · 0.17.1
+
+- Base rules pp. 13, 14 and 17 cover loss, Supah General and Schmutz. A sole winner loses a red die even when declining the movement. The loss qualifies that runner for three credits per active Schmutz after movement and rewards, before buying. The one-step benefit is separate. A tied comparison causes no loss through Supah General. The existing logic passed both winner cases and the tie.
+- Tested the two setup markets and preset button widths at 15 viewport widths from 320 to 1536 px. Checked that changing Race 2 to Testing the Waters manually retains its market.
+- At 320, 375, 820 and 1366 px, repeated taps reduced groups of three to singles in Draw, a Dugout free roll and Cull. Checked the order and coordinates of the available dice with identical copies separated by other colours.
+- Updated a locally hosted 0.17.0 installation to 0.17.1. The saved three-runner race matched its original JSON and the new checks ran offline in Chromium with touch emulation.

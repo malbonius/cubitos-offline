@@ -303,6 +303,8 @@ label {
   font-weight: 700;
 }
 select {
+  font-family: sans-serif;
+  text-overflow: ellipsis;
   width: 100%;
   padding: 8px;
 }
@@ -370,11 +372,33 @@ input::file-selector-button {
 .presets .tag {
   margin: 20px 0 9px;
 }
-.presets button {
-  flex-grow: 1;
+/* Grid tracks keep a short last row the same size as a full one. */
+.presets {
+  container-type: inline-size;
 }
 .presets .row {
+  display: grid;
+  align-items: stretch;
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
+}
+.presets button {
+  padding: 8px 5px;
+  text-wrap: balance;
+}
+.presets .row:has(> :nth-child(7)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@container (min-width: 350px) {
+  .presets .row:not(:has(> :nth-child(7))) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (min-width: 530px) {
+  .presets .row:has(> :nth-child(7)) {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
 }
 .presets p {
   margin: 12px 0 0;
@@ -415,7 +439,15 @@ input::file-selector-button {
   margin-top: var(--gap);
 }
 .choices {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (min-width: 740px) {
+  .choices:has(> :nth-child(10)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.choices select {
+  padding-inline: 4px;
 }
 .choices .card {
   margin-top: 6px;
@@ -805,7 +837,6 @@ dialog .symbol {
 .die.selected {
   outline: 3px solid var(--gold);
   outline-offset: 1px;
-  transform: translateY(-2px);
 }
 .die.loan {
   border: 2px dashed var(--gold);
@@ -993,9 +1024,6 @@ dialog .symbol {
     flex: 1;
     max-width: 145px;
   }
-  .choices {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
   .table {
     grid-template-columns: minmax(0, 1.22fr) minmax(345px, 1fr);
   }
@@ -1056,14 +1084,8 @@ dialog .symbol {
     padding: 8px;
     max-width: 76px;
   }
-  .choices {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .setup-layout {
     grid-template-columns: 1fr 1fr;
-  }
-  .presets button {
-    padding-inline: 10px;
   }
   .camera .go {
     margin-left: auto;
@@ -1751,11 +1773,22 @@ dialog summary,
 .outstanding p {
   margin-bottom: 0;
 }
+/* Also reserve the badge space on a single choice. Nothing moves at ×2 → 1. */
 .stack {
   display: inline-flex;
   position: relative;
-  max-width: 100%;
-  margin: 7px 8px 0 0;
+  max-width: calc(100% - 10px);
+  margin: 12px 10px 0 0;
+}
+.stack > button {
+  min-width: 0;
+}
+.stack > .die:not(.pictured) {
+  min-width: 48px;
+}
+.stack > .die.loan {
+  border-width: 1px;
+  outline: 1px dashed var(--gold);
 }
 .quantity {
   position: absolute;
@@ -1962,7 +1995,4 @@ dialog .dismiss + h2 {
 .stack:has(.die:not(.pictured)) .quantity {
   right: -11px;
   top: -13px;
-}
-.stack:has(.die:not(.pictured)) {
-  margin: 11px 9px 0 0;
 }

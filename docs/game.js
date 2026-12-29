@@ -432,13 +432,7 @@ function lobby() {
         presetButton("Race 4", "raceFour()", fourthSet, 4) +
         presetButton("Race 5", "raceFive()", fifthSet, 0) +
         presetButton("Race 6", "raceSix()", sixthSet, 5) +
-        presetButton("Race 7", "raceSeven()", seventhSet, 2, 2) +
-        presetButton(
-          "Race 2 cards · Testing the Waters",
-          "raceTwo(5)",
-          secondSet,
-          5,
-        ),
+        presetButton("Race 7", "raceSeven()", seventhSet, 2, 2),
     ) +
     tourSetup() +
     victorySetup() +

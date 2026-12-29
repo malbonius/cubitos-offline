@@ -49,7 +49,12 @@ def tour_touch(page, tmp):
     start("Such Much Fans")
     assert page.evaluate("g.track===0 && g.set.brown==='Rich Dog'")
     tap("Setup")
-    for label in [*(f"Race {n}" for n in range(1,8)), "Race 2 cards · Testing the Waters", "Combotastic", "Such Much Fans", "Grand Finale"]:
+    assert not page.get_by_role("button", name="Race 2 cards · Testing the Waters", exact=True).count()
+    tap("Race 2")
+    assert page.evaluate("track===0 && setup.white==='Cat Tastrophy'")
+    tap("Testing The Waters")
+    assert page.evaluate("track===5 && secondSet.every(n=>setup[col(n)]===n)")
+    for label in [*(f"Race {n}" for n in range(1,8)), "Combotastic", "Such Much Fans", "Grand Finale"]:
         tap(label)
         assert page.get_by_role("button", name=label, exact=True).evaluate("el => el.classList.contains('on')"), label
     widths()

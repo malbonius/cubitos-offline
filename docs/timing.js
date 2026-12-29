@@ -130,9 +130,6 @@ function immediatePanel() {
       p.free +
       " more</h3>" +
       note("Free roll · no bust risk") +
-      (p.batch?.length
-        ? note("Selected · " + p.batch.map((d) => d.c).join(", "))
-        : "") +
       (p.freeGreys
         ? note("Grey dice only") +
           row(
@@ -143,7 +140,10 @@ function immediatePanel() {
               "Draw",
             ).join(""),
           )
-        : tray("Draw", (d, j) => "act(()=>freeRoll(" + j + "))"))
+        : tray("Draw", (d, j) => "act(()=>freeRoll(" + j + "))")) +
+      (p.batch?.length
+        ? note("Selected · " + p.batch.map((d) => d.c).join(", "))
+        : "")
     );
   const now = decisionMap(p.Active, (d, j) => {
     if (!d.now) return "";

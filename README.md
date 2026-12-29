@@ -1,32 +1,26 @@
 # Cubitos Offline
 
-**v0.17.0** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
+**v0.17.1** · One person controls two or three runners. The game runs in a browser and stores each race on the device. It needs no server-side code, build command or account for play.
 
-## Current update · 0.17.0
+## Current update · 0.17.1
 
-**Choose your runners and follow them on both tracks.** This release adds the scanned figures, fan board and rulebook entries, plus changes to dice selection and rolling.
+- **Race presets** keep equal button widths within each group. On phones, Races 1–4 sit above Races 5–7. The final row keeps the same spacing and button size.
+- **Ability market** shows two cards per row on narrow screens. Wider screens show two full rows of four base cards or five with Fowl Play. Long names in the dropdowns use an ellipsis. Open the list to see the full name.
+- **Race 2** starts on Ahead of the Curve. The extra testing preset has gone. To play that market on Testing the Waters, choose Race 2 and then change the course.
+- **Grouped dice** stay in order as you take dice, even when identical dice were separated in the pile. Single dice line up with groups, and the last die stays in place when its count disappears. The main Roll and Active trays still show individual dice.
 
-- **Setup** offers eight characters. Tap a portrait to change it. Choosing a character already in play swaps the two seats. Names use the corresponding colours. Base tracks follow their first appearance in Races 1–4, with Fowl Play tracks under their own heading.
-- **Fan track** opens below the racetrack. It follows all runners, including those sharing a space or racing on different boards. The stands represent zero fans.
-- **Ability cards** open with a collapsed rulebook clarification wherever the books provide one. The private pack contains 56 base entries and 12 Fowl Play entries. On a die, **Manual effects** and **Set face or mark as used** also start closed.
-- **Cat Tastrophy** lists one eligible die per row with cost and stock. **View** opens the ability in place without spending the choice.
-- **Dice decisions** group equivalent dice in the same zone. Tap once per die. The main Active and Roll trays still show each die. Selected, borrowed and otherwise distinct dice remain separate.
-- **Roll feedback** gives each roll action a number and shows hits and total dice rolled. The rolled dice briefly move unless reduced motion is enabled. Repeating the same result still gives a fresh confirmation.
-- **After comparing swords**, the warning lists outstanding abilities by runner. Choose **Review** to return to a hand or skip the remaining optional effects together.
-- **Grey supply** shows the shared light and dark dice left. **Fill remaining** stops when Draw empties. Pick from the refilled dice or tap again. **Fill & roll everyone** remains automatic across refills.
+**Does Supah General trigger Schmutz?** Yes. The winner must lose a red die even if they decline the movement. After moving and resolving rewards, they can take three credits per active Schmutz before buying, even if they used its step earlier. A tie causes no loss through Supah General. This interaction already worked and now has a regression test.
 
-### Updating from 0.16.0
+### Updating from 0.17.0
 
-1. Export your race. Merge the repository ZIP into the root, including `docs/components.js` and `docs/decisions.js`. Keep both JSON packs private. No files need deleting.
-2. After Pages deploys, choose **Check for updates**. When prompted, close every game tab and reopen. Check for **0.17.0** in the footer.
-3. On each device, open **Setup → Load Cubitos-Artwork-v2.json** and select the new file once. It includes the original cards and boards. Keep your existing **Cubitos-Dice.json**. Choose **Resume** to continue your current race.
-
-The old artwork pack still works with numbered pieces and fan totals. New scans and clarifications appear after the pack upgrade. Existing races keep Fox, Turtle and Lion as applicable. Choose different characters when starting a new race.
+1. Export your race as a precaution. Merge the ZIP contents into the repository root. No files need deleting. Keep both private JSON packs outside the repository.
+2. After Pages deploys, choose **Check for updates**. Once the update has downloaded, close all game tabs, reopen and check for **0.17.1** in the footer. Existing races and imported packs carry over.
 
 ## Previous updates
 
 | Version | Summary |
 | --- | --- |
+| 0.17.0 | Added character selection, the fan track, card clarifications, Cat Tastrophy previews, grouped decisions, roll feedback, grey supply counts and a pause at Draw refills. |
 | 0.16.0 | Redesigned setup and the race table with pinned resources, shortcuts, board controls, per-runner zoom and an integrated market. |
 | 0.15.1 | Audited mixed abilities, compulsory pushes, optional rewards, die returns and clockwise purchases. Added the [audit report](AUDIT.md). |
 | 0.15.0 | Completed Whatevs, the two custom aqua cards and guided controls for all 86 cards. |

@@ -1,5 +1,11 @@
 # Release history
 
+## 0.17.1 — Setup and grouped dice
+
+- Gave presets equal widths within each group and filled every setup market row with either expansion setting. Removed the extra Race 2 testing preset. Manual course selection keeps the chosen market. Fixed vertically clipped text in Chromium dropdowns.
+- Kept groups in first-seen order and reserved the same space for single and grouped dice. Free-roll selection counts sit below the choices so the first tap leaves the picker in place.
+- Added layout checks at 15 widths, repeated taps in Draw, free rolls and Cull, and tests for Supah General with Schmutz. The red loss already counted. No rules, save format or private pack changes.
+
 ## 0.17.0 — Characters, fan track and dice decisions
 
 - Added optional character indices to schema 1 saves. Games without this field retain their original runners. Added character swaps, colour-matched tabs and pieces, an expandable fan track and race-ordered board selection.

@@ -304,6 +304,47 @@
   g.ps[1].Active = [face("red")];
   compare();
   check(g.ps.map((q) => q.bandito).join() === "1,1,0", "equal totals excluded");
+  // Supah General's compulsory loss can qualify a previously used Schmutz.
+  // Choosing a red from another zone and declining the movement both count.
+  for (const take of [true, false]) {
+    reset();
+    g.set.red = "Supah General";
+    p.fan = 2;
+    p.Active = [face("white"), face("red")];
+    use(p.Active[0]);
+    if (!take) p.Draw = [die("red")];
+    compare();
+    check(p.general && !p.lostDie, "Supah General winner");
+    generalReward(take);
+    if (!take) {
+      check(p.returnRed && !p.lostDie, "wait for actual red loss");
+      returnRedDie("Draw", 0);
+    }
+    check(
+      p.lostDie && p.step === (take ? 3 : 1) && !schmutzDue(),
+      "red loss before moving",
+    );
+    beginMove();
+    check(!schmutzDue(), "no early credits");
+    endMove();
+    check(schmutzDue() === 1 && !buyWindow(), "Schmutz after Supah General");
+    schmutz(1);
+    check(
+      p.credit === 3 && buyWindow() && !schmutzDue(),
+      "three credits before shopping",
+    );
+  }
+  reset();
+  g.set.red = "Supah General";
+  p.Active = [face("white"), face("red")];
+  g.ps[1].Active = [face("red")];
+  compare();
+  beginMove();
+  endMove();
+  check(
+    !p.lostDie && !schmutzDue() && buyWindow(),
+    "tied General does not trigger Schmutz",
+  );
   reset();
   delete g.guidedSeven;
   delete g.laps;

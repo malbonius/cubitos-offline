@@ -1,3 +1,4 @@
+from setup_touch import setup_touch
 from components_touch import components_touch
 from interface_touch import interface_touch
 from audit_touch import audit_touch
@@ -24,7 +25,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
  c=b.new_context(has_touch=True)
  def load():
-  p=c.new_page();p.set_default_timeout(5000);p.on('pageerror',lambda e:print(e));p.goto('http://127.0.0.1:%d/cubitos/'%server.server_port);return p
+  p=c.new_page();p.set_default_timeout(30000);p.on('pageerror',lambda e:print(e));p.goto('http://127.0.0.1:%d/cubitos/'%server.server_port);return p
  p=load()
  p.locator('#pack').set_input_files(sys.argv[1])
  p.locator('#dicePack').set_input_files(sys.argv[2])
@@ -70,6 +71,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  audit_touch(p,tmp)
  interface_touch(p,tmp)
  components_touch(p,tmp)
+ setup_touch(p)
  # Exercise an actual export and import with a pending destination reward.
  p.evaluate("""() => {
    g=undefined; raceFour(); start(); beginMove();

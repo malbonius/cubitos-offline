@@ -1,7 +1,13 @@
 // Group presentation only. Calls still refer to the first eligible original
 // index. Selection, loans, paid powers and all other per-die flags matter.
+// Remember first appearance for each live zone. Removing the first of
+// several interleaved copies must not reorder the remaining choices.
+// A new pile gets its own order, and no display state enters a save.
+const choiceOrders = new WeakMap();
 function decisionMap(dice, renderOption, zone = "Active") {
   const choices = new Map();
+  if (!choiceOrders.has(dice)) choiceOrders.set(dice, new Map());
+  const order = choiceOrders.get(dice);
   dice.forEach((die, j) => {
     const html = renderOption(die, j);
     if (!html || !html.length) return;
@@ -16,35 +22,41 @@ function decisionMap(dice, renderOption, zone = "Active") {
             .sort()
             .map((k) => [k, die[k]]),
         );
+    if (!order.has(key)) order.set(key, order.size);
     const previous = choices.get(key);
     if (previous) previous.count++;
     else
       choices.set(key, {
         html: Array.isArray(html) ? html.join("") : html,
         count: 1,
+        rank: order.get(key),
       });
   });
-  return [...choices.values()].map(({ html, count }) => {
-    if (count === 1) return html;
-    const badge =
-      '<span class="quantity" title="' +
-      count +
-      ' identical dice">×' +
-      count +
-      "</span>";
-    if (
-      html.startsWith("<button") &&
-      html.indexOf("</button>") === html.length - 9
-    )
-      return '<span class="stack">' + html + badge + "</span>";
-    return (
-      '<div class="same"><div class="group-count">' +
-      count +
-      " identical dice · resolve one</div>" +
-      html +
-      "</div>"
-    );
-  });
+  return [...choices.values()]
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ html, count }) => {
+      const badge =
+        count === 1
+          ? ""
+          : '<span class="quantity" title="' +
+            count +
+            ' identical dice">×' +
+            count +
+            "</span>";
+      if (
+        html.startsWith("<button") &&
+        html.indexOf("</button>") === html.length - 9
+      )
+        return '<span class="stack">' + html + badge + "</span>";
+      if (count === 1) return html;
+      return (
+        '<div class="same"><div class="group-count">' +
+        count +
+        " identical dice · resolve one</div>" +
+        html +
+        "</div>"
+      );
+    });
 }
 function unusedRun() {
   return g.ps
